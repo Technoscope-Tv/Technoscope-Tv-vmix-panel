@@ -14,7 +14,12 @@
 
   @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;600;700;800&display=swap');
 
+  /* v5.7: Chakra Petch'in & işareti farklı görünür; varsayılan yazı tipinde & için Arial kullanılır */
+  @font-face { font-family: 'AmpFix'; src: local('Arial'), local('Arial Bold'), local('Helvetica'); unicode-range: U+0026; }
+
   :root {
+    --font-info: 'AmpFix', 'Chakra Petch', sans-serif;
+    --font-ticker: 'Inter', sans-serif;
     --bg-dark: #060b14;
     --panel-bg: rgba(8, 15, 28, 0.92);
     --panel-border: rgba(var(--frame-rgb), 0.45);
@@ -128,7 +133,7 @@
   }
 
   .live-text {
-    font-family: 'Chakra Petch', sans-serif;
+    font-family: var(--font-info);
     font-weight: 700;
     font-size: 18px;
     letter-spacing: 2px;
@@ -140,7 +145,7 @@
     border: 1px solid rgba(var(--frame-rgb), 0.35);
     padding: 7px 16px;
     border-radius: 6px;
-    font-family: 'Chakra Petch', sans-serif;
+    font-family: var(--font-info);
     font-size: 15px;
     letter-spacing: 1.5px;
     color: var(--neon-cyan);
@@ -366,7 +371,7 @@
   .topic-pill {
     background: linear-gradient(90deg, rgba(var(--frame-rgb), 0.7), rgb(var(--frame-rgb)));
     color: #ffffff;
-    font-family: 'Chakra Petch', sans-serif;
+    font-family: var(--font-info);
     font-weight: 700;
     font-size: calc(14px * var(--pill-scale, var(--topic-scale)));
     letter-spacing: 1.5px;
@@ -377,7 +382,7 @@
   }
 
   .topic-text {
-    font-family: 'Chakra Petch', sans-serif;
+    font-family: var(--font-info);
     font-size: calc(28px * var(--topic-scale));
     line-height: 1.2;
     font-weight: 700;
@@ -406,6 +411,7 @@
   }
 
   .ticker-move {
+    font-family: var(--font-ticker);
     display: inline-block;
     white-space: nowrap;
     padding-left: 100%;
@@ -472,7 +478,7 @@
   }
 
   .clock-time {
-    font-family: 'Chakra Petch', sans-serif;
+    font-family: var(--font-info);
     font-size: 32px;
     font-weight: 700;
     color: var(--neon-cyan);
@@ -487,6 +493,7 @@
   .clock-time .tz2 { margin-left: 16px; }
 
   .clock-date {
+    font-family: var(--font-ticker);
     margin-top: 5px;
     font-size: 13px;
     font-weight: 600;
@@ -496,7 +503,7 @@
 
   .clock-place {
     margin-top: 4px;
-    font-family: 'Chakra Petch', sans-serif;
+    font-family: var(--font-info);
     font-size: 13px;
     font-weight: 700;
     letter-spacing: 1px;
@@ -828,6 +835,11 @@
     fontYukle(cfg.isimYaziTipi); fontYukle(cfg.unvanYaziTipi);
     degisken("--font-name", fontAdi(cfg.isimYaziTipi, "'Chakra Petch', sans-serif"));
     degisken("--font-title", fontAdi(cfg.unvanYaziTipi, "'Inter', sans-serif"));
+    // v5.7: yayın bilgileri yazı tipi (varsayılan Chakra Petch; kayan yazı ve tarih varsayılanda Inter)
+    var bf = String(cfg.bilgiYaziTipi || "").trim(), bfOzel = bf && bf !== "Chakra Petch";
+    fontYukle(bf);
+    degisken("--font-info", bfOzel ? fontAdi(bf, "sans-serif") : "'AmpFix', 'Chakra Petch', sans-serif");
+    degisken("--font-ticker", bfOzel ? fontAdi(bf, "sans-serif") : "'Inter', sans-serif");
     var yeniOlcek = Math.max(0.6, Math.min(2, (Number(cfg.soruBoyutu) || 100) / 100));
     if (yeniOlcek !== soruOlcek) { soruOlcek = yeniOlcek; degisken("--soru-scale", soruOlcek); kartSigdir(); }
     // v4.7: hazır çıkışın (&k=…, videolu &video&k=…) kendi isim / unvan boyutu varsa o kullanılır
