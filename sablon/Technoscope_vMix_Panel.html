@@ -464,7 +464,16 @@
     100% { transform: translate3d(-100%, 0, 0); }
   }
 
+  /* v5.8: "Abone ol, bildirimleri aç" yazısı arada bir saatin yerinde görünür */
+  .abone-yazi {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center;
+    padding: 6px 14px; border-radius: 10px; background: rgb(var(--frame-rgb));
+    font-family: var(--font-info); font-weight: 700; font-size: 17px; line-height: 1.2; letter-spacing: 1px; color: #fff;
+    opacity: 0; transition: opacity 0.6s ease; pointer-events: none;
+  }
+  .abone-yazi.acik { opacity: 1; }
   .clock-box {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: flex-end;
@@ -593,6 +602,7 @@
     </div>
     <div class="divider-v" id="clockDivider"></div>
     <div class="clock-box" id="clockBox">
+      <div class="abone-yazi" id="aboneYazi"></div>
       <div class="clock-time" id="clockTime">00:00</div>
       <div class="clock-date" id="clockDate"></div>
       <div class="clock-place" id="clockPlace"></div>
@@ -719,7 +729,7 @@
   var DSF = /[?&](video|dsf)\b/i.test(location.search);
   var videoCerceve = null, bosAlan = null;
   // v3.0 hazır çıkışlar: …&k=3 … &k=6 (videolu: …&video&k=3 …); konuk sayısı sabit, yerleşim programdan hazır gelir
-  var SABIT = (/[?&]k=([3-6])\b/i.exec(location.search) || [])[1] || "";
+  var SABIT = (/[?&]k=([1-6])\b/i.exec(location.search) || [])[1] || "";
   function yerlestir(cfg) {
     var sb = SABIT && cfg.sabit && cfg.sabit[SABIT] ? cfg.sabit[SABIT] : null;
     if (sb) {
@@ -730,6 +740,8 @@
         dsf: sb.video
       });
     }
+    // v5.8: 1 konuk (videosuz): pencere çerçevesi yok, yalnızca isimlik
+    var cersiz = !DSF && !!(sb && sb.cercevesiz);
     var dsf = DSF && cfg.dsf && cfg.dsf.pencereler && cfg.dsf.pencereler.length ? cfg.dsf : null;
     bosAlan = dsf && dsf.bos ? dsf.bos : null;
     var p = dsf ? dsf.pencereler : cfg.pencereler && cfg.pencereler.length ? cfg.pencereler : VARSAYILAN.pencereler;
@@ -737,7 +749,7 @@
     if (isNaN(fb)) fb = 2;
     var fr = Math.max(0, Math.min(80, Number(c0.radius) || 0));
     var icerde = !dsf && cfg.isimlikYeri === "icerde";
-    var anahtar = JSON.stringify(p) + "|" + fb + "|" + fr + "|" + icerde + "|" + (dsf ? JSON.stringify(dsf.video) + dsf.duzen : "");
+    var anahtar = JSON.stringify(p) + "|" + fb + "|" + fr + "|" + icerde + "|" + (dsf ? JSON.stringify(dsf.video) + dsf.duzen : "") + "|" + cersiz;
     if (anahtar !== sonYerlesim) {
       sonYerlesim = anahtar;
       // DSF: video alanının çerçevesi (tam ekran düzende çerçeve yok)
@@ -751,7 +763,7 @@
       while (slotlar.length < p.length) slotlar.push(slotOlustur());
       for (var i = 0; i < slotlar.length; i++) {
         var s = slotlar[i], r = p[i];
-        s.cerceve.style.display = r ? "" : "none";
+        s.cerceve.style.display = r && !cersiz ? "" : "none";
         s.kj.style.display = r ? "" : "none";
         if (!r) continue;
         var kh = r.kh || 88, kg = r.kg == null ? 10 : r.kg;
@@ -1146,6 +1158,14 @@
   var sonSaatHtml = "";
   function saat() {
     var cfg = sonCfg || {}, e = document.getElementById("clockTime"), z1 = cfg.saat1, z2 = cfg.saat2;
+    // v5.8: her "aralik" dakikada bir "sure" saniye abone yazısı
+    var ab = cfg.abone, ay = document.getElementById("aboneYazi"), abAcik = false;
+    if (ab && ab.goster && ab.yazi) {
+      var per = Math.max(1, Number(ab.aralik) || 5) * 60, su = Math.max(3, Math.min(60, Number(ab.sure) || 10));
+      abAcik = Math.floor(Date.now() / 1000) % per < su;
+      if (ay.textContent !== ab.yazi) ay.textContent = ab.yazi;
+    }
+    ay.classList.toggle("acik", abAcik);
     if (z1 === undefined) { var sd = cfg.saatDilimi || "yerel"; z1 = sd === "ikisi" ? ESKI.tr : ESKI[sd] || null; z2 = sd === "ikisi" ? ESKI.de : null; }   // v5.3 ayarı
     var t = zaman(z1), h = t.s + ":" + t.d;
     if (z2) { var t2 = zaman(z2); h = etk(z1, "tz") + h + etk(z2, "tz tz2") + t2.s + ":" + t2.d; }

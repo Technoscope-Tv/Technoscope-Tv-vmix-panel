@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("5.7.0.0")]
-[assembly: AssemblyFileVersion("5.7.0.0")]
+[assembly: AssemblyVersion("5.8.0.0")]
+[assembly: AssemblyFileVersion("5.8.0.0")]
 
 namespace Technoscope
 {
@@ -252,6 +252,8 @@ namespace Technoscope
         public string[] Renk = (string[])RenkVarsayilan.Clone();
         public string[] Kamera = Enumerable.Range(0, EnFazla).Select(i => "1920x1080").ToArray(); // vMix'teki kamera girişlerinin çözünürlüğü
         public string IsimFont = "Chakra Petch", UnvanFont = "Inter", BilgiFont = "Chakra Petch";
+        // v5.8: "Abone ol, bildirimleri aç" yazısı saatin yerinde, her AboneAralik dakikada bir 10 saniye
+        public bool AboneGoster; public string AboneYazi = Dil.T("ABONE OL • BİLDİRİMLERİ AÇ", "SUBSCRIBE • TURN ON NOTIFICATIONS", "ABONNIEREN • GLOCKE AN"); public int AboneAralik = 5;
         public int IsimBoyutu = 100;  // %
         public int UnvanBoyutu = 100; // %
         public int UnvanYeri;          // 0 ismin altında, 1 ismin sağında
@@ -295,13 +297,14 @@ namespace Technoscope
         public List<Hazir> Hazirlar = new List<Hazir>();   // hazır yayın ayarları
         // Rozet yerleri (v3.0): 0 sol üst, 1 sağ üst, 2 sol alt, 3 sağ alt, 4 kendi yeri (saat: alt bant, yer: saatin altı)
         // Hazır çıkışların yerleşimi (3, 4, 5, 6 konuk): normalde Secenekler sırası, videoluda Dsf düzeni
-        public int[] SabitDuzen = new int[4], SabitVideo = new int[4];
+        public int[] SabitDuzen = new int[6], SabitVideo = new int[6];   // v5.8: Yerlesim.Ni(n) sırası: 3,4,5,6,1,2
         // v4.7: hazır çıkışlara ayrı isim / unvan boyutu (%): 0–3 konuklu 3–6, 4–7 videolu 3–6
-        public int[] SabitIsim = { 100, 100, 100, 100, 100, 100, 100, 100 }, SabitUnvan = { 100, 100, 100, 100, 100, 100, 100, 100 };
+        // v5.8: 8–9 konuklu 1–2, 10–11 videolu 1–2 (Yerlesim.Idx)
+        public int[] SabitIsim = Enumerable.Repeat(100, 12).ToArray(), SabitUnvan = Enumerable.Repeat(100, 12).ToArray();
         // v4.8: hazır çıkışlara ayrı isimlik yeri (0 altta, 1 içeride; yalnızca videosuz 3–6) ve unvan yeri (0 altta, 1 sağda; 8 çıkış)
-        public int[] SabitIsimlik = new int[4], SabitUnvanYeri = new int[8];
+        public int[] SabitIsimlik = new int[6], SabitUnvanYeri = new int[12];
         // v5.1: unvan ismin altındayken (piksel, 1080p, çıkışa göre): isim ↕, unvan ↕ (artı aşağı), aralık (isim yukarı + unvan aşağı, yarı yarıya), soldan boşluk
-        public int[] SabitIsimKaydir = new int[8], SabitUnvanKaydir = new int[8], SabitAralik = new int[8], SabitSol = new int[8];
+        public int[] SabitIsimKaydir = new int[12], SabitUnvanKaydir = new int[12], SabitAralik = new int[12], SabitSol = new int[12];
         public int CanliKonum = 0, UstKonum = 1, SaatKonum = 4, YerKonum = 4;
         public bool KaynakRss, KaynakDoviz;   // kayan yazıya dış kaynak: RSS başlıkları, TCMB döviz kurları
         public string RssAdres = "";
@@ -606,8 +609,15 @@ namespace Technoscope
 
         public static List<Pencere> Hesapla(Ayar a) { return Hesapla(a.Siralar, a.Oran, a.Icerde); }
         // v3.0 hazır çıkışlar (&k=3…6): konuk sayısı sabit, o sayının ilk yerleşimi
-        public static readonly int[] SabitSayilar = { 3, 4, 5, 6 };
-        public static List<Pencere> Sabit(Ayar a, int n) { var sc = Secenekler(n); return Hesapla(sc[Math.Max(0, Math.Min(sc.Count - 1, a.SabitDuzen[n - 3]))], a.Oran, a.SabitIsimlik[n - 3] == 1); }
+        // v5.8: 1 ve 2 konuk geri geldi (1 konukta pencere çerçevesi yok, yalnız isimlik)
+        public static readonly int[] SabitSayilar = { 1, 2, 3, 4, 5, 6 };
+        // SabitDuzen / SabitVideo / SabitIsimlik sırası (eski kayıtlarla uyumlu): 3,4,5,6,1,2
+        public static int Ni(int n) { return n >= 3 ? n - 3 : n + 3; }
+        // Çıkışa özel dizilerin sırası: 0–3 konuklu 3–6, 4–7 videolu 3–6, 8–9 konuklu 1–2, 10–11 videolu 1–2
+        public static int Idx(int n, bool video) { return n >= 3 ? n - 3 + (video ? 4 : 0) : 7 + n + (video ? 2 : 0); }
+        public static int IdxSayi(int i) { return i < 8 ? i % 4 + 3 : (i - 8) % 2 + 1; }
+        public static bool IdxVideo(int i) { return i < 8 ? i >= 4 : i >= 10; }
+        public static List<Pencere> Sabit(Ayar a, int n) { var sc = Secenekler(n); return Hesapla(sc[Math.Max(0, Math.Min(sc.Count - 1, a.SabitDuzen[Ni(n)]))], a.Oran, a.SabitIsimlik[Ni(n)] == 1); }
 
         public static List<Pencere> Hesapla(int[] siralar, int oran) { return Hesapla(siralar, oran, false); }
 
@@ -665,11 +675,11 @@ namespace Technoscope
             for (int i = 0; i < Ayar.RenkAnahtar.Length; i++) n("renk_" + Ayar.RenkAnahtar[i], a.Renk[i]);
             for (int i = 0; i < Ayar.EnFazla; i++) n("k" + i + "kamera", a.Kamera[i]);
             n("cerceveKalinlik", a.CerceveKalinlik); n("cerceveRadius", a.CerceveRadius); n("kose", a.KoseVurgu ? 1 : 0); n("parlama", a.Parlama ? 1 : 0);
-            n("isimFont", a.IsimFont); n("bilgiFont", a.BilgiFont); n("unvanFont", a.UnvanFont); n("isimBoyutu", a.IsimBoyutu); n("unvanBoyutu", a.UnvanBoyutu); n("unvanYeri", a.UnvanYeri); n("arkaPlan", a.ArkaPlan); n("arkaRenk1", a.ArkaRenk1); n("arkaRenk2", a.ArkaRenk2); n("arkaResim", a.ArkaResim); n("kayanBoyutu", a.KayanBoyutu); n("kayanGoster", a.KayanGoster ? 1 : 0); n("kartSure", a.KartSure); n("soruBoyutu", a.SoruBoyutu);
+            n("isimFont", a.IsimFont); n("bilgiFont", a.BilgiFont); n("aboneGoster", a.AboneGoster ? 1 : 0); n("aboneYazi", a.AboneYazi); n("aboneAralik", a.AboneAralik); n("unvanFont", a.UnvanFont); n("isimBoyutu", a.IsimBoyutu); n("unvanBoyutu", a.UnvanBoyutu); n("unvanYeri", a.UnvanYeri); n("arkaPlan", a.ArkaPlan); n("arkaRenk1", a.ArkaRenk1); n("arkaRenk2", a.ArkaRenk2); n("arkaResim", a.ArkaResim); n("kayanBoyutu", a.KayanBoyutu); n("kayanGoster", a.KayanGoster ? 1 : 0); n("kartSure", a.KartSure); n("soruBoyutu", a.SoruBoyutu);
             n("isimlikYeri", a.IsimlikYeri); n("gundemBoyutu", a.GundemBoyutu); n("etiketBoyutu", a.EtiketBoyutu);
-            for (int i = 0; i < 4; i++) { n("sabitDuzen" + (i + 3), a.SabitDuzen[i]); n("sabitVideo" + (i + 3), a.SabitVideo[i]); }
-            for (int i = 0; i < 8; i++) { n("sabitIsim" + i, a.SabitIsim[i]); n("sabitUnvan" + i, a.SabitUnvan[i]); n("sabitUnvanYeri" + i, a.SabitUnvanYeri[i]); n("sabitIsimKaydir" + i, a.SabitIsimKaydir[i]); n("sabitUnvanKaydir" + i, a.SabitUnvanKaydir[i]); n("sabitAralik" + i, a.SabitAralik[i]); n("sabitSol" + i, a.SabitSol[i]); }
-            for (int i = 0; i < 4; i++) n("sabitIsimlik" + i, a.SabitIsimlik[i]);
+            foreach (int sn in Yerlesim.SabitSayilar) { n("sabitDuzen" + sn, a.SabitDuzen[Yerlesim.Ni(sn)]); n("sabitVideo" + sn, a.SabitVideo[Yerlesim.Ni(sn)]); }
+            for (int i = 0; i < 12; i++) { n("sabitIsim" + i, a.SabitIsim[i]); n("sabitUnvan" + i, a.SabitUnvan[i]); n("sabitUnvanYeri" + i, a.SabitUnvanYeri[i]); n("sabitIsimKaydir" + i, a.SabitIsimKaydir[i]); n("sabitUnvanKaydir" + i, a.SabitUnvanKaydir[i]); n("sabitAralik" + i, a.SabitAralik[i]); n("sabitSol" + i, a.SabitSol[i]); }
+            for (int i = 0; i < 6; i++) n("sabitIsimlik" + i, a.SabitIsimlik[i]);
             n("canliKonum", a.CanliKonum); n("ustKonum", a.UstKonum); n("saatKonum", a.SaatKonum); n("yerKonum", a.YerKonum);
             n("kaynakRss", a.KaynakRss ? 1 : 0); n("rssAdres", a.RssAdres); n("kaynakDoviz", a.KaynakDoviz ? 1 : 0);
             n("dsfDuzen", a.DsfDuzen); n("bosYer", a.BosYer);
@@ -850,15 +860,15 @@ namespace Technoscope
             for (int i = 0; i < Ayar.EnFazla; i++) { int w, h; var kc = al("k" + i + "kamera", ""); a.Kamera[i] = Cikti.KameraCoz(kc, out w, out h) ? w + "x" + h : "1920x1080"; }
             a.CerceveKalinlik = sayi("cerceveKalinlik", 2, 0, 20); a.CerceveRadius = sayi("cerceveRadius", 14, 0, 80);
             a.KoseVurgu = ev("kose", true); a.Parlama = ev("parlama", true);
-            a.IsimFont = al("isimFont", "Chakra Petch").Trim(); a.UnvanFont = al("unvanFont", "Inter").Trim(); a.BilgiFont = al("bilgiFont", "Chakra Petch").Trim(); a.IsimBoyutu = sayi("isimBoyutu", 100, 50, 200); a.UnvanBoyutu = sayi("unvanBoyutu", 100, 50, 200); a.UnvanYeri = sayi("unvanYeri", 0, 0, 1);
+            a.IsimFont = al("isimFont", "Chakra Petch").Trim(); a.UnvanFont = al("unvanFont", "Inter").Trim(); a.BilgiFont = al("bilgiFont", "Chakra Petch").Trim(); a.AboneGoster = ev("aboneGoster", false); a.AboneYazi = al("aboneYazi", a.AboneYazi); a.AboneAralik = sayi("aboneAralik", 5, 1, 120); a.IsimBoyutu = sayi("isimBoyutu", 100, 50, 200); a.UnvanBoyutu = sayi("unvanBoyutu", 100, 50, 200); a.UnvanYeri = sayi("unvanYeri", 0, 0, 1);
             a.ArkaPlan = sayi("arkaPlan", 0, 0, 3); a.ArkaRenk1 = Cikti.Hex(al("arkaRenk1", ""), "#0B1424"); a.ArkaRenk2 = Cikti.Hex(al("arkaRenk2", ""), "#1E4A8A"); a.ArkaResim = al("arkaResim", "");
             a.KayanBoyutu = sayi("kayanBoyutu", 100, 60, 150); a.KayanGoster = ev("kayanGoster", true); a.KartSure = sayi("kartSure", 15, 0, 600); a.SoruBoyutu = sayi("soruBoyutu", 100, 60, 200);
             a.IsimlikYeri = sayi("isimlikYeri", 0, 0, 2); a.GundemBoyutu = sayi("gundemBoyutu", 100, 60, 250); a.EtiketBoyutu = sayi("etiketBoyutu", a.GundemBoyutu, 60, 250);
-            for (int i = 0; i < 4; i++) { a.SabitDuzen[i] = sayi("sabitDuzen" + (i + 3), 0, 0, 2); a.SabitVideo[i] = sayi("sabitVideo" + (i + 3), 0, 0, 2); }
+            foreach (int sn in Yerlesim.SabitSayilar) { a.SabitDuzen[Yerlesim.Ni(sn)] = sayi("sabitDuzen" + sn, 0, 0, 2); a.SabitVideo[Yerlesim.Ni(sn)] = sayi("sabitVideo" + sn, 0, 0, 2); }
             // v4.7: kayıtta yoksa genel isim / unvan boyutu alınır
-            for (int i = 0; i < 8; i++) { a.SabitIsim[i] = sayi("sabitIsim" + i, a.IsimBoyutu, 50, 200); a.SabitUnvan[i] = sayi("sabitUnvan" + i, a.UnvanBoyutu, 50, 200); a.SabitUnvanYeri[i] = sayi("sabitUnvanYeri" + i, a.UnvanYeri, 0, 1); a.SabitIsimKaydir[i] = sayi("sabitIsimKaydir" + i, 0, -30, 30); a.SabitUnvanKaydir[i] = sayi("sabitUnvanKaydir" + i, 0, -30, 30); a.SabitAralik[i] = sayi("sabitAralik" + i, 0, -30, 30); a.SabitSol[i] = sayi("sabitSol" + i, 0, -20, 80); }
+            for (int i = 0; i < 12; i++) { a.SabitIsim[i] = sayi("sabitIsim" + i, a.IsimBoyutu, 50, 200); a.SabitUnvan[i] = sayi("sabitUnvan" + i, a.UnvanBoyutu, 50, 200); a.SabitUnvanYeri[i] = sayi("sabitUnvanYeri" + i, a.UnvanYeri, 0, 1); a.SabitIsimKaydir[i] = sayi("sabitIsimKaydir" + i, 0, -30, 30); a.SabitUnvanKaydir[i] = sayi("sabitUnvanKaydir" + i, 0, -30, 30); a.SabitAralik[i] = sayi("sabitAralik" + i, 0, -30, 30); a.SabitSol[i] = sayi("sabitSol" + i, 0, -20, 80); }
             // v4.8: kayıtta yoksa genel isimlik yeri (otomatik: 5+ konukta içeride)
-            for (int i = 0; i < 4; i++) a.SabitIsimlik[i] = sayi("sabitIsimlik" + i, Yerlesim.Icerde(a.IsimlikYeri, i + 3) ? 1 : 0, 0, 1);
+            for (int i = 0; i < 6; i++) a.SabitIsimlik[i] = sayi("sabitIsimlik" + i, Yerlesim.Icerde(a.IsimlikYeri, i < 4 ? i + 3 : i - 3) ? 1 : 0, 0, 1);
             a.CanliKonum = sayi("canliKonum", 0, 0, 3); a.UstKonum = sayi("ustKonum", 1, 0, 3); a.SaatKonum = sayi("saatKonum", 4, 0, 4); a.YerKonum = sayi("yerKonum", 4, 0, 4);
             // v3.1: alt köşeler (bant üstü) kalktı; eski ayardaki alt köşe aynı taraftaki üst köşeye geçer
             Func<int, int> ustKose = v => v == 2 || v == 3 ? v - 2 : v;
@@ -1059,10 +1069,10 @@ namespace Technoscope
             sb.Append("],\n  \"sabit\": {");
             for (int i = 0; i < Yerlesim.SabitSayilar.Length; i++)
             {
-                int n = Yerlesim.SabitSayilar[i]; Pencere sv; Pencere? sbos;
+                int n = Yerlesim.SabitSayilar[i], ni = Yerlesim.Ni(n), ix = Yerlesim.Idx(n, false), iv = Yerlesim.Idx(n, true); Pencere sv; Pencere? sbos;
                 var sd = Dsf.Hesapla(a, n, out sv, out sbos);
-                sb.Append(i > 0 ? "," : "").Append("\n    \"").Append(n).Append("\": { \"icerde\": ").Append(B(a.SabitIsimlik[i] == 1)).Append(", \"unvanYeri\": ").Append(Js(a.SabitUnvanYeri[i] == 1 ? "sag" : "alt")).Append(", \"isimKaydir\": ").Append(a.SabitIsimKaydir[i]).Append(", \"unvanKaydir\": ").Append(a.SabitUnvanKaydir[i]).Append(", \"aralik\": ").Append(a.SabitAralik[i]).Append(", \"solBosluk\": ").Append(a.SabitSol[i]).Append(", \"isimBoyutu\": ").Append(a.SabitIsim[i]).Append(", \"unvanBoyutu\": ").Append(a.SabitUnvan[i]).Append(", \"pencereler\": ").Append(pl(Yerlesim.Sabit(a, n)))
-                  .Append(", \"video\": { \"unvanYeri\": ").Append(Js(a.SabitUnvanYeri[i + 4] == 1 ? "sag" : "alt")).Append(", \"isimKaydir\": ").Append(a.SabitIsimKaydir[i + 4]).Append(", \"unvanKaydir\": ").Append(a.SabitUnvanKaydir[i + 4]).Append(", \"aralik\": ").Append(a.SabitAralik[i + 4]).Append(", \"solBosluk\": ").Append(a.SabitSol[i + 4]).Append(", \"isimBoyutu\": ").Append(a.SabitIsim[i + 4]).Append(", \"unvanBoyutu\": ").Append(a.SabitUnvan[i + 4]).Append(", \"duzen\": ").Append(Js(Dsf.Kod(n))).Append(", \"bos\": ").Append(kutu(sbos)).Append(", \"video\": { \"x\": ").Append(D(sv.X)).Append(", \"y\": ").Append(D(sv.Y)).Append(", \"w\": ").Append(D(sv.W)).Append(", \"h\": ").Append(D(sv.H)).Append(" }, \"pencereler\": ").Append(pl(sd)).Append(" } }");
+                sb.Append(i > 0 ? "," : "").Append("\n    \"").Append(n).Append("\": { \"cercevesiz\": ").Append(B(n == 1)).Append(", \"icerde\": ").Append(B(a.SabitIsimlik[ni] == 1)).Append(", \"unvanYeri\": ").Append(Js(a.SabitUnvanYeri[ix] == 1 ? "sag" : "alt")).Append(", \"isimKaydir\": ").Append(a.SabitIsimKaydir[ix]).Append(", \"unvanKaydir\": ").Append(a.SabitUnvanKaydir[ix]).Append(", \"aralik\": ").Append(a.SabitAralik[ix]).Append(", \"solBosluk\": ").Append(a.SabitSol[ix]).Append(", \"isimBoyutu\": ").Append(a.SabitIsim[ix]).Append(", \"unvanBoyutu\": ").Append(a.SabitUnvan[ix]).Append(", \"pencereler\": ").Append(pl(Yerlesim.Sabit(a, n)))
+                  .Append(", \"video\": { \"unvanYeri\": ").Append(Js(a.SabitUnvanYeri[iv] == 1 ? "sag" : "alt")).Append(", \"isimKaydir\": ").Append(a.SabitIsimKaydir[iv]).Append(", \"unvanKaydir\": ").Append(a.SabitUnvanKaydir[iv]).Append(", \"aralik\": ").Append(a.SabitAralik[iv]).Append(", \"solBosluk\": ").Append(a.SabitSol[iv]).Append(", \"isimBoyutu\": ").Append(a.SabitIsim[iv]).Append(", \"unvanBoyutu\": ").Append(a.SabitUnvan[iv]).Append(", \"duzen\": ").Append(Js(Dsf.Kod(n))).Append(", \"bos\": ").Append(kutu(sbos)).Append(", \"video\": { \"x\": ").Append(D(sv.X)).Append(", \"y\": ").Append(D(sv.Y)).Append(", \"w\": ").Append(D(sv.W)).Append(", \"h\": ").Append(D(sv.H)).Append(" }, \"pencereler\": ").Append(pl(sd)).Append(" } }");
             }
             sb.Append("\n  },\n");
             sb.Append("  \"gundemEtiketi\": ").Append(Js(a.GundemEtiketi)).Append(",\n");
@@ -1091,6 +1101,7 @@ namespace Technoscope
             string[] ky = { "sol-ust", "sag-ust", "sol-alt", "sag-alt" };
             sb.Append("  \"rozetler\": { \"canli\": ").Append(Js(ky[Math.Min(3, a.CanliKonum)])).Append(", \"ust\": ").Append(Js(ky[Math.Min(3, a.UstKonum)]))
               .Append(", \"saat\": ").Append(Js(a.SaatKonum >= 4 ? "bant" : ky[a.SaatKonum])).Append(", \"yer\": ").Append(Js(a.YerKonum >= 4 ? "saat" : ky[a.YerKonum])).Append(" },\n");
+            sb.Append("  \"abone\": { \"goster\": ").Append(B(a.AboneGoster)).Append(", \"yazi\": ").Append(Js(a.AboneYazi)).Append(", \"aralik\": ").Append(a.AboneAralik).Append(", \"sure\": 10 },\n");
             sb.Append("  \"yerBilgisi\": ").Append(Js(a.Yer)).Append(", \"yerGoster\": ").Append(B(a.YerGoster)).Append(",\n");
             string tip = a.Logo == 1 ? "banner" : a.Logo == 2 && !string.IsNullOrEmpty(ozelLogoAdresi) ? "ozel" : "yuvarlak";
             sb.Append("  \"logoTipi\": ").Append(Js(tip)).Append(", \"ozelLogoYolu\": ").Append(Js(tip == "ozel" ? ozelLogoAdresi : ""))
@@ -3385,7 +3396,7 @@ namespace Technoscope
                 }
                 var v3js = Cikti.AyarlarJs(new Ayar { Sayi = 2, EkLogoGoster = true, CanliKonum = 3, YerKonum = 0, GundemBoyutu = 220, EtiketBoyutu = 180 }, null, null, "ek_logo.png?v=1");
                 kontrol(v3js.Contains("\"sabit\": {") && v3js.Contains("\"6\": {") && v3js.Contains("\"konuklarSabit\": [") && v3js.Contains("\"ekLogo\": { \"goster\": true, \"yol\": \"ek_logo.png?v=1\"") && v3js.Contains("\"canli\": \"sag-alt\"") && v3js.Contains("\"yer\": \"sol-ust\"") && v3js.Contains("\"etiketBoyutu\": 180") && v3js.Contains("\"gundemBoyutu\": 220"), "v3.0 ayarlar.js: hazır çıkışlar, ek logo, rozetler, gündem boyutları");
-                kontrol(Cikti.Sablon().Contains("[?&]k=([3-6])") && Cikti.Sablon().Contains("koseSagAlt") && Cikti.Sablon().Contains("hizDegistir") && Cikti.Sablon().Contains("id=\"ekLogo\""), "v3.0 şablon: hazır çıkış, köşeler, hız, ek logo");
+                kontrol(Cikti.Sablon().Contains("[?&]k=([1-6])") && Cikti.Sablon().Contains("koseSagAlt") && Cikti.Sablon().Contains("hizDegistir") && Cikti.Sablon().Contains("id=\"ekLogo\""), "v3.0 şablon: hazır çıkış, köşeler, hız, ek logo");
                 Pencere sv3; Pencere? sb3; var sl3 = Dsf.Hesapla(3, 0, out sv3, out sb3);
                 kontrol(Math.Abs(sl3[0].Y - sv3.Y) < 0.05 && Math.Abs(sl3[2].Y + sl3[2].H + sl3[2].Kg + sl3[2].Kh - (sv3.Y + sv3.H)) < 0.05 && Math.Abs(sv3.H - 825) < 0.05, "Video solda, 3 konuk: tam boy, sütun videoyla hizalı");
                 Pencere tv4, kv4; Pencere? tb4, kb4; var tl4 = Dsf.Hesapla(4, 2, out tv4, out tb4); var kl4 = Dsf.Hesapla(4, 1, out kv4, out kb4);
@@ -3763,6 +3774,7 @@ namespace Technoscope
             cmbIsimFont.TextChanged += degis;
             cmbUnvanFont.TextChanged += degis;
             cmbBilgiFont.TextChanged += degis;
+            chkAbone.CheckedChanged += degis; txtAbone.TextChanged += degis; nudAbone.ValueChanged += degis;
             txtYer.TextChanged += (o, e) => { if (!yukleniyor && txtYer.Text.Trim() != "" && !chkYer.Checked) chkYer.Checked = true; };
             cmbLogo.SelectedIndexChanged += (o, e) => { LogoDurumu(); Degisti(); };
             cmbSekil.SelectedIndexChanged += degis;
@@ -4172,6 +4184,14 @@ namespace Technoscope
             etiket(Dil.T("Kayan yazı hızı", "Ticker speed", "Laufschrift-Tempo"), 124);
             nudSure = new NumericUpDown { Location = new Point(190, 124), Size = new Size(64, 26), Minimum = 5, Maximum = 300, Value = 28 };
             p.Controls.Add(Gri(Dil.T("saniyede bir tur (küçük = hızlı)", "seconds per pass (smaller = faster)", "Sekunden pro Durchlauf (kleiner = schneller)"), 262, 127));
+            // v5.8: abone yazısı (saatin yerinde arada bir)
+            chkAbone = new CheckBox { Text = Dil.T("Abone yazısı", "Subscribe text", "Abo-Text"), Location = new Point(560, 126), AutoSize = true };
+            txtAbone = new TextBox { Location = new Point(672, 124), Size = new Size(170, 26) };
+            nudAbone = new NumericUpDown { Location = new Point(848, 124), Size = new Size(50, 26), Minimum = 1, Maximum = 120, Value = 5 };
+            p.Controls.Add(Gri(Dil.T("dk", "min", "Min"), 902, 127));
+            ipucu.SetToolTip(chkAbone, Dil.T("Saatin yerinde, yanındaki dakikada bir 10 saniye görünür.", "Shows for 10 seconds in place of the clock, every N minutes.", "Erscheint alle N Minuten 10 Sekunden anstelle der Uhr."));
+            ipucu.SetToolTip(nudAbone, Dil.T("Kaç dakikada bir görünsün", "Every how many minutes", "Alle wie viele Minuten"));
+            p.Controls.AddRange(new Control[] { chkAbone, txtAbone, nudAbone });
             etiket(Dil.T("Üst etiket", "Top label", "Oberes Label"), 172);
             txtUst = new TextBox { Location = new Point(190, 172), Size = new Size(420, 26) };
             chkUst = new CheckBox { Text = Dil.T("Göster", "Show", "Zeigen"), Location = new Point(624, 174), AutoSize = true };
@@ -4251,7 +4271,7 @@ namespace Technoscope
             kaynakSaati.Start();
             FormClosed += (o, e) => kaynakSaati.Stop();
         }
-        CheckBox chkRss, chkDoviz; TextBox txtRss; Label lblKaynak;
+        CheckBox chkRss, chkDoviz, chkAbone; TextBox txtRss, txtAbone; NumericUpDown nudAbone; Label lblKaynak;
         ComboBox cmbUstYer, cmbCanliYer, cmbSaatYer, cmbYerYer;
 
         // ---- Sayfa 3: Görünüm ----
@@ -4961,18 +4981,19 @@ namespace Technoscope
             dis.Controls.Add(ana); dis.Controls.Add(sab);
             var altlar = new List<Button>();
             var etiketler = new List<string>();
-            foreach (bool v in new[] { false, true }) foreach (int sn in Yerlesim.SabitSayilar) etiketler.Add(sn + Dil.T(" konuk", " guests", " Gäste") + (v ? " + video" : ""));
+            var altIdx = new List<int>();   // v5.8: düğme sırası → çıkış dizisi sırası (Yerlesim.Idx)
+            foreach (bool v in new[] { false, true }) foreach (int sn in Yerlesim.SabitSayilar) { etiketler.Add(v ? sn + " + video" : sn + Dil.T(" konuk", " guests", " Gäste")); altIdx.Add(Yerlesim.Idx(sn, v)); }
             Action<int> sabitGoster = SabitSayfasi(sab);
             Action<int> altSec = null;
             altSec = k =>
             {
                 for (int j = 0; j < altlar.Count; j++) { bool sc = j == k; altlar[j].BackColor = sc ? Mavi : Color.FromArgb(214, 221, 230); altlar[j].ForeColor = sc ? Color.White : Color.FromArgb(40, 50, 65); }
-                sabitGoster(k);
+                sabitGoster(altIdx[Math.Max(0, Math.Min(altIdx.Count - 1, k))]);
             };
             for (int j = 0; j < etiketler.Count; j++)
             {
                 int k = j;
-                var b = new Button { Text = etiketler[j], Location = new Point(4 + j * 119, 4), Size = new Size(115, 28), FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI Semibold", 8.5f), Tag = "sabit", Cursor = Cursors.Hand, TabStop = false };
+                var b = new Button { Text = etiketler[j], Location = new Point(4 + j * 79, 4), Size = new Size(76, 28), FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI Semibold", 8.5f), Tag = "sabit", Cursor = Cursors.Hand, TabStop = false };
                 b.FlatAppearance.BorderSize = 0;
                 b.Click += (o, e) => altSec(k);
                 altlar.Add(b); dis.Controls.Add(b);
@@ -5481,8 +5502,8 @@ namespace Technoscope
         Action<int> SabitSayfasi(Panel p)
         {
             int secili = 0;
-            Func<int> sayi = () => Yerlesim.SabitSayilar[secili % 4];
-            Func<bool> vid = () => secili >= 4;
+            Func<int> sayi = () => Yerlesim.IdxSayi(secili);
+            Func<bool> vid = () => Yerlesim.IdxVideo(secili);
             var baslik = new Label { Location = new Point(12, 8), AutoSize = true, Font = new Font("Segoe UI Semibold", 10.5f) };
             var aciklama = Gri("", 12, 34, 420, 60);
             var lblCmb = new Label { Text = Dil.T("Yerleşim", "Layout", "Anordnung"), Location = new Point(14, 104), AutoSize = true };
@@ -5562,12 +5583,12 @@ namespace Technoscope
                     using (var vb = new SolidBrush(Color.FromArgb(70, 90, 120))) g.FillRectangle(vb, (float)v.X * k, (float)v.Y * k, (float)v.W * k, (float)v.H * k);
                     using (var yz = new SolidBrush(Color.White)) using (var ft = new Font("Segoe UI Semibold", 8.5f)) g.DrawString("VIDEO", ft, yz, (float)(v.X + 16) * k + 4, (float)(v.Y + 16) * k + 4);
                 }
-                bool icerde = !vid() && A.SabitIsimlik[sayi() - 3] == 1;
+                bool icerde = !vid() && A.SabitIsimlik[Yerlesim.Ni(sayi())] == 1, cersiz = !vid() && sayi() == 1;
                 using (var cer = new Pen(Color.FromArgb(0, 168, 255), 1.5f)) using (var kj = new SolidBrush(Color.FromArgb(12, 28, 54))) using (var ic = new SolidBrush(Color.FromArgb(36, 44, 56)))
                     foreach (var w in pl)
                     {
-                        g.FillRectangle(ic, (float)w.X * k, (float)w.Y * k, (float)w.W * k, (float)w.H * k);
-                        g.DrawRectangle(cer, (float)w.X * k, (float)w.Y * k, (float)w.W * k, (float)w.H * k);
+                        if (!cersiz) g.FillRectangle(ic, (float)w.X * k, (float)w.Y * k, (float)w.W * k, (float)w.H * k);
+                        if (!cersiz) g.DrawRectangle(cer, (float)w.X * k, (float)w.Y * k, (float)w.W * k, (float)w.H * k);
                         g.FillRectangle(kj, (float)w.X * k, (float)(w.Y + w.H + (icerde ? 0 : w.Kg)) * k, (float)w.W * k, (float)w.Kh * k);
                     }
                 using (var bant = new SolidBrush(Color.FromArgb(11, 26, 52))) g.FillRectangle(bant, 48 * k, 944 * k, 1824 * k, 112 * k);
@@ -5588,11 +5609,11 @@ namespace Technoscope
                 cmb2.SelectedIndex = Math.Max(0, Math.Min(4, A.BosYer));
                 nudIsim.Value = Math.Max(50, Math.Min(200, A.SabitIsim[secili])); nudUnvan.Value = Math.Max(50, Math.Min(200, A.SabitUnvan[secili]));
                 lblIsimlikC.Visible = cmbIsimlikC.Visible = !vid();
-                cmbIsimlikC.SelectedIndex = Math.Max(0, Math.Min(1, A.SabitIsimlik[n - 3])); cmbUnvanYeriC.SelectedIndex = Math.Max(0, Math.Min(1, A.SabitUnvanYeri[secili]));
+                cmbIsimlikC.SelectedIndex = Math.Max(0, Math.Min(1, A.SabitIsimlik[Yerlesim.Ni(n)])); cmbUnvanYeriC.SelectedIndex = Math.Max(0, Math.Min(1, A.SabitUnvanYeri[secili]));
                 for (int ki = 0; ki < 4; ki++) nudKay[ki].Value = Math.Max(nudKay[ki].Minimum, Math.Min(nudKay[ki].Maximum, kayIsaret[ki] * kayDizi()[ki][secili]));
                 kayEtkin(cmbUnvanYeriC.SelectedIndex == 0);
                 if (vid()) { if (n >= 4) { cmb.Items.AddRange(Dsf.BicimAdlari(n)); cmb.SelectedIndex = Dsf.Bicim(A, n); } }
-                else { foreach (var sx in Yerlesim.Secenekler(n)) cmb.Items.Add(Yerlesim.Ad(sx)); cmb.SelectedIndex = Math.Max(0, Math.Min(cmb.Items.Count - 1, A.SabitDuzen[n - 3])); }
+                else { foreach (var sx in Yerlesim.Secenekler(n)) cmb.Items.Add(Yerlesim.Ad(sx)); cmb.SelectedIndex = Math.Max(0, Math.Min(cmb.Items.Count - 1, A.SabitDuzen[Yerlesim.Ni(n)])); }
                 bool tek = cmb.Visible && cmb.Items.Count <= 1;
                 lblTek.Text = tek && cmb.Items.Count == 1 ? cmb.Items[0].ToString() : "";
                 lblTek.Visible = tek; if (tek) cmb.Visible = false;
@@ -5607,14 +5628,14 @@ namespace Technoscope
             cmb.SelectedIndexChanged += (o, e) =>
             {
                 if (dolduruluyor || cmb.SelectedIndex < 0) return;
-                if (vid()) A.VideoBicim[sayi() - 4] = cmb.SelectedIndex; else A.SabitDuzen[sayi() - 3] = cmb.SelectedIndex;
+                if (vid()) A.VideoBicim[sayi() - 4] = cmb.SelectedIndex; else A.SabitDuzen[Yerlesim.Ni(sayi())] = cmb.SelectedIndex;
                 onizleme.Invalidate(); Degisti();
                 konumGuncelle();
             };
             cmbIsimlikC.SelectedIndexChanged += (o, e) =>
             {
                 if (dolduruluyor || vid() || cmbIsimlikC.SelectedIndex < 0) return;
-                A.SabitIsimlik[sayi() - 3] = cmbIsimlikC.SelectedIndex;
+                A.SabitIsimlik[Yerlesim.Ni(sayi())] = cmbIsimlikC.SelectedIndex;
                 onizleme.Invalidate(); Degisti();
                 konumGuncelle();
             };
@@ -5691,7 +5712,7 @@ namespace Technoscope
             p.Controls.AddRange(new Control[] { baslik, aciklama, cmb, cmb2, btnKonum, txtUrl, btnUrl, txtAg, btnAg, onizleme, btnEkle, lblEkle, chkKonum, nudIsim, nudUnvan });
             // v3.6: program açılırken ayarlar sonradan yüklendiği için adresler sekme her görününce yeniden yazılır
             p.VisibleChanged += (o, e) => { if (p.Visible) yaz(); };
-            return k => { secili = Math.Max(0, Math.Min(7, k)); yaz(); };
+            return k => { secili = Math.Max(0, Math.Min(11, k)); yaz(); };
         }
 
         // ---- Ek logo: dosya, köşe, uzaklık, genişlik (1080p ölçeğinde px); değişiklik hemen forma işler ----
@@ -6296,7 +6317,7 @@ namespace Technoscope
             chkRss.Checked = A.KaynakRss; txtRss.Text = A.RssAdres; chkDoviz.Checked = A.KaynakDoviz;
             if (!Demo) KaynakAyarla();
             for (int i = 0; i < txtRenk.Length; i++) { txtRenk[i].Text = A.Renk[i]; btnRenk[i].BackColor = ColorTranslator.FromHtml(A.Renk[i]); }
-            cmbIsimFont.Text = A.IsimFont; cmbUnvanFont.Text = A.UnvanFont; cmbBilgiFont.Text = A.BilgiFont; nudBoyut.Value = Math.Max(50, Math.Min(200, A.IsimBoyutu)); nudUnvanBoyut.Value = Math.Max(50, Math.Min(200, A.UnvanBoyutu)); cmbUnvanYeri.SelectedIndex = Math.Max(0, Math.Min(1, A.UnvanYeri));
+            cmbIsimFont.Text = A.IsimFont; cmbUnvanFont.Text = A.UnvanFont; cmbBilgiFont.Text = A.BilgiFont; chkAbone.Checked = A.AboneGoster; txtAbone.Text = A.AboneYazi; nudAbone.Value = Math.Max(1, Math.Min(120, A.AboneAralik)); nudBoyut.Value = Math.Max(50, Math.Min(200, A.IsimBoyutu)); nudUnvanBoyut.Value = Math.Max(50, Math.Min(200, A.UnvanBoyutu)); cmbUnvanYeri.SelectedIndex = Math.Max(0, Math.Min(1, A.UnvanYeri));
             cmbArka.SelectedIndex = Math.Max(0, Math.Min(3, A.ArkaPlan)); txtArka1.Text = A.ArkaRenk1; txtArka2.Text = A.ArkaRenk2; ArkaDurumu();
             nudKalinlik.Value = A.CerceveKalinlik; nudRadius.Value = A.CerceveRadius; chkKose.Checked = A.KoseVurgu; chkParlama.Checked = A.Parlama;
             cmbLogo.SelectedIndex = A.Logo; cmbSekil.SelectedIndex = A.OzelSekil; cmbCoz.SelectedIndex = A.Cozunurluk;
@@ -6333,7 +6354,7 @@ namespace Technoscope
             A.UstKonum = kd(cmbUstYer); A.CanliKonum = kd(cmbCanliYer); A.SaatKonum = 4; A.YerKonum = kd(cmbYerYer);
             A.KaynakRss = chkRss.Checked; A.RssAdres = txtRss.Text.Trim(); A.KaynakDoviz = chkDoviz.Checked;
             for (int i = 0; i < txtRenk.Length; i++) A.Renk[i] = Cikti.Hex(txtRenk[i].Text, A.Renk[i]);
-            A.IsimFont = cmbIsimFont.Text.Trim(); A.UnvanFont = cmbUnvanFont.Text.Trim(); A.BilgiFont = cmbBilgiFont.Text.Trim(); A.IsimBoyutu = (int)nudBoyut.Value; A.UnvanBoyutu = (int)nudUnvanBoyut.Value; A.UnvanYeri = Math.Max(0, cmbUnvanYeri.SelectedIndex);
+            A.IsimFont = cmbIsimFont.Text.Trim(); A.UnvanFont = cmbUnvanFont.Text.Trim(); A.BilgiFont = cmbBilgiFont.Text.Trim(); A.AboneGoster = chkAbone.Checked; A.AboneYazi = txtAbone.Text.Trim(); A.AboneAralik = (int)nudAbone.Value; A.IsimBoyutu = (int)nudBoyut.Value; A.UnvanBoyutu = (int)nudUnvanBoyut.Value; A.UnvanYeri = Math.Max(0, cmbUnvanYeri.SelectedIndex);
             A.ArkaPlan = Math.Max(0, cmbArka.SelectedIndex); A.ArkaRenk1 = Cikti.Hex(txtArka1.Text, A.ArkaRenk1); A.ArkaRenk2 = Cikti.Hex(txtArka2.Text, A.ArkaRenk2);
             A.CerceveKalinlik = (int)nudKalinlik.Value; A.CerceveRadius = (int)nudRadius.Value; A.KoseVurgu = chkKose.Checked; A.Parlama = chkParlama.Checked;
             A.Logo = Math.Max(0, cmbLogo.SelectedIndex); A.OzelSekil = Math.Max(0, cmbSekil.SelectedIndex); A.Cozunurluk = Math.Max(0, cmbCoz.SelectedIndex);
