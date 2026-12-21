@@ -465,10 +465,12 @@
   }
 
   /* v5.9: abone videosu arada bir saatin yerinde oynar; yeşil perde SVG süzgeciyle saydam (dosyadan açılınca da çalışır) */
-  .abone-video { position: absolute; left: 50%; top: 50%; height: 330px; transform: translate(-50%, -50%); pointer-events: none; display: none; z-index: 5; filter: url(#yesilPerde); }
+  .abone-kutu { position: absolute; inset: 0; overflow: hidden; border-radius: 10px; pointer-events: none; display: none; z-index: 5; }
+  /* v5.10: video saat kutusunun sınırında kalır; ortadaki rozet kutunun genişliğine sığar, taşan kısım kesilir */
+  .abone-video { position: absolute; left: 50%; top: 50%; width: 143%; height: auto; transform: translate(-50%, -50%); filter: url(#yesilPerde); }
   .clock-box.abone-oynuyor { background: transparent; border-color: transparent; box-shadow: none; }
-  .clock-box.abone-oynuyor > :not(.abone-video) { visibility: hidden; }
-  .clock-box.abone-oynuyor .abone-video { display: block; }
+  .clock-box.abone-oynuyor > :not(.abone-kutu) { visibility: hidden; }
+  .clock-box.abone-oynuyor .abone-kutu { display: block; }
   .clock-box {
     position: relative;
     display: flex;
@@ -599,7 +601,7 @@
     </div>
     <div class="divider-v" id="clockDivider"></div>
     <div class="clock-box" id="clockBox">
-      <video class="abone-video" id="aboneVideo" muted playsinline preload="auto"></video>
+      <div class="abone-kutu"><video class="abone-video" id="aboneVideo" muted playsinline preload="auto"></video></div>
       <svg width="0" height="0" style="position:absolute"><filter id="yesilPerde" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0.5 0 0.5 0 0  0 0 1 0 0  4 -5 4 0 1.1"/></filter></svg>
       <div class="clock-time" id="clockTime">00:00</div>
       <div class="clock-date" id="clockDate"></div>
