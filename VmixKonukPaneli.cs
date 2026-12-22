@@ -5763,7 +5763,7 @@ namespace Technoscope
 
         void AbonePenceresi()
         {
-            using (var f = new Form { Text = Dil.T("Abone videosu", "Subscribe video", "Abo-Video"), FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, StartPosition = FormStartPosition.CenterParent, ClientSize = new Size(440, 236), Font = Font, ShowInTaskbar = false })
+            using (var f = new Form { Text = Dil.T("Abone videosu", "Subscribe video", "Abo-Video"), FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, StartPosition = FormStartPosition.CenterParent, ClientSize = new Size(440, 236), Font = bazFont ?? Font, ShowInTaskbar = false })
             {
                 var txt = new TextBox { Location = new Point(14, 16), Size = new Size(300, 26), ReadOnly = true, Text = string.IsNullOrEmpty(A.AboneVideo) ? "" : Path.GetFileName(A.AboneVideo) };
                 var sec = new Button { Text = Dil.T("Video seç…", "Choose…", "Wählen…"), Location = new Point(320, 15), Size = new Size(106, 28), FlatStyle = FlatStyle.System };
@@ -5775,12 +5775,12 @@ namespace Technoscope
                 f.Controls.AddRange(new Control[] { txt, sec });
                 Func<int, string, int, int, int, Action<int>, NumericUpDown> kutu = (y, ad, deger, min, max, yaz) =>
                 {
-                    f.Controls.Add(new Label { Text = ad, Location = new Point(14, y + 3), AutoSize = true });
-                    var n = new NumericUpDown { Location = new Point(230, y), Size = new Size(84, 26), Minimum = min, Maximum = max, Increment = 1, Value = Math.Max(min, Math.Min(max, deger)) };
+                    f.Controls.Add(new Label { Text = ad, Location = new Point(14, y + 3), Size = new Size(270, 22) });
+                    var n = new NumericUpDown { Location = new Point(292, y), Size = new Size(84, 26), Minimum = min, Maximum = max, Increment = 1, Value = Math.Max(min, Math.Min(max, deger)) };
                     n.ValueChanged += (o, e) => { yaz((int)n.Value); Degisti(); };
                     f.Controls.Add(n); return n;
                 };
-                kutu(62, Dil.T("Büyüklük % (büyüt = daha çok kes)", "Size % (bigger = more crop)", "Größe % (größer = mehr Beschnitt)"), A.AboneBoyut, 30, 300, v => A.AboneBoyut = v);
+                kutu(62, Dil.T("Büyüklük % (kesme)", "Size % (crop)", "Größe % (Beschnitt)"), A.AboneBoyut, 30, 300, v => A.AboneBoyut = v);
                 kutu(96, Dil.T("Sağa (+) / sola (−)", "Right (+) / left (−)", "Rechts (+) / links (−)"), A.AboneX, -150, 150, v => A.AboneX = v);
                 kutu(130, Dil.T("Yukarı (+) / aşağı (−)", "Up (+) / down (−)", "Hoch (+) / runter (−)"), A.AboneY, -150, 150, v => A.AboneY = v);
                 var ver = new Button { Text = Dil.T("▶ Yayına ver", "▶ Show now", "▶ Zeigen"), Location = new Point(14, 184), Size = new Size(140, 34), FlatStyle = FlatStyle.System };
@@ -5788,6 +5788,8 @@ namespace Technoscope
                 var kapat = new Button { Text = Dil.T("Kapat", "Close", "Schließen"), Location = new Point(320, 184), Size = new Size(106, 34), FlatStyle = FlatStyle.System, DialogResult = DialogResult.OK };
                 f.Controls.AddRange(new Control[] { ver, kapat });
                 f.AcceptButton = kapat;
+                // v5.12: Windows ekran ölçeği %100'den büyükse kutular da büyür (yoksa yazılar sayıların üstüne biniyor)
+                f.SuspendLayout(); f.AutoScaleDimensions = new SizeF(96f, 96f); f.AutoScaleMode = AutoScaleMode.Dpi; f.ResumeLayout(true);
                 f.ShowDialog(this);
             }
         }
