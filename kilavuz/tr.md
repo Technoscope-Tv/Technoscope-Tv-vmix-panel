@@ -54,6 +54,8 @@ Grafik vMix'e **Web Browser** girişi olarak eklenir. Bütün yazıları program
 | Saat ve tarih | Sağ alttaki saat ve tarih. Yanındaki iki listeden: **1. saat** (bu bilgisayar ya da 30 ülkeden biri) ve **2. saat** (yok ya da bir ülke). İki saat varken kısaltmalar yan yana görünür (örn. TR 21:00  DE 19:00); tarih 1. saate göredir. Yaz / kış saati kendiliğinden. Listede olmayan yer için **Elle…**: adı yazıp GMT farkını seçin (bu seçenekte yaz / kış saati kendiliğinden değişmez). |
 | Yer bilgisi | Saatin altında, örn. İSTANBUL ya da STÜDYO 2 |
 | Kayan yazıya ekle | **RSS** (adresini yazın; başlıklar 10 dakikada bir okunur) ve **Döviz kurları** (TCMB: USD, EUR, GBP / TL ve EUR/USD paritesi). Okunanlar kayan yazının sonuna eklenir; yeni veri turun sonunda gelir. |
+| Yazı tipi | Gündem, kayan yazı, üst etiket, CANLI, saat ve yer bilgisinin yazı tipi: Google Fonts ya da bilgisayarda kurulu olanlar (vMix bilgisayarında da kurulu olmalı). |
+| Abone videosu | Saatin yerinde oynayan video (mp4 / webm; yeşil perde saydam olur). Kutu işaretliyse yanındaki dakikada bir oynar. **▶ Yayına ver** hemen bir kez oynatır. **Ayarla…**: video seçimi, büyüklük, sağa / sola, yukarı / aşağı, **Döngü** (sürekli döner) ve **Sesli**. vMix'te girişin ses ayarında **Automatically mix audio** açık olursa ses yalnızca o giriş yayındayken duyulur. |
 
 **Ekrandaki yeri:** üst etiket, CANLI rozeti ve yer bilgisinin her biri için sağdaki listeden köşe seçin (sol üst ya da sağ üst). Yer bilgisi için **Saatin altında** kendi yeridir. Saat ve tarih her zaman alt bantta, sağdadır. Aynı köşedeki rozetler yan yana dizilir.
 
@@ -137,7 +139,8 @@ Video oynarken konukların küçük pencerelerde konuşması için ikinci bir gr
 - vMix'te her videolu çıkış için ayrı bir **Web Browser** girişi açın; adresi **Çıkışlar** sekmesindeki ilgili alt sekmeden (örn. **5 konuk + video**) kopyalayın. Width / Height normal girişle aynı.
 - Kameraları ve videoyu bu girişe katman olarak yerleştirin. Değerler **Pencere konumları…** penceresinin **Konuklar + Video** sekmesinde; listenin sonunda video alanı da var. Normal düzenin değerleri aynı pencerenin **Normal** sekmesinde.
 - Normal düzen ve onun crop'ları değişmez.
-- **Hazır çıkışlar:** sekmenin üstündeki küçük sekmeler: 3, 4, 5, 6 konuk için birer konuklu (`&k=3` …) ve birer videolu (`&video&k=3` …) çıkış. Her birinde önizleme, yerleşim seçimi (videolu 5 konukta boş yer seçimi), vMix adresi ve ağ adresi (Kopyala) ve **Kamera konumları…** vardır. Her çıkışı vMix'e ayrı Web Browser girişi olarak ekleyin: **vMix'e ekle** düğmesi bunu kendisi yapar ve girişe adını verir (örn. "5 konuk + video"); vMix adresi **vMix** sekmesinde. **Kamera konumlarını da gönder** işaretliyse vMix'teki 1. giriş Layer 1'e (1. konuk), 2. giriş Layer 2'ye … gider; videolu çıkışta son konuktan sonraki giriş videodur. Yer, boyut ve kırpma kamera çözünürlüğüne göre yazılır (vMix 27 ve sonrası). Sonradan **Pencereler** biçimini ya da yerleşimi değiştirirseniz program vMix'te aynı adlı girişi (örn. "4 konuk + video") bulur ve kamera katmanlarının yerini, boyutunu ve kırpmasını sormadan günceller. Girişin Width / Height'ını ana girişle aynı yapın; konuk sayısı her çıkışta sabittir (3'lüde listedeki ilk 3 konuk). Yayında konuk sayısı değişince ya da video girip çıkınca sadece vMix'te giriş değiştirirsiniz.
+- **Hazır çıkışlar:** sekmenin üstündeki küçük sekmeler: 1, 2, 3, 4, 5, 6 konuk için birer konuklu (`&k=1` …) ve birer videolu (`&video&k=3` …) çıkış. Her birinde önizleme, yerleşim seçimi (videolu 5 konukta boş yer seçimi), vMix adresi ve ağ adresi (Kopyala) ve **Kamera konumları…** vardır. Her çıkışı vMix'e ayrı Web Browser girişi olarak ekleyin: **vMix'e ekle** düğmesi bunu kendisi yapar ve girişe adını verir (örn. "5 konuk + video"); vMix adresi **vMix** sekmesinde. **Kamera konumlarını da gönder** işaretliyse vMix'teki 1. giriş Layer 1'e (1. konuk), 2. giriş Layer 2'ye … gider; videolu çıkışta son konuktan sonraki giriş videodur. Yer, boyut ve kırpma kamera çözünürlüğüne göre yazılır (vMix 27 ve sonrası). Sonradan **Pencereler** biçimini ya da yerleşimi değiştirirseniz program vMix'te aynı adlı girişi (örn. "4 konuk + video") bulur ve kamera katmanlarının yerini, boyutunu ve kırpmasını sormadan günceller. Girişin Width / Height'ını ana girişle aynı yapın; konuk sayısı her çıkışta sabittir (3'lüde listedeki ilk 3 konuk). Yayında konuk sayısı değişince ya da video girip çıkınca sadece vMix'te giriş değiştirirsiniz.
+- **1 ve 2 konuk:** `&k=1`, `&k=2` (videolu: `&video&k=1`, `&video&k=2`). 1 konukta pencere çerçevesi yoktur: kamerayı tam ekran verin; isimlik, alt bant ve saat üstünde görünür.
 - **Her çıkışın kendi ayarları:** **İsim boyutu** ve **Unvan boyutu** (%, örneğin 3 konukta 100, 4 konukta 85), **Unvan yeri** (ismin altında ya da sağında, aynı satırda) ve videosuz çıkışlarda **İsimlik yeri** (pencerenin altında ya da çerçevenin içinde; içeride çerçeve kamerayı ve isimliği birlikte sarar). İsimlik yeri değişince kamera pencerelerinin boyutu değişir; program vMix'te aynı adlı girişin kamera katmanlarını kendisi günceller. Videolu çıkışlarda isimlik hep pencerenin altındadır. Unvan ismin altındayken **İsim ↕** sadece ismi, **Unvan ↕** sadece unvanı taşır (piksel; artı yukarı, eksi aşağı), **Aralık** ikisinin arasını açar ya da daraltır, **Soldan** ikisini sol kenardan uzaklaştırır. Büyük harf noktaları (İ, Ö) üst kenara değiyorsa İsim ↕ kutusuna birkaç piksel eksi verin.
 - İsimler, gündem, kayan yazı, saat, CANLI ve logo iki çıkışta ortaktır.
 
@@ -168,6 +171,8 @@ Döner düğmeler (soldan sağa; dokunmatik şeritte o anki seçim yazar):
 
 Program başka bir bilgisayardaysa Companion'da **Connections → vMixPanel** bağlantısında `localhost` yerine o bilgisayarın IP adresini yazın. Companion başka bir ağ adresinde açılıyorsa (örn. `http://192.168.1.10:8000`), programdaki **Companion adresi** kutusuna bu adresi yazın; sonuna `/buttons/1` gibi bir şey eklemeyin.
 
+Elgato'nun kendi Stream Deck programıyla (Companion olmadan): tuşa **System → Website** eylemini koyun, adres `http://localhost:8090/abone/ver`, **GET request in background** kutusunu işaretleyin. Diğer komutlar da aynı biçimde çalışır.
+
 **Stream Deck / Bitfocus Companion** (varsa):
 
 1. Companion'da **Generic HTTP** bağlantısı ekleyin, temel adres olarak `http://localhost:8090/` yazın.
@@ -186,6 +191,8 @@ Program başka bir bilgisayardaysa Companion'da **Connections → vMixPanel** ba
 | `kayan/hizli`, `kayan/yavas` | Kayan yazıyı 2 saniye hızlandır / yavaşlat |
 | `bosyer/sonraki`, `bosyer/onceki` | 5 konuklu video düzenindeki boş yerde gösterileni değiştir |
 | `gonder` | Yayına gönder (F5) |
+| `abone/ver` | Abone videosunu şimdi oynat |
+| `abone/dongu/degistir` (goster, gizle) | Abone videosu döngüsü |
 
 - Varsayılan olarak adrese sadece bu bilgisayar erişir. Companion başka bir bilgisayardaysa **Ağdaki diğer bilgisayarlar da erişebilsin** kutusunu işaretleyin ve Companion'da `localhost` yerine bu bilgisayarın IP adresini yazın; Windows güvenlik duvarı bir kez izin isteyebilir.
 - Port doluysa (başka bir program kullanıyorsa) sekmede kırmızı uyarı çıkar; farklı bir port seçin. Varsayılan port **8090**. 8088 ve 8099 vMix'in kendi portları (Web ve TCP API) olduğu için seçilemez; eski ayarlarda 8099 varsa program açılışta 8090'a taşır ve bir kez haber verir.

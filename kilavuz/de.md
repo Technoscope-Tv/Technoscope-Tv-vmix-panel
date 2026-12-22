@@ -53,6 +53,8 @@ Die Grafik wird in vMix als **Web Browser**-Eingang hinzugefügt. Alle Texte wer
 | LIVE-Badge | Badge mit rotem Punkt oben links; Text änderbar |
 | Uhr und Datum | Unten rechts. In den zwei Listen daneben: **1. Uhr** (dieser Rechner oder eines von 30 Ländern) und **2. Uhr** (keine oder ein Land). Bei zwei Uhren stehen die Kürzel nebeneinander (z. B. TR 21:00  DE 19:00); das Datum folgt der 1. Uhr. Sommer- / Winterzeit automatisch. Für einen Ort, der nicht in der Liste steht, **Eigene…**: Namen eingeben und GMT-Abstand wählen (dort keine automatische Sommerzeit). |
 | Ort | Unter der Uhr, z. B. MAINZ oder STUDIO 2 |
+| Schrift | Schrift für Thema, Laufschrift, oberes Label, LIVE, Uhr und Ort: Google Fonts oder installierte Schriften (auch auf dem vMix-Rechner). |
+| Abo-Video | Video, das anstelle der Uhr läuft (mp4 / webm; Greenscreen wird transparent). Angehakt läuft es alle N Minuten. **▶ Zeigen** spielt es einmal ab. **Einrichten…**: Video, Größe, rechts / links, hoch / runter, **Schleife** und **Mit Ton**. Ist beim vMix-Eingang **Automatically mix audio** an, hört man den Ton nur, wenn der Eingang auf Sendung ist. |
 
 - **Auf Sendung (F5 oder Strg+Enter)** sendet die Änderungen an vMix.
 - **Bei jeder Änderung automatisch senden** sendet eine halbe Sekunde nach dem Tippen. Ausgeschaltet lassen, wenn sich Texte nicht Buchstabe für Buchstabe auf Sendung ändern sollen.
@@ -134,7 +136,8 @@ Ein zweiter Grafikausgang, damit Gäste in kleinen Fenstern sprechen, während e
 - In vMix für jeden Video-Ausgang einen eigenen **Web Browser**-Eingang anlegen; die Adresse aus dem passenden kleinen Reiter im Reiter **Ausgänge** kopieren (z. B. **5 Gäste + Video**). Width / Height wie beim normalen Eingang.
 - Kameras und Video als Ebenen auf diesen Eingang legen. Die Werte stehen im Reiter **Gäste + Video** des Fensters **Fensterpositionen…**; die Videofläche steht am Ende der Liste. Die Werte der normalen Anordnung im Reiter **Normal** desselben Fensters.
 - Die normale Anordnung und ihre Crops ändern sich nicht.
-- **Feste Ausgänge:** kleine Reiter oben: für 3, 4, 5 und 6 Gäste je ein Ausgang ohne und mit Video (`&k=3`, `&video&k=3` …). Jeder mit Vorschau, Anordnung, vMix- und Netzwerkadresse (Kopieren) und **Kamerapositionen…**. Jeden als eigenen Web-Browser-Eingang in vMix anlegen: die Schaltfläche **Zu vMix hinzufügen** erledigt das und benennt den Eingang (z. B. "5 Gäste + Video"); die vMix-Adresse steht im Reiter **vMix**. Mit **Kamerapositionen mitsenden** kommt vMix-Eingang 1 auf Ebene 1 (Gast 1), Eingang 2 auf Ebene 2 …; bei Video-Ausgängen ist der Eingang nach dem letzten Gast das Video. Position, Größe und Beschnitt nach Kameraauflösung (vMix 27 oder neuer). Ändern Sie später das **Fenster**-Format oder die Anordnung, sucht das Programm in vMix den gleichnamigen Eingang (z. B. "4 Gäste + Video") und aktualisiert Position, Größe und Beschnitt der Kameraebenen ohne Rückfrage. Width / Height wie beim Haupteingang; die Gästezahl ist je Ausgang fest. In der Sendung nur umschalten. Die Video-Anordnung nimmt bis zu 6 Gäste; bei "Video links" ist die Gästespalte bündig mit dem Video.
+- **Feste Ausgänge:** kleine Reiter oben: für 1, 2, 3, 4, 5 und 6 Gäste je ein Ausgang ohne und mit Video (`&k=3`, `&video&k=3` …). Jeder mit Vorschau, Anordnung, vMix- und Netzwerkadresse (Kopieren) und **Kamerapositionen…**. Jeden als eigenen Web-Browser-Eingang in vMix anlegen: die Schaltfläche **Zu vMix hinzufügen** erledigt das und benennt den Eingang (z. B. "5 Gäste + Video"); die vMix-Adresse steht im Reiter **vMix**. Mit **Kamerapositionen mitsenden** kommt vMix-Eingang 1 auf Ebene 1 (Gast 1), Eingang 2 auf Ebene 2 …; bei Video-Ausgängen ist der Eingang nach dem letzten Gast das Video. Position, Größe und Beschnitt nach Kameraauflösung (vMix 27 oder neuer). Ändern Sie später das **Fenster**-Format oder die Anordnung, sucht das Programm in vMix den gleichnamigen Eingang (z. B. "4 Gäste + Video") und aktualisiert Position, Größe und Beschnitt der Kameraebenen ohne Rückfrage. Width / Height wie beim Haupteingang; die Gästezahl ist je Ausgang fest. In der Sendung nur umschalten. Die Video-Anordnung nimmt bis zu 6 Gäste; bei "Video links" ist die Gästespalte bündig mit dem Video.
+- **1 und 2 Gäste:** `&k=1`, `&k=2` (mit Video: `&video&k=1`, `&video&k=2`). Bei 1 Gast gibt es keinen Fensterrahmen: Kamera im Vollbild; Bauchbinde, untere Leiste und Uhr liegen darüber.
 - **Einstellungen je Ausgang:** **Namensgröße** und **Funktionsgröße** (%, z. B. 100 bei 3 Gästen, 85 bei 4), **Funktion** (unter dem Namen oder rechts daneben in einer Zeile) und bei Ausgängen ohne Video **Bauchbinde** (unter dem Fenster oder im Rahmen; im Rahmen umschließt der Rahmen Kamera und Bauchbinde). Ändert sich die Bauchbinden-Position, ändern sich die Kamerafenster; das Programm aktualisiert die Kameraebenen des gleichnamigen vMix-Eingangs selbst. Bei Video-Ausgängen ist die Bauchbinde immer unter dem Fenster. Steht die Funktion unter dem Namen, verschiebt **Name ↕** nur den Namen und **Funktion ↕** nur die Funktion (Pixel; plus nach oben, minus nach unten), **Abstand** ändert den Abstand dazwischen und **Links** rückt beide vom linken Rand weg.
 - Namen, Thema, Laufschrift, Uhr, LIVE und Logo sind in beiden Ausgängen gleich.
 
@@ -165,6 +168,8 @@ Drehregler (von links nach rechts; der Touch-Streifen zeigt die aktuelle Auswahl
 
 Läuft das Programm auf einem anderen Rechner, in Companion unter **Connections → vMixPanel** `localhost` durch dessen IP-Adresse ersetzen. Öffnet sich Companion unter einer Netzwerkadresse (z. B. `http://192.168.1.10:8000`), diese Adresse im Feld **Companion-Adresse** des Programms eintragen, ohne Zusätze wie `/buttons/1`.
 
+Mit Elgatos eigener Stream-Deck-App (ohne Companion): Aktion **System → Website**, URL `http://localhost:8090/abone/ver`, **GET-Anfrage im Hintergrund** anhaken. Andere Befehle gehen genauso.
+
 **Stream Deck / Bitfocus Companion** (falls vorhanden):
 
 1. In Companion eine **Generic HTTP**-Verbindung mit `http://localhost:8090/` als Basis-URL anlegen.
@@ -183,6 +188,8 @@ Läuft das Programm auf einem anderen Rechner, in Companion unter **Connections 
 | `kayan/hizli`, `kayan/yavas` | Laufschrift 2 Sekunden schneller / langsamer |
 | `bosyer/sonraki`, `bosyer/onceki` | Ändern, was der freie Platz in der Video-Anordnung mit 5 Gästen zeigt |
 | `gonder` | Auf Sendung (F5) |
+| `abone/ver` | Abo-Video jetzt abspielen |
+| `abone/dongu/degistir` (goster, gizle) | Abo-Video-Schleife |
 
 - Standardmäßig erreicht nur dieser Rechner die Adresse. Läuft Companion woanders, **Andere Rechner im Netzwerk zulassen** ankreuzen und in Companion die IP dieses Rechners statt `localhost` verwenden; die Windows-Firewall fragt eventuell einmal.
 - Ist der Port belegt, erscheint ein roter Hinweis; anderen Port wählen. Standardport ist **8090**. 8088 und 8099 sind die eigenen Ports von vMix (Web- und TCP-API) und nicht wählbar; eine alte Einstellung 8099 wird beim Start auf 8090 verlegt, mit einmaligem Hinweis.

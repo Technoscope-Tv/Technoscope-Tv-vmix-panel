@@ -53,6 +53,8 @@ The graphic is added to vMix as a **Web Browser** input. You type everything in 
 | LIVE badge | Badge with red dot at the top left; text can be changed |
 | Clock and date | Bottom right. From the two lists next to it: **1st clock** (this computer or one of 30 countries) and **2nd clock** (none or a country). With two clocks the codes show side by side (e.g. TR 21:00  DE 19:00); the date follows the 1st clock. Daylight saving is automatic. For a place not in the list choose **Custom…**: type a name and pick the GMT offset (no automatic daylight saving there). |
 | Location | Under the clock, e.g. LONDON or STUDIO 2 |
+| Font | Font of the topic, ticker, top label, LIVE, clock and location: Google Fonts or installed fonts (must be installed on the vMix computer too). |
+| Subscribe video | Video that plays in place of the clock (mp4 / webm; green screen becomes transparent). When ticked it plays every N minutes. **▶ Show now** plays it once. **Set up…**: video, size, right / left, up / down, **Loop** and **With sound**. With **Automatically mix audio** on for the vMix input, sound is heard only while that input is on air. |
 
 - **Send to air (F5 or Ctrl+Enter)** sends the changes to vMix.
 - **Send automatically on every change** sends half a second after you stop typing. Keep it off if you don't want viewers to see text change letter by letter.
@@ -134,7 +136,8 @@ A second graphic output for guests talking in small windows while a video plays 
 - In vMix add a separate **Web Browser** input for each video output; copy its address from the matching small tab on the **Outputs** tab (e.g. **5 guests + video**). Width / Height as the normal input.
 - Place the cameras and the video on this input as layers. The values are on the **Guests + Video** tab of the **Window positions…** window; the video area is at the end of the list. The normal layout's values are on the **Normal** tab of the same window.
 - The normal layout and its crops do not change.
-- **Preset outputs:** small tabs at the top: for 3, 4, 5 and 6 guests one output without and one with video (`&k=3`, `&video&k=3` …). Each has a preview, a layout choice, its vMix and network address (Copy) and **Camera positions…**. Add each as its own Web Browser input in vMix: the **Add to vMix** button does this for you and names the input (e.g. "5 guests + video"); the vMix address is on the **vMix** tab. With **Also send camera positions** ticked, vMix input 1 goes to Layer 1 (guest 1), input 2 to Layer 2 …; in video outputs the input after the last guest is the video. Position, size and crop follow the camera resolution (vMix 27 or later). If you later change the **Windows** format or the layout, the program finds the input with the same name in vMix (e.g. "4 guests + video") and updates the camera layers' position, size and crop without asking. Set the input's Width / Height as for the main input; the guest count is fixed per output. On air just switch inputs in vMix. The video layout now takes up to 6 guests; with "video left" the guest column lines up with the video.
+- **Preset outputs:** small tabs at the top: for 1, 2, 3, 4, 5 and 6 guests one output without and one with video (`&k=3`, `&video&k=3` …). Each has a preview, a layout choice, its vMix and network address (Copy) and **Camera positions…**. Add each as its own Web Browser input in vMix: the **Add to vMix** button does this for you and names the input (e.g. "5 guests + video"); the vMix address is on the **vMix** tab. With **Also send camera positions** ticked, vMix input 1 goes to Layer 1 (guest 1), input 2 to Layer 2 …; in video outputs the input after the last guest is the video. Position, size and crop follow the camera resolution (vMix 27 or later). If you later change the **Windows** format or the layout, the program finds the input with the same name in vMix (e.g. "4 guests + video") and updates the camera layers' position, size and crop without asking. Set the input's Width / Height as for the main input; the guest count is fixed per output. On air just switch inputs in vMix. The video layout now takes up to 6 guests; with "video left" the guest column lines up with the video.
+- **1 and 2 guests:** `&k=1`, `&k=2` (with video: `&video&k=1`, `&video&k=2`). With 1 guest there is no window frame: put the camera full screen; strap, bottom bar and clock sit on top.
 - **Settings per output:** **Name size** and **Title size** (%, e.g. 100 for 3 guests, 85 for 4), **Title position** (below the name or to its right on the same line) and, in outputs without video, **Name strap** (below the window or inside the frame; inside, the frame wraps camera and strap together). Changing the strap position changes the camera windows; the program updates the camera layers of the vMix input with the same name itself. In video outputs the strap is always below the window. With the title below the name, **Name ↕** moves only the name and **Title ↕** only the title (pixels; plus up, minus down), **Gap** widens or narrows the space between them and **Left** moves both away from the left edge.
 - Names, topic, ticker, clock, LIVE and logo are shared by both outputs.
 
@@ -165,6 +168,8 @@ Dials (left to right; the touch strip shows the current choice):
 
 If the program runs on another computer, replace `localhost` with that computer's IP address in Companion under **Connections → vMixPanel**. If Companion opens on a network address (e.g. `http://192.168.1.10:8000`), enter that address in the program's **Companion address** box, without anything like `/buttons/1` at the end.
 
+With Elgato's own Stream Deck app (no Companion): add the **System → Website** action, URL `http://localhost:8090/abone/ver`, and tick **GET request in background**. Other commands work the same way.
+
 **Stream Deck / Bitfocus Companion** (if you have one):
 
 1. In Companion add a **Generic HTTP** connection with `http://localhost:8090/` as base URL.
@@ -183,6 +188,8 @@ If the program runs on another computer, replace `localhost` with that computer'
 | `kayan/hizli`, `kayan/yavas` | Ticker 2 seconds faster / slower |
 | `bosyer/sonraki`, `bosyer/onceki` | Change what the empty space in the 5-guest video layout shows |
 | `gonder` | Send to air (F5) |
+| `abone/ver` | Play the subscribe video now |
+| `abone/dongu/degistir` (goster, gizle) | Subscribe video loop |
 
 - By default only this computer can reach the address. If Companion runs elsewhere, tick **Allow other computers on the network** and use this computer's IP instead of `localhost`; Windows Firewall may ask once.
 - If the port is in use, a red note appears; choose another port. The default port is **8090**. 8088 and 8099 are vMix's own ports (Web and TCP API) and cannot be chosen; an old setting of 8099 is moved to 8090 on start, with a one-time note.
