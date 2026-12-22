@@ -602,7 +602,7 @@
     <div class="divider-v" id="clockDivider"></div>
     <div class="clock-box" id="clockBox">
       <div class="abone-kutu"><video class="abone-video" id="aboneVideo" muted playsinline preload="auto"></video></div>
-      <svg width="0" height="0" style="position:absolute"><filter id="yesilPerde" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0.5 0 0.5 0 0  0 0 1 0 0  4 -5 4 0 1.1"/></filter></svg>
+      <svg width="0" height="0" style="position:absolute"><filter id="yesilPerde" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0.5 0 0.5 0 0  0 0 1 0 0  4 -5 4 0 1.1" result="anahtar"/><feComposite in="anahtar" in2="SourceGraphic" operator="in"/></filter></svg>
       <div class="clock-time" id="clockTime">00:00</div>
       <div class="clock-date" id="clockDate"></div>
       <div class="clock-place" id="clockPlace"></div>
@@ -1157,19 +1157,30 @@
   function etk(z, sinif) { return z && z.etiket ? '<span class="' + sinif + '">' + String(z.etiket).replace(/[&<>"]/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }) + '</span>' : ""; }
   var sonSaatHtml = "";
   // v5.9: abone videosu: her "aralik" dakikanın başında bir kez baştan sona, sessiz; yeşil perde saydam
-  var aboneSlot = -1, aboneKaynak = "", aboneHazir = false;
+  var aboneSlot = -1, aboneKaynak = "", aboneHazir = false, aboneSimdi = null;
   function aboneDenetle(ab) {
     var kutu = document.getElementById("clockBox"), v = document.getElementById("aboneVideo");
     if (!aboneHazir) { aboneHazir = true; v.muted = true; v.addEventListener("ended", function () { kutu.classList.remove("abone-oynuyor"); }); }
-    if (!ab || !ab.goster || !ab.video) { if (!v.paused) v.pause(); kutu.classList.remove("abone-oynuyor"); return; }
+    var simdi = ab ? Number(ab.simdi) || 0 : 0, elle = !!ab && aboneSimdi !== null && simdi !== aboneSimdi && simdi > 0;
+    if (ab) aboneSimdi = simdi;
+    if (!ab || !ab.video) { if (!v.paused) v.pause(); kutu.classList.remove("abone-oynuyor"); return; }
     if (aboneKaynak !== ab.video) { aboneKaynak = ab.video; v.src = ab.video; v.load(); }
+    // v5.11: elle büyüklük / yer ve "Yayına ver"
+    v.style.width = (1.43 * (Number(ab.boyut) || 100)) + "%";
+    v.style.left = (50 + (Number(ab.x) || 0)) + "%";
+    v.style.top = (50 - (Number(ab.y) || 0)) + "%";
+    function oynat() {
+      try { v.currentTime = 0; } catch (e) {}
+      var pr = v.play(); if (pr && pr.catch) pr.catch(function () {});
+      kutu.classList.add("abone-oynuyor");
+    }
+    if (elle) { oynat(); return; }
+    if (!ab.goster) return;
     var per = Math.max(1, Number(ab.aralik) || 5) * 60000, slot = Math.floor(Date.now() / per);
     if (aboneSlot === -1) { aboneSlot = slot; return; }   // açılışta hemen değil, süre dolunca
     if (slot !== aboneSlot) {
       aboneSlot = slot;
-      try { v.currentTime = 0; } catch (e) {}
-      var pr = v.play(); if (pr && pr.catch) pr.catch(function () {});
-      kutu.classList.add("abone-oynuyor");
+      oynat();
     }
   }
 

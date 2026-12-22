@@ -236,6 +236,7 @@ function ciz(d) {
   o.appendChild(acKapa(d.yerGoster, T.yerGoster, "yer/degistir"));
   o.appendChild(acKapa(d.saat, T.saat, "saat/degistir"));
   o.appendChild(acKapa(d.kayanGoster, T.kayan, "kayan/degistir"));
+  if (d.abone) o.appendChild(dugme("notr", T.aboneVer, T.simdiVer, "abone/ver"));
   o.appendChild(acKapa(d.kart, T.kart, d.kart ? "kart/kaldir" : "kart/goster"));
   if (d.onayliYorum > 0) o.appendChild(dugme("notr", T.sonraki, "(" + d.onayliYorum + ")", "kart/sonraki"));
   d.hazirlar.forEach(function (x, i) { h.appendChild(dugme("notr", x, String(i + 1), "hazir/" + (i + 1), "“" + x + "” " + T.yuklensin)); });
