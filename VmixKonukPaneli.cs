@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("5.23.0.0")]
-[assembly: AssemblyFileVersion("5.23.0.0")]
+[assembly: AssemblyVersion("5.24.0.0")]
+[assembly: AssemblyFileVersion("5.24.0.0")]
 
 namespace Technoscope
 {
@@ -2862,8 +2862,8 @@ namespace Technoscope
             return true;
         }
 
-        // v5.23: program açıkken elle denetleme (vMix sekmesindeki düğme)
-        public static void Denetle(Form f, Button btn, string baslik)
+        // v5.23: program açıkken elle denetleme (başlıktaki bağlantı)
+        public static void Denetle(Form f, Control btn, string baslik)
         {
             if (indiriliyor || TestModu()) return;
             string yazi = btn.Text;
@@ -6143,9 +6143,6 @@ namespace Technoscope
                 catch (Exception ex) { lblAltDurum.Text = Dil.T("Kısayol oluşturulamadı: ", "Could not create the shortcut: ", "Verknüpfung konnte nicht angelegt werden: ") + ex.Message; }
             };
             p.Controls.AddRange(new Control[] { btnDisa, btnIce, btnSifirla, btnKisayol });
-            var btnGuncelle = new Button { Text = Dil.T("Güncellemeleri denetle", "Check for updates", "Nach Updates suchen"), Location = new Point(130, 400), Size = new Size(200, 32), FlatStyle = FlatStyle.System };
-            btnGuncelle.Click += (o, e) => Guncelleme.Denetle(this, btnGuncelle, Baslik);
-            p.Controls.Add(btnGuncelle);
             ipucu.SetToolTip(btnSifirla, Dil.T("İsimleri, listeyi, API anahtarını ve diğer bütün ayarları siler. Dil ve tema kalır.", "Clears names, list, API key and all other settings. Language and theme stay.", "Löscht Namen, Liste, API-Schlüssel und alle anderen Einstellungen. Sprache und Thema bleiben."));
             btnKlasor.Click += (o, e) => KlasorSec();
             btnKur.Click += (o, e) => SablonuKur(true);
@@ -6613,6 +6610,10 @@ namespace Technoscope
             ipucu.SetToolTip(lnkGit, Dil.T("Yeni sürümler", "New versions", "Neue Versionen"));
             header.Controls.Add(lnkGit);
             lnkGit.Left = lnkMail.Right + 4;
+            var lnkGuncelle = new LinkLabel { Text = Dil.T("Güncellemeleri denetle", "Check for updates", "Nach Updates suchen"), AutoSize = true, Location = new Point(x0, 88), BackColor = Koyu, LinkColor = AcikMavi, ActiveLinkColor = Color.White, LinkBehavior = LinkBehavior.HoverUnderline, Font = new Font("Segoe UI", 9f) };
+            lnkGuncelle.LinkClicked += (o, e) => Guncelleme.Denetle(this, lnkGuncelle, Baslik);
+            header.Controls.Add(lnkGuncelle);
+            lnkGuncelle.Left = x0 - lnkGuncelle.PreferredWidth - 14;
         }
 
         void MailAc()
