@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("5.11.0.0")]
-[assembly: AssemblyFileVersion("5.11.0.0")]
+[assembly: AssemblyVersion("5.12.0.0")]
+[assembly: AssemblyFileVersion("5.12.0.0")]
 
 namespace Technoscope
 {
@@ -5776,7 +5776,7 @@ namespace Technoscope
                 Func<int, string, int, int, int, Action<int>, NumericUpDown> kutu = (y, ad, deger, min, max, yaz) =>
                 {
                     f.Controls.Add(new Label { Text = ad, Location = new Point(14, y + 3), AutoSize = true });
-                    var n = new NumericUpDown { Location = new Point(230, y), Size = new Size(84, 26), Minimum = min, Maximum = max, Increment = 5, Value = Math.Max(min, Math.Min(max, deger)) };
+                    var n = new NumericUpDown { Location = new Point(230, y), Size = new Size(84, 26), Minimum = min, Maximum = max, Increment = 1, Value = Math.Max(min, Math.Min(max, deger)) };
                     n.ValueChanged += (o, e) => { yaz((int)n.Value); Degisti(); };
                     f.Controls.Add(n); return n;
                 };
