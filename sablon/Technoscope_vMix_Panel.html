@@ -740,8 +740,8 @@
         dsf: sb.video
       });
     }
-    // v5.8 / v5.25: 1 konuk (videosuz ve videolu): pencere çerçevesi yok, yalnızca isimlik
-    var cersiz = !!(sb && sb.cercevesiz);
+    // v5.8: 1 konuk (videosuz): pencere çerçevesi yok, yalnızca isimlik
+    var cersiz = !DSF && !!(sb && sb.cercevesiz);
     var dsf = DSF && cfg.dsf && cfg.dsf.pencereler && cfg.dsf.pencereler.length ? cfg.dsf : null;
     bosAlan = dsf && dsf.bos ? dsf.bos : null;
     var p = dsf ? dsf.pencereler : cfg.pencereler && cfg.pencereler.length ? cfg.pencereler : VARSAYILAN.pencereler;
@@ -759,7 +759,7 @@
         videoCerceve.innerHTML = '<div class="frame-glow-top"></div>';
         document.getElementById("guests").appendChild(videoCerceve);
       }
-      if (videoCerceve) videoCerceve.style.cssText = v && !cersiz ? "left:" + (v.x - fb) + "px;top:" + (v.y - fb) + "px;width:" + (v.w + 2 * fb) + "px;height:" + (v.h + 2 * fb) + "px;" : "display:none";
+      if (videoCerceve) videoCerceve.style.cssText = v ? "left:" + (v.x - fb) + "px;top:" + (v.y - fb) + "px;width:" + (v.w + 2 * fb) + "px;height:" + (v.h + 2 * fb) + "px;" : "display:none";
       while (slotlar.length < p.length) slotlar.push(slotOlustur());
       for (var i = 0; i < slotlar.length; i++) {
         var s = slotlar[i], r = p[i];
