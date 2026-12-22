@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("6.2.0.0")]
-[assembly: AssemblyFileVersion("6.2.0.0")]
+[assembly: AssemblyVersion("6.1.0.0")]
+[assembly: AssemblyFileVersion("6.1.0.0")]
 
 namespace Technoscope
 {
@@ -2932,7 +2932,7 @@ namespace Technoscope
             lnk.Enabled = false;
             new Thread(() =>
             {
-                string yeniExe = null, hata = null, silinecek = exe;
+                string yeniExe = null, hata = null;
                 try
                 {
                     var ms = new MemoryStream();
@@ -2943,31 +2943,19 @@ namespace Technoscope
                     {
                         var g = zip.Entries.FirstOrDefault(e => e.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase));
                         if (g == null) throw new Exception(Dil.T("Zip dosyasında program bulunamadı.", "No program found in the zip file.", "Kein Programm in der Zip-Datei gefunden."));
-                        // v6.2: exe hep aynı adı taşır (Stream Deck, görev çubuğu ve kısayollar bozulmasın).
-                        // Çalışan exe'nin üstüne yazılamaz ama adı değiştirilebilir: önce .eski yapılır, yeni sürüm onun yerine konur.
                         string hedef = Path.Combine(klasor, g.Name);
+                        if (string.Equals(hedef, exe, StringComparison.OrdinalIgnoreCase))
+                            hedef = Path.Combine(klasor, Path.GetFileNameWithoutExtension(g.Name) + "_yeni.exe");
                         string gecici = hedef + ".indiriliyor";
                         using (var es = g.Open())
                         using (var fs = File.Create(gecici)) es.CopyTo(fs);
-                        if (string.Equals(hedef, exe, StringComparison.OrdinalIgnoreCase))
-                        {
-                            string yedek = exe + ".eski";
-                            if (File.Exists(yedek)) File.Delete(yedek);
-                            File.Move(exe, yedek);
-                            try { File.Move(gecici, hedef); }
-                            catch { File.Move(yedek, exe); throw; }
-                            silinecek = yedek;
-                        }
-                        else
-                        {
-                            if (File.Exists(hedef)) File.Delete(hedef);
-                            File.Move(gecici, hedef);
-                        }
+                        if (File.Exists(hedef)) File.Delete(hedef);
+                        File.Move(gecici, hedef);
                         yeniExe = hedef;
                     }
                 }
                 catch (Exception ex) { hata = ex.Message; }
-                try { f.BeginInvoke((Action)(() => Bitti(f, lnk, eskiYazi, yeniExe, hata, silinecek, mesgul, baslik, mesgulYazi))); } catch { }
+                try { f.BeginInvoke((Action)(() => Bitti(f, lnk, eskiYazi, yeniExe, hata, exe, mesgul, baslik, mesgulYazi))); } catch { }
             }) { IsBackground = true }.Start();
         }
 
