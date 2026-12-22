@@ -228,6 +228,7 @@ Für wöchentlich wiederkehrende Sendungen alle Sendungseinstellungen unter eine
 - **Speichern unter…** speichert die aktuellen Einstellungen unter einem neuen Namen (z. B. *Sonntagsrunde*). Gibt es den Namen schon, fragt das Programm vor dem Überschreiben.
 - Auswählen und **Laden** lädt die Vorlage ins Formular; auf Sendung geht sie mit **Auf Sendung** (F5), oder sofort, wenn "Bei jeder Änderung automatisch senden" an ist.
 - **Löschen** entfernt die gewählte Vorlage.
+- Beim Start ist die zuletzt geladene Vorlage ausgewählt.
 - Eine Vorlage enthält: Gäste (Zahl, Anordnung, Rahmenformat, Namen und Funktionen), Themen-Label und Thema, Laufschrift, oberes Label, LIVE-Badge, Uhr und Ort, Farben, Logo, Schriften und Größen, Fensterrahmen, Position der Bauchbinde.
 - Seit v4.1 ebenfalls enthalten: Vorlagenordner, Auflösung, Kameraauflösungen, vMix- und Companion-Adresse, YouTube-Link, API-Schlüssel und Kommentar-Einstellungen, Fernsteuerung. Eine Vorlage speichert also jede Einstellung. Ältere Vorlagen ohne diese Werte lassen sie unverändert. Beim Export ohne API-Schlüssel wird er auch aus den Vorlagen entfernt.
 - Stream Deck / Companion: `hazir/1` (Position in der Liste) oder `hazir/Sonntagsrunde` (Name) lädt die Vorlage und sendet sie sofort.

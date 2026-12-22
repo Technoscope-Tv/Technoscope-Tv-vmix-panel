@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("6.1.0.0")]
-[assembly: AssemblyFileVersion("6.1.0.0")]
+[assembly: AssemblyVersion("6.2.0.0")]
+[assembly: AssemblyFileVersion("6.2.0.0")]
 
 namespace Technoscope
 {
@@ -288,6 +288,7 @@ namespace Technoscope
         public bool KoseVurgu = true, Parlama = true;
         public string Klasor = "";
         public bool Otomatik;
+        public string SonHazir = "";   // son yüklenen hazır ayar; açılışta o seçili gelir (hazır ayarların içine girmez)
         public List<Konuk> Liste = new List<Konuk>();
         // YouTube canlı yorumları
         public string YtAdres = "", YtAnahtar = "";
@@ -688,14 +689,14 @@ namespace Technoscope
             n("vmixAdres", a.VmixAdres); n("normalGiris", a.NormalGirisAnahtar); n("normalGirisAd", a.NormalGirisAd); n("videoGiris", a.VideoGirisAnahtar); n("videoGirisAd", a.VideoGirisAd);
             n("kontrolAcik", a.KontrolAcik ? 1 : 0); n("kontrolAg", a.KontrolAg ? 1 : 0); n("kontrolPort", a.KontrolPort);
             n("companionBildir", a.CompanionAcik ? 1 : 0); n("companionAdres", a.CompanionAdres);
-            n("klasor", a.Klasor); n("otomatik", a.Otomatik ? 1 : 0);
+            n("klasor", a.Klasor); n("otomatik", a.Otomatik ? 1 : 0); n("sonHazir", a.SonHazir);
             n("ytAdres", a.YtAdres); n("ytAnahtar", a.YtAnahtar);
             return l;
         }
 
         // v4.1 (Kamil): hazır ayar her şeyi kapsar (Companion, vMix, klasör, YouTube, kamera çözünürlükleri…).
         // Dışa aktarmada API anahtarı istenmezse hazır ayarlardan da çıkarılır.
-        public static bool HazirAnahtari(string k) { return true; }
+        public static bool HazirAnahtari(string k) { return k != "sonHazir"; }
 
         public static Hazir HazirOlustur(Ayar a, string ad)
         {
@@ -882,7 +883,7 @@ namespace Technoscope
             if (Ayar.VmixPortu(a.KontrolPort)) { a.KontrolPort = 8090; a.PortTasindi = true; }
             a.CompanionAcik = ev("companionBildir", false); a.CompanionAdres = al("companionAdres", "http://127.0.0.1:8000").Trim();
             if (a.CompanionAdres == "") a.CompanionAdres = "http://127.0.0.1:8000";
-            a.Klasor = al("klasor", ""); a.Otomatik = ev("otomatik", false);
+            a.Klasor = al("klasor", ""); a.Otomatik = ev("otomatik", false); a.SonHazir = al("sonHazir", "");
             a.YtAdres = al("ytAdres", ""); a.YtAnahtar = al("ytAnahtar", "").Trim();
         }
 
@@ -3359,6 +3360,9 @@ namespace Technoscope
                 kontrol(!cmp2.CompanionAcik && cmp2.CompanionAdres == "http://10.0.0.5:8000" && !new Ayar().CompanionAcik && Depo.HazirAnahtari("companionAdres"), "Companion ayarları kaydedilir, hazır ayara girer");
 
                 // ---- Sıfırlama ve yeni yayında yorum temizliği ----
+                var sh = new Ayar { SonHazir = "Pazar" }; Depo.Kaydet(ayarDosya, sh);
+                kontrol(Depo.Yukle(ayarDosya).SonHazir == "Pazar" && !Depo.HazirOlustur(sh, "x").D.ContainsKey("sonHazir"), "Son yüklenen hazır ayar hatırlanır, hazır ayara girmez");
+
                 var sf = new Ayar();
                 kontrol(sf.YtAnahtar == "" && sf.YtAdres == "" && sf.Liste.Count == 0 && sf.Klasor == "", "Sıfır ayarda kişisel bilgi yok");
                 // ---- YouTube yorumları ----
@@ -3750,7 +3754,7 @@ namespace Technoscope
             gecikme.Tick += (o, e) => { gecikme.Stop(); Gonder(); };
 
             if (!Demo) { A = Depo.Yukle(AyarDosyasi); Doldur(); }
-            { var ilkHazir = SeciliHazir(); yukluHazir = ilkHazir != null ? ilkHazir.Ad : null; if (yukluHazir != null) TabanAl(); YukleBoya(); }
+            { if (A.SonHazir != "") HazirlariYenile(A.SonHazir); var ilkHazir = SeciliHazir(); yukluHazir = ilkHazir != null ? ilkHazir.Ad : null; if (yukluHazir != null) TabanAl(); YukleBoya(); }
             // Program güncellendiyse klasördeki şablonu da yenile (vMix'teki sayfa yeni sürümü görünce kendini yeniden yükler)
             if (!Demo && !Guncelleme.TestModu() && !string.IsNullOrEmpty(A.Klasor) && Cikti.Eski(A.Klasor))
                 try
@@ -6297,6 +6301,7 @@ namespace Technoscope
         void Kaydet()
         {
             if (Demo) return;
+            if (yukluHazir != null) A.SonHazir = yukluHazir;
             try { Depo.Kaydet(AyarDosyasi, A); } catch { }
         }
 
