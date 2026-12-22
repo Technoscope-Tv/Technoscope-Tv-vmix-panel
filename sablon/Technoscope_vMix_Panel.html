@@ -763,7 +763,7 @@
       while (slotlar.length < p.length) slotlar.push(slotOlustur());
       for (var i = 0; i < slotlar.length; i++) {
         var s = slotlar[i], r = p[i];
-        s.cerceve.style.display = r && !cersiz ? "" : "none";
+        s.cerceve.style.display = "none";
         s.kj.style.display = r ? "" : "none";
         if (!r) continue;
         var kh = r.kh || 88, kg = r.kg == null ? 10 : r.kg;
@@ -777,6 +777,8 @@
           s.cerceve.style.cssText = "left:" + (r.x - fb) + "px;top:" + (r.y - fb) + "px;width:" + (r.w + 2 * fb) + "px;height:" + (r.h + 2 * fb) + "px;";
           s.kj.style.cssText = "left:" + (r.x - fb) + "px;top:" + (r.y + r.h + fb + kg) + "px;width:" + (r.w + 2 * fb) + "px;height:" + kh + "px;--kh:" + kh + "px";
         }
+        // v5.22: cssText görünürlüğü de sıfırlar; bu yüzden en son ayarlanır (1 konukta çerçeve yok)
+        s.cerceve.style.display = cersiz ? "none" : "";
       }
     }
     for (var j = 0; j < p.length; j++) {
