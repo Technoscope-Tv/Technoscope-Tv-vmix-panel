@@ -98,7 +98,7 @@ Logo ve arka plan ayarları **Görünüm** sekmesinde, sağ üstteki **Logo ve a
 
 ![YouTube yorumları](../ekran/yorumlar-tr.png)
 
-Canlı yayındaki YouTube yorumlarını programda görür, beğendiğinizi aynı sekmedeki **Soru kartı** bölümünde düzeltip ekrana verirsiniz. Yorumlar kayan yazıda gösterilmez. Sizin vermediğiniz hiçbir yorum ekrana çıkmaz.
+Canlı yayındaki YouTube yorumlarını programda görür, beğendiğinizi aynı sekmedeki **Soru kartı** bölümünde düzeltip ekrana verirsiniz. Sizin vermediğiniz hiçbir yorum ekrana çıkmaz.
 
 1. **YouTube yorumları** sekmesinde **Canlı yayın bağlantısı** kutusuna yayının bağlantısını yapıştırın (örn. `https://www.youtube.com/live/…` ya da `https://www.youtube.com/watch?v=…`; YouTube Studio'daki bağlantı da olur).
 2. **YouTube API anahtarı**'nı bir kez girin (aşağıda nasıl alınacağı yazıyor).
@@ -110,7 +110,6 @@ Canlı yayındaki YouTube yorumlarını programda görür, beğendiğinizi aynı
 - Emojiler listede ve ön izlemede renkli görünür; düzeltme kutusunda siyah beyazdır. YouTube'un renkli yüzleri programın kendi çizimleriyle aynı renkte görünür; düzeltme kutusunda kodu (`:face-blue-smiling:`) durur, koda dokunmayın. Diğer YouTube emojileri benzer emojiye çevrilir, karşılığı olmayanlar çıkarılır.
 - Kontrol panelinden gönderirken yorumun aslı hazır gelir; yazım önerisini kullanmak için **Düzeltmeyi uygula**'ya basın.
 - Kayan yazı uzadıkça hızı aynı kalsın diye tur süresi kendiliğinden uzar.
-- Başka bir yayının bağlantısıyla **Yorumları al**'a basınca önceki yayından kalan onaylı yorumlar kayan yazıdan kendiliğinden kalkar.
 - Yayın bitince program bunu yazar ve durur. Dil ya da tema değişince yorum alma devam eder.
 
 **API anahtarı nasıl alınır?** (bir kez, ücretsiz)
@@ -150,9 +149,9 @@ Video oynarken konukların küçük pencerelerde konuşması için ikinci bir gr
 
 **Kontrol paneli** (ek cihaz gerekmez): tarayıcıda `http://localhost:8090/` adresini açın (**Kontrol paneli** sekmesi → **Kontrol panelini aç**). Tuşlarda **kırmızı = ekranda**, **yeşil = kapalı**; dokununca değişir. CANLI rozeti, üst etiket, yer bilgisi, saat, kayan yazı, soru kartı ve hazır ayarlar için tuşlar vardır (isimlikler programdan yönetilir). Durum her saniye güncellenir; programdan yapılan değişiklikler de panelde görünür.
 
-**Yayın** bölümünde CANLI rozeti, üst etiket, yer bilgisi, saat ve tarih, kayan yazı, YouTube yorumları ve soru kartı için aç / kapat tuşları vardır. **Yazılar** bölümünde gündem etiketi ve başlığı, kayan yazı ve süresi, yer bilgisi, üst etiket ve CANLI yazısı değiştirilir. Değiştirdiğiniz alanın kenarı sarı olur; **Yazıları yayına gönder** yalnızca değişen alanları gönderir. **Soru kartı** bölümünde soru, soran, YouTube simgesi ve ekranda kalma süresi seçilir; **Kartı ekranda göster** / **Kartı kaldır**. Konuk isimleri, renk, yazı tipi, logo, konuk sayısı gibi kurulum ayarları sadece programdadır.
+**Yayın** bölümünde CANLI rozeti, üst etiket, yer bilgisi, saat ve tarih, kayan yazı ve soru kartı için aç / kapat tuşları vardır. **Yazılar** bölümünde gündem etiketi ve başlığı, kayan yazı ve süresi, yer bilgisi, üst etiket ve CANLI yazısı değiştirilir. Değiştirdiğiniz alanın kenarı sarı olur; **Yazıları yayına gönder** yalnızca değişen alanları gönderir. **Soru kartı** bölümünde soru, soran, YouTube simgesi ve ekranda kalma süresi seçilir; **Kartı ekranda göster** / **Kartı kaldır**. Konuk isimleri, renk, yazı tipi, logo, konuk sayısı gibi kurulum ayarları sadece programdadır.
 
-**YouTube yorumları** bölümü gelen yorumları gösterir (en yenisi üstte): **+ Soru listesi**, **Kartta göster** ya da **Gizle**. Soru listesindeki yorumlar ayrı listede durur; **Düzenle**, **Çıkar** ya da **Hepsini çıkar**. Bölümün üstünde yayın bağlantısını yapıştırıp **▶ Yorumları al** / **■ Durdur** ile yorum almayı panelden de başlatıp durdurabilirsiniz; **En fazla** (− / +) ayarı da buradadır. Panelin en altında vMix'in kendi web kontrolü görünür (adres programda **Kontrol paneli** sekmesindeki **vMix adresi** kutusundan); **Shortcuts** düğmesiyle vMix'teki kısayollara basabilirsiniz. API anahtarı panelde yoktur, bir kez programda girilir. Telefonda ya da tablette kullanmak için **Ağ adresi…** penceresindeki **Kontrol paneli** adresini açın (aynı ağda, program açıkken). Bu adresi sadece yayını yöneten kişiye verin.
+**YouTube yorumları** bölümü gelen yorumları gösterir (en yenisi üstte): **Kartta göster** ya da **Gizle**. Bölümün üstünde yayın bağlantısını yapıştırıp **▶ Yorumları al** / **■ Durdur** ile yorum almayı panelden de başlatıp durdurabilirsiniz. Panelin en altında vMix'in kendi web kontrolü görünür (adres programda **Kontrol paneli** sekmesindeki **vMix adresi** kutusundan); **Shortcuts** düğmesiyle vMix'teki kısayollara basabilirsiniz. API anahtarı panelde yoktur, bir kez programda girilir. Telefonda ya da tablette kullanmak için **Ağ adresi…** penceresindeki **Kontrol paneli** adresini açın (aynı ağda, program açıkken). Bu adresi sadece yayını yöneten kişiye verin.
 
 **Stream Deck+ için hazır ayar dosyası:** program zip'inde `Technoscope_vMix_Panel.companionconfig` dosyası gelir (depoda `companion/` klasöründe). Bitfocus Companion 4.x / 5.x için hazırlandı.
 
@@ -160,7 +159,7 @@ Video oynarken konukların küçük pencerelerde konuşması için ikinci bir gr
 2. Companion'da **Import / Export → Import** ile dosyayı seçin ve **Full import** deyin. Bu, Companion'daki tuşların, bağlantıların ve değişkenlerin yerine geçer; Companion'ı yeni kurduysanız sorun yok. Generic HTTP modülü Companion'da yoksa **Modules** bölümünden yükleyin.
 3. Programda **Kontrol paneli** sekmesinde **Durumu Companion'a bildir** kutusunu işaretleyin.
 
-Tuşlar: üst sıra **CANLI**, **ÜST YAZI**, **YER**, **SAAT**; alt sıra **KAYAN YAZI**, **YORUMLAR** (kayan yazıdaki YouTube yorumları), **SORU KARTI**. Açık olan tuş kırmızı, kapalı olan yeşil yanar; basınca açılır / kapanır. Program kapalıysa ya da Companion'a 20 saniyedir durum gelmiyorsa tuşlar gri olur.
+Tuşlar: üst sıra **CANLI**, **ÜST YAZI**, **YER**, **SAAT**; alt sıra **KAYAN YAZI**, **SORU KARTI**. Açık olan tuş kırmızı, kapalı olan yeşil yanar; basınca açılır / kapanır. Program kapalıysa ya da Companion'a 20 saniyedir durum gelmiyorsa tuşlar gri olur.
 
 Döner düğmeler (soldan sağa; dokunmatik şeritte o anki seçim yazar):
 
@@ -182,7 +181,6 @@ Elgato'nun kendi Stream Deck programıyla (Companion olmadan): tuşa **System �
 |---|---|
 | `isimlik/1/gizle`, `isimlik/1/goster`, `isimlik/1/degistir` | 1. konuğun isimliği (1–6) |
 | `isimlik/hepsi/gizle`, `isimlik/hepsi/goster` | Bütün isimlikler |
-| `kart/sonraki` | Sıradaki onaylı yorumu soru kartında göster |
 | `kart/goster`, `kart/kaldir` | Soru kartı sekmesindeki metni göster / kartı kaldır. `kart/goster?ad=Ayşe&metin=Merhaba` ile metin de gönderilebilir |
 | `canli/degistir` (goster, gizle) | CANLI rozeti |
 | `kayan/degistir` (goster, gizle) | Kayan yazı |
@@ -206,7 +204,6 @@ Elgato'nun kendi Stream Deck programıyla (Companion olmadan): tuşa **System �
 | `isimlik1` … `isimlik6` | O konuğun isimliği ekranda mı |
 | `canli` | CANLI rozeti |
 | `kayan` | Kayan yazı |
-| `yorumlar` | Kayan yazıdaki YouTube yorumları |
 | `kart` | Soru kartı ekranda mı |
 | `ust` | Üst etiket |
 | `yer` | Yer bilgisi |
@@ -242,7 +239,7 @@ Her hafta tekrarlanan yayınlar için bütün yayın ayarlarını bir adla sakla
 
 - **Dışa aktar…** bütün ayarları, konuk listesini, hazır ayarları ve kendi logolarınızı tek bir `.vmp` dosyasına yazar (eski `.vgp` dosyaları da açılır). Logolar dosyanın içine gömülür; başka bilgisayarda ayrıca kopyalamanız gerekmez.
 - YouTube API anahtarı kişiseldir ve varsayılan olarak dosyaya yazılmaz. İsterseniz açılan pencerede **YouTube API anahtarını da ekle** kutusunu işaretleyin. Dosyayı başkasına verecekseniz eklemeyin.
-- **İçe aktar…** onay sorup şu anki ayarların, konuk listesinin ve hazır ayarların yerine dosyadakileri koyar. Dil, tema ve onaylı YouTube yorumları değişmez. Dosyada API anahtarı yoksa ya da şablon klasörü bu bilgisayarda yoksa mevcutları kalır.
+- **İçe aktar…** onay sorup şu anki ayarların, konuk listesinin ve hazır ayarların yerine dosyadakileri koyar. Dil ve tema değişmez. Dosyada API anahtarı yoksa ya da şablon klasörü bu bilgisayarda yoksa mevcutları kalır.
 - Gömülü logolar `%APPDATA%\Technoscope\Logolar` klasörüne çıkarılır.
 - İçe aktardıktan sonra **Yayına gönder** (F5); isimlik yeri değiştiyse vMix'teki kamera değerlerini yeniden yapıştırın.
 

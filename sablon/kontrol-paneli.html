@@ -55,7 +55,6 @@
   .altBaslik { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: #c8d6e8; margin: 12px 0 6px; }
   .altBaslik button { margin-left: auto; }
   .yorum { background: #13223a; border: 1px solid #22344f; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
-  .yorum.onayli { border-color: #1f9d55; }
   .yorum .ust { display: flex; gap: 8px; align-items: baseline; font-size: 13px; color: #7f8fa6; }
   .yorum .ust b { color: #4fc3ff; font-size: 15px; }
   .yorum .metin { margin: 4px 0 8px; line-height: 1.35; word-break: break-word; }
@@ -97,9 +96,6 @@
     <div class="yt">
       <div class="ytSatir"><input type="text" id="ytAdres" autocomplete="off" spellcheck="false"><button class="kucuk" id="ytBaslat"></button></div>
       <div class="ytDurum" id="ytDurum"></div>
-      <div class="ytSatir"><span class="etiket" data-t="enFazla"></span><button class="kucuk gri" id="ytAz">−</button><span class="sayi" id="ytSayi"></span><button class="kucuk gri" id="ytCok">+</button></div>
-      <div class="altBaslik"><span data-t="kayandakiler"></span> <b id="kayanSayi"></b><button class="kucuk gri" id="hepsiniCikar"></button></div>
-      <div id="kayandaki"></div>
       <div class="altBaslik"><span data-t="gelenYorumlar"></span></div>
       <div id="gelen"></div>
     </div>
@@ -239,7 +235,6 @@ function ciz(d) {
   if (d.abone) o.appendChild(dugme("notr", T.aboneVer, T.simdiVer, "abone/ver"));
   if (d.abone) o.appendChild(acKapa(d.aboneDongu, T.aboneDongu, "abone/dongu/degistir"));
   o.appendChild(acKapa(d.kart, T.kart, d.kart ? "kart/kaldir" : "kart/goster"));
-  if (d.onayliYorum > 0) o.appendChild(dugme("notr", T.sonraki, "(" + d.onayliYorum + ")", "kart/sonraki"));
   d.hazirlar.forEach(function (x, i) { h.appendChild(dugme("notr", x, String(i + 1), "hazir/" + (i + 1), "“" + x + "” " + T.yuklensin)); });
   document.getElementById("hazirBaslik").style.display = d.hazirlar.length ? "" : "none";
   doldur(d);
@@ -264,8 +259,6 @@ function oku(zorla) {
 }
 // ---- YouTube yorumları ----
 var sonYorum = "";
-document.getElementById("hepsiniCikar").textContent = T.hepsiniCikar;
-document.getElementById("hepsiniCikar").onclick = function () { if (confirm(T.hepsiniCikar + "?")) yorumKomut("yorum/temizle", this); };
 function yorumKomut(k, b) {
   if (b) b.classList.add("bekle");
   mesgul = true;
@@ -287,7 +280,7 @@ function emojiYaz(el, metin, harita) {
 }
 var emojiler = {};
 function yorumKarti(y, tuslar) {
-  var d = document.createElement("div"); d.className = "yorum" + (y.onayli ? " onayli" : "");
+  var d = document.createElement("div"); d.className = "yorum";
   var u = document.createElement("div"); u.className = "ust";
   var ad = document.createElement("b"); ad.textContent = y.ad || "—"; u.appendChild(ad);
   if (y.saat) { var s = document.createElement("span"); s.textContent = y.saat; u.appendChild(s); }
@@ -308,8 +301,6 @@ document.getElementById("ytBaslat").onclick = function () {
   fetch("/yorum/baslat" + (a ? "?adres=" + encodeURIComponent(a) : ""), { cache: "no-store" }).then(function (r) { return r.text(); }).catch(function () { return ""; })
     .then(function (c) { mesgul = false; ytAdresDegisti = false; if (c && c !== "OK") alert(c); yorumOku(true); });
 };
-document.getElementById("ytAz").onclick = function () { if (ytSon && ytSon.enFazla > 1) yorumKomut("yorum/sayi?n=" + (ytSon.enFazla - 1), this); };
-document.getElementById("ytCok").onclick = function () { if (ytSon && ytSon.enFazla < 20) yorumKomut("yorum/sayi?n=" + (ytSon.enFazla + 1), this); };
 // Yorum yayına çıkmadan önce: aslı hazır gelir, düzeltme önerisi ayrıca görünür (değişen kelimeler sarı)
 document.getElementById("dzAdE").textContent = T.dzAd;
 document.getElementById("dzAsilE").textContent = T.dzAsil;
@@ -346,11 +337,6 @@ function duzeltAc(komut, id, gonderYazi, b) {
     document.getElementById("dzMetin").focus();
   }).catch(function () { b.classList.remove("bekle"); mesgul = false; });
 }
-function yorumDuzenle(y, i, b) {
-  var m = prompt(T.yorumMetni, y.metin);
-  if (m === null || !m.trim() || m === y.metin) return;
-  yorumKomut("yorum/duzenle?" + new URLSearchParams({ no: String(i + 1), metin: m.trim() }).toString(), b);
-}
 function yorumCiz(d) {
   ytSon = d; emojiler = d.emojiler || {};
   var yb = document.getElementById("ytBaslat"), ya = document.getElementById("ytAdres");
@@ -358,24 +344,15 @@ function yorumCiz(d) {
   yb.className = "kucuk" + (d.calisiyor ? " kirmizi" : "");
   if (!ytAdresDegisti && document.activeElement !== ya) ya.value = d.adres || "";
   ya.disabled = !!d.calisiyor;
-  document.getElementById("ytSayi").textContent = d.enFazla;
   document.getElementById("ytDurum").textContent = d.calisiyor ? (d.durum || "") : (d.anahtar ? T.ytKapali : T.ytAnahtarYok);
-  var k = document.getElementById("kayandaki"), g = document.getElementById("gelen");
-  k.innerHTML = ""; g.innerHTML = "";
-  document.getElementById("kayanSayi").textContent = d.onayli.length ? "(" + d.onayli.length + ")" : "";
-  document.getElementById("hepsiniCikar").style.display = d.onayli.length ? "" : "none";
-  if (!d.onayli.length) { var b1 = document.createElement("div"); b1.className = "bos"; b1.textContent = T.kayanBos; k.appendChild(b1); }
-  d.onayli.forEach(function (y, i) {
-    var db = kucuk("", T.duzenle, null); db.onclick = function () { yorumDuzenle(y, i, db); };
-    k.appendChild(yorumKarti(y, [db, kucuk("gri", T.cikar, "yorum/cikar?no=" + (i + 1))]));
-  });
+  var g = document.getElementById("gelen");
+  g.innerHTML = "";
   if (!d.gelen.length) { var b2 = document.createElement("div"); b2.className = "bos"; b2.textContent = T.yorumYok; g.appendChild(b2); }
   d.gelen.forEach(function (y) {
     var id = "?id=" + encodeURIComponent(y.id);
-    var eb = kucuk("", T.kayanaEkle, null); eb.onclick = function () { duzeltAc("yorum/ekle", y.id, T.kayanaEkle, eb); };
     var kb = kucuk("", T.karttaGoster, null); kb.onclick = function () { duzeltAc("yorum/kart", y.id, T.karttaGoster, kb); };
     g.appendChild(yorumKarti(y, [
-      y.onayli ? kucuk("yesil", T.kayanda, null) : eb, kb,
+      kb,
       kucuk("gri", T.gizle, "yorum/gizle" + id)
     ]));
   });

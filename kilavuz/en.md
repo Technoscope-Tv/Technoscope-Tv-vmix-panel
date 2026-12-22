@@ -94,21 +94,19 @@ Logo and background settings are on the **Appearance** tab, in the section opene
 
 ![YouTube comments](../ekran/yorumlar-en.png)
 
-See the YouTube comments of your live stream in the program, approve the ones you like and add them to the ticker. Nothing appears on air without your approval.
+See the YouTube comments of your live stream in the program and show the one you pick on the **Question card**. Nothing appears on air unless you show it.
 
 1. On the **YouTube comments** tab paste the stream link into **Live stream link** (e.g. `https://www.youtube.com/live/…` or `https://www.youtube.com/watch?v=…`; the YouTube Studio link works too).
 2. Enter the **YouTube API key** once (see below).
 3. Press **Get comments**. Comments arrive every 10 seconds, newest on top.
-4. Click a comment: the name and text go to the **Question card** section on the right of the same tab, with a preview of the card. Correct it if needed, then press **Show**. **Remove** takes the card off screen. Comments are not shown in the ticker.
+4. Click a comment: the name and text go to the **Question card** section on the right of the same tab, with a preview of the card. Correct it if needed, then press **Show**. **Remove** takes the card off screen.
 
 - **Blank card** clears the boxes; type your own question and press **Show**.
-- **At most:** how many comments stay in the list (1–20). When a new one is added the oldest drops out.
 - The ticker can also show **RSS** headlines and **exchange rates** (CBRT: USD, EUR, GBP / TRY and EUR/USD): Broadcast details → **Add to ticker**. Changing the ticker speed no longer restarts it. **Position on screen** (same tab) moves the top label, LIVE badge and location to the top left or top right corner; the clock and date always sit in the bottom bar, on the right. **Extra logo…** (Appearance → Logo and background) places your own logo anywhere; the bar logo stays.
 - **Remove from list** (or Delete) hides an unwanted comment from the incoming list.
 - Emojis are shown in colour in the list and the preview; the edit box shows them in black and white. YouTube's coloured faces are shown with the program's own drawings in the same colour; the edit box keeps their code (`:face-blue-smiling:`), leave it as is. Other YouTube emojis are replaced by a similar emoji; those without a match are removed.
 - When sending from the control panel the original comment is filled in; press **Apply correction** to use the spelling suggestion.
 - The longer the ticker, the longer a pass, so the speed stays the same.
-- Pressing **Get comments** with a different stream's link removes the approved comments of the previous stream from the ticker.
 - When the stream ends the program says so and stops. Changing language or theme does not stop it.
 
 **How to get an API key** (once, free)
@@ -147,9 +145,9 @@ The **Control panel** tab has the **Open control panel** button at the top, with
 
 **Control panel** (no extra device needed): open `http://localhost:8090/` in a browser (**Control panel** tab → **Open control panel**). On the buttons **red = on air**, **green = off**; tap to toggle. There are buttons for the LIVE badge, top label, location, clock, ticker, question card and presets (name straps are managed in the program). The status refreshes every second; changes made in the program show up too.
 
-The **Show** section has on / off buttons for the LIVE badge, top label, location, clock and date, ticker, YouTube comments and question card. The **Texts** section changes the topic label and topic, ticker and its duration, location, top label and LIVE text. A changed field gets a yellow border; **Send texts to air** sends only the changed fields. The **Question card** section sets the question, the asker, the YouTube icon and how long it stays on air; **Show card on air** / **Remove card**. Guest names, colours, fonts, logo and number of guests stay in the program.
+The **Show** section has on / off buttons for the LIVE badge, top label, location, clock and date, ticker and question card. The **Texts** section changes the topic label and topic, ticker and its duration, location, top label and LIVE text. A changed field gets a yellow border; **Send texts to air** sends only the changed fields. The **Question card** section sets the question, the asker, the YouTube icon and how long it stays on air; **Show card on air** / **Remove card**. Guest names, colours, fonts, logo and number of guests stay in the program.
 
-The **YouTube comments** section lists incoming comments (newest first): **+ Question list**, **Show on card** or **Hide**. Comments in the question list have their own list: **Edit**, **Remove** or **Remove all**. At the top of the section you can paste the stream link and start or stop fetching with **▶ Get comments** / **■ Stop**; the **At most** (− / +) setting is there too. At the bottom of the panel vMix's own web controller appears (address from **vMix address** on the program's **Control panel** tab); use its **Shortcuts** button for vMix shortcuts. The API key is not in the panel; enter it once in the program. On a phone or tablet open the **Control panel** address from the **Network address…** window (same network, program running). Give it only to the person running the show.
+The **YouTube comments** section lists incoming comments (newest first): **Show on card** or **Hide**. At the top of the section you can paste the stream link and start or stop fetching with **▶ Get comments** / **■ Stop**. At the bottom of the panel vMix's own web controller appears (address from **vMix address** on the program's **Control panel** tab); use its **Shortcuts** button for vMix shortcuts. The API key is not in the panel; enter it once in the program. On a phone or tablet open the **Control panel** address from the **Network address…** window (same network, program running). Give it only to the person running the show.
 
 **Ready-made file for Stream Deck+:** the program zip contains `Technoscope_vMix_Panel.companionconfig` (in the repository under `companion/`). Made for Bitfocus Companion 4.x / 5.x.
 
@@ -157,7 +155,7 @@ The **YouTube comments** section lists incoming comments (newest first): **+ Que
 2. In Companion choose **Import / Export → Import**, pick the file and choose **Full import**. This replaces the buttons, connections and variables in Companion, which is fine on a fresh install. If the Generic HTTP module is missing, install it under **Modules**.
 3. In the program, tick **Report status to Companion** on the **Control panel** tab.
 
-Buttons: top row **CANLI** (LIVE), **ÜST YAZI** (top label), **YER** (location), **SAAT** (clock); bottom row **KAYAN YAZI** (ticker), **YORUMLAR** (YouTube comments in the ticker), **SORU KARTI** (question card). A button is red while on and green while off; pressing it toggles. If the program is closed or Companion has had no status for 20 seconds, the buttons turn grey.
+Buttons: top row **CANLI** (LIVE), **ÜST YAZI** (top label), **YER** (location), **SAAT** (clock); bottom row **KAYAN YAZI** (ticker), **SORU KARTI** (question card). A button is red while on and green while off; pressing it toggles. If the program is closed or Companion has had no status for 20 seconds, the buttons turn grey.
 
 Dials (left to right; the touch strip shows the current choice):
 
@@ -179,7 +177,6 @@ With Elgato's own Stream Deck app (no Companion): add the **System → Website**
 |---|---|
 | `isimlik/1/gizle`, `isimlik/1/goster`, `isimlik/1/degistir` | Guest 1 strap (1–6): hide, show, toggle |
 | `isimlik/hepsi/gizle`, `isimlik/hepsi/goster` | All straps |
-| `kart/sonraki` | Next approved comment on the question card |
 | `kart/goster`, `kart/kaldir` | Show the Question card tab text / remove the card. `kart/goster?ad=Anna&metin=Hello` sends text too |
 | `canli/degistir` (goster, gizle) | LIVE badge |
 | `kayan/degistir` (goster, gizle) | Ticker |
@@ -203,7 +200,6 @@ With Elgato's own Stream Deck app (no Companion): add the **System → Website**
 | `isimlik1` … `isimlik6` | Whether that guest's strap is on air |
 | `canli` | LIVE badge |
 | `kayan` | Ticker |
-| `yorumlar` | YouTube comments in the ticker |
 | `kart` | Whether the question card is on air |
 | `ust` | Top label |
 | `yer` | Location |
@@ -239,7 +235,7 @@ On the **vMix** tab, next to **Reset settings…**. For a backup or to move your
 
 - **Export…** writes all settings, the guest list, presets and your own logos into one `.vmp` file (older `.vgp` files still open). Logos are embedded in the file; no need to copy them separately.
 - The YouTube API key is personal and is not written by default. Tick **Include the YouTube API key** in the dialog if you want it. Leave it out if you give the file to someone else.
-- **Import…** asks for confirmation, then replaces the current settings, guest list and presets with those in the file. Language, theme and approved YouTube comments stay. If the file has no API key, or its template folder doesn't exist on this computer, the current ones are kept.
+- **Import…** asks for confirmation, then replaces the current settings, guest list and presets with those in the file. Language and theme stay. If the file has no API key, or its template folder doesn't exist on this computer, the current ones are kept.
 - Embedded logos are extracted to `%APPDATA%\Technoscope\Logolar`.
 - After importing press **Send to air** (F5); if the name strap position changed, paste the camera values into vMix again.
 

@@ -94,21 +94,19 @@ Logo und Hintergrund stehen im Reiter **Aussehen**, im Bereich hinter der Schalt
 
 ![YouTube-Kommentare](../ekran/yorumlar-de.png)
 
-Die YouTube-Kommentare des Livestreams im Programm sehen, passende freigeben und in die Laufschrift übernehmen. Ohne Freigabe erscheint nichts auf Sendung.
+Die YouTube-Kommentare des Livestreams im Programm sehen, und den gewählten auf der **Fragekarte** zeigen. Ohne Ihr Zutun erscheint nichts auf Sendung.
 
 1. Im Reiter **YouTube-Kommentare** den Stream-Link in **Livestream-Link** einfügen (z. B. `https://www.youtube.com/live/…` oder `https://www.youtube.com/watch?v=…`; der Link aus YouTube Studio geht auch).
 2. Einmal den **YouTube-API-Schlüssel** eingeben (siehe unten).
 3. **Kommentare holen** drücken. Kommentare kommen alle 10 Sekunden, die neuesten oben.
-4. Auf einen Kommentar klicken: Name und Text kommen in den Bereich **Fragekarte** rechts im selben Reiter, mit Vorschau der Karte. Bei Bedarf korrigieren, dann **Zeigen** drücken. **Entfernen** nimmt die Karte vom Bildschirm. Kommentare erscheinen nicht in der Laufschrift.
+4. Auf einen Kommentar klicken: Name und Text kommen in den Bereich **Fragekarte** rechts im selben Reiter, mit Vorschau der Karte. Bei Bedarf korrigieren, dann **Zeigen** drücken. **Entfernen** nimmt die Karte vom Bildschirm.
 
 - **Leere Karte** leert die Felder; eigene Frage eingeben und **Zeigen** drücken.
-- **Höchstens:** wie viele Kommentare in der Liste bleiben (1–20). Kommt ein neuer hinzu, fällt der älteste weg.
 - Die Laufschrift kann auch **RSS**-Schlagzeilen und **Wechselkurse** (TCMB: USD, EUR, GBP / TRY und EUR/USD) zeigen: Sendungsangaben → **Zur Laufschrift**. Tempoänderung startet die Laufschrift nicht mehr neu. **Position im Bild** (gleicher Reiter) setzt oberes Label, LIVE-Badge und Ort in die Ecke oben links oder oben rechts; Uhr und Datum stehen immer rechts in der unteren Leiste. **Zusatzlogo…** (Aussehen → Logo und Hintergrund) platziert ein eigenes Logo frei; das Leistenlogo bleibt.
 - **Aus Liste entfernen** (oder Entf) blendet einen unerwünschten Kommentar in der Eingangsliste aus.
 - Emojis erscheinen in der Liste und in der Vorschau farbig, im Textfeld schwarz-weiß. Die farbigen YouTube-Gesichter erscheinen als eigene Zeichnungen des Programms in derselben Farbe; im Textfeld steht ihr Code (`:face-blue-smiling:`), bitte nicht ändern. Andere YouTube-Emojis werden durch ein ähnliches Emoji ersetzt; solche ohne Entsprechung werden entfernt.
 - Beim Senden vom Steuerpanel steht der Originalkommentar bereit; **Korrektur übernehmen** verwendet den Rechtschreibvorschlag.
 - Je länger die Laufschrift, desto länger ein Durchlauf; das Tempo bleibt gleich.
-- Wird **Kommentare holen** mit dem Link eines anderen Streams gedrückt, verschwinden die freigegebenen Kommentare des vorherigen Streams aus der Laufschrift.
 - Endet der Stream, meldet das Programm es und stoppt. Sprach- oder Themenwechsel unterbricht nichts.
 
 **API-Schlüssel bekommen** (einmalig, kostenlos)
@@ -147,9 +145,9 @@ Im Reiter **Steuerpanel** steht oben **Steuerpanel öffnen**, darunter Port, Bef
 
 **Steuerpanel** (kein Zusatzgerät nötig): `http://localhost:8090/` im Browser öffnen (Reiter **Steuerpanel** → **Steuerpanel öffnen**). Bei den Tasten **rot = auf Sendung**, **grün = aus**; Antippen schaltet um. Es gibt Tasten für LIVE-Badge, oberes Label, Ort, Uhr, Laufschrift, Fragekarte und Vorlagen (Bauchbinden werden im Programm gesteuert). Der Status wird jede Sekunde aktualisiert, auch bei Änderungen im Programm.
 
-Der Bereich **Sendung** hat An / Aus-Tasten für LIVE-Badge, oberes Label, Ort, Uhr und Datum, Laufschrift, YouTube-Kommentare und Fragekarte. Im Bereich **Texte** lassen sich Themen-Label und Thema, Laufschrift und Dauer, Ort, oberes Label und LIVE-Text ändern. Geänderte Felder bekommen einen gelben Rand; **Texte auf Sendung** sendet nur die geänderten Felder. Im Bereich **Fragekarte** werden Frage, Fragesteller, YouTube-Symbol und Anzeigedauer gewählt; **Karte zeigen** / **Karte entfernen**. Gästenamen, Farben, Schriften, Logo und Gästezahl bleiben im Programm.
+Der Bereich **Sendung** hat An / Aus-Tasten für LIVE-Badge, oberes Label, Ort, Uhr und Datum, Laufschrift und Fragekarte. Im Bereich **Texte** lassen sich Themen-Label und Thema, Laufschrift und Dauer, Ort, oberes Label und LIVE-Text ändern. Geänderte Felder bekommen einen gelben Rand; **Texte auf Sendung** sendet nur die geänderten Felder. Im Bereich **Fragekarte** werden Frage, Fragesteller, YouTube-Symbol und Anzeigedauer gewählt; **Karte zeigen** / **Karte entfernen**. Gästenamen, Farben, Schriften, Logo und Gästezahl bleiben im Programm.
 
-Der Bereich **YouTube-Kommentare** zeigt eingehende Kommentare (neueste oben): **+ Fragenliste**, **Auf Karte** oder **Ausblenden**. Kommentare der Fragenliste stehen in einer eigenen Liste: **Bearbeiten**, **Entfernen** oder **Alle entfernen**. Oben im Bereich den Stream-Link einfügen und den Abruf mit **▶ Kommentare holen** / **■ Stoppen** starten oder beenden; dort ist auch **Höchstens** (− / +). Unten im Panel erscheint der Web-Controller von vMix (Adresse aus **vMix-Adresse** im Reiter **Steuerpanel** des Programms); mit **Shortcuts** lassen sich vMix-Shortcuts auslösen. Der API-Schlüssel ist nicht im Panel; er wird einmal im Programm eingegeben. Auf Handy oder Tablet die Adresse **Steuerpanel** aus dem Fenster **Netzwerkadresse…** öffnen (gleiches Netz, Programm läuft). Nur an die Person geben, die die Sendung steuert.
+Der Bereich **YouTube-Kommentare** zeigt eingehende Kommentare (neueste oben): **Auf Karte** oder **Ausblenden**. Oben im Bereich den Stream-Link einfügen und den Abruf mit **▶ Kommentare holen** / **■ Stoppen** starten oder beenden. Unten im Panel erscheint der Web-Controller von vMix (Adresse aus **vMix-Adresse** im Reiter **Steuerpanel** des Programms); mit **Shortcuts** lassen sich vMix-Shortcuts auslösen. Der API-Schlüssel ist nicht im Panel; er wird einmal im Programm eingegeben. Auf Handy oder Tablet die Adresse **Steuerpanel** aus dem Fenster **Netzwerkadresse…** öffnen (gleiches Netz, Programm läuft). Nur an die Person geben, die die Sendung steuert.
 
 **Fertige Datei für Stream Deck+:** im Programm-Zip liegt `Technoscope_vMix_Panel.companionconfig` (im Repository unter `companion/`). Für Bitfocus Companion 4.x / 5.x.
 
@@ -157,7 +155,7 @@ Der Bereich **YouTube-Kommentare** zeigt eingehende Kommentare (neueste oben): *
 2. In Companion **Import / Export → Import** wählen, die Datei auswählen und **Full import** wählen. Das ersetzt Tasten, Verbindungen und Variablen in Companion, bei einer neuen Installation kein Problem. Fehlt das Modul Generic HTTP, unter **Modules** installieren.
 3. Im Programm auf dem Reiter **Steuerpanel** **Status an Companion melden** anhaken.
 
-Tasten: obere Reihe **CANLI** (LIVE), **ÜST YAZI** (obere Zeile), **YER** (Ort), **SAAT** (Uhr); untere Reihe **KAYAN YAZI** (Laufschrift), **YORUMLAR** (YouTube-Kommentare in der Laufschrift), **SORU KARTI** (Fragekarte). Eingeschaltet leuchtet die Taste rot, ausgeschaltet grün; Drücken schaltet um. Ist das Programm geschlossen oder hat Companion seit 20 Sekunden keinen Status bekommen, werden die Tasten grau.
+Tasten: obere Reihe **CANLI** (LIVE), **ÜST YAZI** (obere Zeile), **YER** (Ort), **SAAT** (Uhr); untere Reihe **KAYAN YAZI** (Laufschrift), **SORU KARTI** (Fragekarte). Eingeschaltet leuchtet die Taste rot, ausgeschaltet grün; Drücken schaltet um. Ist das Programm geschlossen oder hat Companion seit 20 Sekunden keinen Status bekommen, werden die Tasten grau.
 
 Drehregler (von links nach rechts; der Touch-Streifen zeigt die aktuelle Auswahl):
 
@@ -179,7 +177,6 @@ Mit Elgatos eigener Stream-Deck-App (ohne Companion): Aktion **System → Websit
 |---|---|
 | `isimlik/1/gizle`, `isimlik/1/goster`, `isimlik/1/degistir` | Bauchbinde Gast 1 (1–6): aus, ein, umschalten |
 | `isimlik/hepsi/gizle`, `isimlik/hepsi/goster` | Alle Bauchbinden |
-| `kart/sonraki` | Nächster freigegebener Kommentar auf der Fragekarte |
 | `kart/goster`, `kart/kaldir` | Text aus dem Reiter Fragekarte zeigen / Karte entfernen. `kart/goster?ad=Anna&metin=Hallo` sendet auch Text |
 | `canli/degistir` (goster, gizle) | LIVE-Badge |
 | `kayan/degistir` (goster, gizle) | Laufschrift |
@@ -203,7 +200,6 @@ Mit Elgatos eigener Stream-Deck-App (ohne Companion): Aktion **System → Websit
 | `isimlik1` … `isimlik6` | Ob die Bauchbinde dieses Gastes auf Sendung ist |
 | `canli` | LIVE-Badge |
 | `kayan` | Laufschrift |
-| `yorumlar` | YouTube-Kommentare in der Laufschrift |
 | `kart` | Ob die Fragekarte auf Sendung ist |
 | `ust` | Obere Zeile |
 | `yer` | Ort |
@@ -239,7 +235,7 @@ Im Reiter **vMix**, neben **Einstellungen zurücksetzen…**. Zur Sicherung oder
 
 - **Exportieren…** schreibt alle Einstellungen, die Gästeliste, Vorlagen und eigene Logos in eine `.vmp`-Datei (ältere `.vgp`-Dateien lassen sich weiter öffnen). Die Logos sind in die Datei eingebettet; kein separates Kopieren nötig.
 - Der YouTube-API-Schlüssel ist persönlich und wird standardmäßig nicht geschrieben. Bei Bedarf im Dialog **YouTube-API-Schlüssel einschließen** ankreuzen. Nicht einschließen, wenn Sie die Datei weitergeben.
-- **Importieren…** fragt nach und ersetzt dann die aktuellen Einstellungen, Gästeliste und Vorlagen durch die aus der Datei. Sprache, Thema und freigegebene YouTube-Kommentare bleiben. Fehlt der API-Schlüssel in der Datei oder gibt es ihren Vorlagenordner auf diesem Rechner nicht, bleiben die aktuellen.
+- **Importieren…** fragt nach und ersetzt dann die aktuellen Einstellungen, Gästeliste und Vorlagen durch die aus der Datei. Sprache und Thema bleiben. Fehlt der API-Schlüssel in der Datei oder gibt es ihren Vorlagenordner auf diesem Rechner nicht, bleiben die aktuellen.
 - Eingebettete Logos werden nach `%APPDATA%\Technoscope\Logolar` entpackt.
 - Nach dem Import **Auf Sendung** (F5); hat sich die Position der Bauchbinde geändert, die Kamerawerte in vMix neu einfügen.
 

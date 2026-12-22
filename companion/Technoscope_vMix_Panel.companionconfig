@@ -394,83 +394,6 @@
       },
       "localVariables": []
      },
-     "1": {
-      "type": "button",
-      "options": {
-       "stepProgression": "auto",
-       "rotaryActions": false
-      },
-      "style": {
-       "text": "YORUM-\nLAR",
-       "textExpression": false,
-       "size": "14",
-       "alignment": "center:center",
-       "pngalignment": "center:center",
-       "color": 16777215,
-       "bgcolor": 2071893,
-       "show_topbar": "default",
-       "png64": null
-      },
-      "feedbacks": [
-       {
-        "type": "feedback",
-        "id": "ts0024",
-        "definitionId": "variable_value",
-        "connectionId": "internal",
-        "options": {
-         "variable": "custom:yorumlar",
-         "op": "eq",
-         "value": "1"
-        },
-        "isInverted": false,
-        "style": {
-         "bgcolor": 14036282,
-         "color": 16777215
-        }
-       },
-       {
-        "type": "feedback",
-        "id": "ts0025",
-        "definitionId": "check_expression",
-        "connectionId": "internal",
-        "options": {
-         "expression": "$(internal:time_unix) - $(custom:nabiz) > 20"
-        },
-        "isInverted": false,
-        "style": {
-         "bgcolor": 4473924,
-         "color": 10132122
-        }
-       }
-      ],
-      "steps": {
-       "0": {
-        "action_sets": {
-         "down": [
-          {
-           "type": "action",
-           "id": "ts0023",
-           "definitionId": "get",
-           "connectionId": "tsvmixpanel",
-           "options": {
-            "url": "yorumlar/degistir",
-            "header": "",
-            "jsonResultDataVariable": "",
-            "result_stringify": true,
-            "statusCodeVariable": ""
-           },
-           "upgradeIndex": 3
-          }
-         ],
-         "up": []
-        },
-        "options": {
-         "runWhileHeld": []
-        }
-       }
-      },
-      "localVariables": []
-     },
      "2": {
       "type": "button",
       "options": {
@@ -1071,12 +994,6 @@
    "defaultValue": "0",
    "persistCurrentValue": false,
    "sortOrder": 7
-  },
-  "yorumlar": {
-   "description": "vMix Panel durumu (1 = açık, 0 = kapalı)",
-   "defaultValue": "0",
-   "persistCurrentValue": false,
-   "sortOrder": 8
   },
   "kart": {
    "description": "vMix Panel durumu (1 = açık, 0 = kapalı)",
