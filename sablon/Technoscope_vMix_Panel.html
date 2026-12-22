@@ -894,11 +894,12 @@
     // v4.6: RSS / döviz açılıp kapanınca beklemeden yenilenir; yalnız yeni gelen başlıklar turun sonunu bekler
     var kaynakAnahtar = String(cfg.kayanKaynak || ""), kaynakDegisti = kaynakAnahtar !== sonKaynak;
     sonKaynak = kaynakAnahtar;
-    if (kayan !== sonKayan || sonYorum === null || sonYorum === "[]" || !dolu || kaynakDegisti) { bekleyenKayan = null; kayanKur(cfg); }
+    // v5.14: ayar değişince yazı baştan başlamaz. Yalnız yazının kendisi / kaynaklar değişince yeniden kurulur ve kaldığı yerden sürer.
+    if (kayan !== sonKayan || sonYorum === null || (sonYorum === "[]" && yk !== "[]") || !dolu || kaynakDegisti) { bekleyenKayan = null; kayanKur(cfg); }
     else {
-      // Yeni RSS / döviz satırları turun sonunda gelir; hız ise beklemeden değişir
+      // Yeni RSS / döviz satırları turun sonunda gelir; hız ve yazı boyutu ise beklemeden değişir
       if (yk !== sonYorum) bekleyenKayan = cfg;
-      if (String(cfg.kayanYaziSure) !== sonSure) hizDegistir(cfg);
+      hizDegistir(cfg);
     }
 
     yaz("topTag", cfg.ustEtiket || "");
@@ -974,6 +975,7 @@
 
   function kayanKur(cfg) {
     var t = document.getElementById("tickerText"), ekler = kayanEkleri(cfg);
+    var yol = kayanYolu(t);
     sonKayan = cfg.altKayanYazi || "";
     sonYorum = JSON.stringify(ekler);
     sonSure = String(cfg.kayanYaziSure);
@@ -986,6 +988,16 @@
     t.style.animationDuration = turSuresi(cfg, t).toFixed(2) + "s";
     t.style.animationDelay = "0s";
     t.style.animationName = "none"; void t.offsetWidth; t.style.animationName = "";
+    // Kaldığı yerden: daha önce kaç piksel ilerlediyse yeni yazı da oradan başlar
+    var an = t.getAnimations ? t.getAnimations()[0] : null;
+    if (an && yol > 0 && yol < t.offsetWidth) an.currentTime = yol / t.offsetWidth * parseFloat(t.style.animationDuration) * 1000;
+  }
+
+  // Yazının o anki turda ilerlediği yol (piksel)
+  function kayanYolu(t) {
+    var sure = parseFloat(t.style.animationDuration) || 0, an = t.getAnimations ? t.getAnimations()[0] : null;
+    if (!an || sure <= 0 || an.currentTime == null) return 0;
+    return ((an.currentTime / 1000) % sure) / sure * t.offsetWidth;
   }
 
   // Yalnız hız değişti: yazı baştan başlamaz, bulunduğu yerden yeni hızla sürer
