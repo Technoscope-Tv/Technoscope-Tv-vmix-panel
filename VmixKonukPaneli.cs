@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("6.0.0.0")]
-[assembly: AssemblyFileVersion("6.0.0.0")]
+[assembly: AssemblyVersion("6.1.0.0")]
+[assembly: AssemblyFileVersion("6.1.0.0")]
 
 namespace Technoscope
 {
@@ -288,7 +288,6 @@ namespace Technoscope
         public bool KoseVurgu = true, Parlama = true;
         public string Klasor = "";
         public bool Otomatik;
-        public bool KonumGonder;   // v3.6: "vMix'e ekle" kamera konumlarını da gönderir
         public List<Konuk> Liste = new List<Konuk>();
         // YouTube canlı yorumları
         public string YtAdres = "", YtAnahtar = "";
@@ -689,7 +688,7 @@ namespace Technoscope
             n("vmixAdres", a.VmixAdres); n("normalGiris", a.NormalGirisAnahtar); n("normalGirisAd", a.NormalGirisAd); n("videoGiris", a.VideoGirisAnahtar); n("videoGirisAd", a.VideoGirisAd);
             n("kontrolAcik", a.KontrolAcik ? 1 : 0); n("kontrolAg", a.KontrolAg ? 1 : 0); n("kontrolPort", a.KontrolPort);
             n("companionBildir", a.CompanionAcik ? 1 : 0); n("companionAdres", a.CompanionAdres);
-            n("klasor", a.Klasor); n("otomatik", a.Otomatik ? 1 : 0); n("konumGonder", a.KonumGonder ? 1 : 0);
+            n("klasor", a.Klasor); n("otomatik", a.Otomatik ? 1 : 0);
             n("ytAdres", a.YtAdres); n("ytAnahtar", a.YtAnahtar);
             return l;
         }
@@ -883,7 +882,7 @@ namespace Technoscope
             if (Ayar.VmixPortu(a.KontrolPort)) { a.KontrolPort = 8090; a.PortTasindi = true; }
             a.CompanionAcik = ev("companionBildir", false); a.CompanionAdres = al("companionAdres", "http://127.0.0.1:8000").Trim();
             if (a.CompanionAdres == "") a.CompanionAdres = "http://127.0.0.1:8000";
-            a.Klasor = al("klasor", ""); a.Otomatik = ev("otomatik", false); a.KonumGonder = ev("konumGonder", false);
+            a.Klasor = al("klasor", ""); a.Otomatik = ev("otomatik", false);
             a.YtAdres = al("ytAdres", ""); a.YtAnahtar = al("ytAnahtar", "").Trim();
         }
 
@@ -5508,7 +5507,8 @@ namespace Technoscope
             p.Controls.Add(lblCmb2);
             var cmb2 = new ComboBox { Location = new Point(110, 136), Size = new Size(320, 26), DropDownStyle = ComboBoxStyle.DropDownList };
             cmb2.Items.AddRange(Dsf.BosAdlar());
-            var btnKonum = new Button { Text = Dil.T("Kamera konumları…", "Camera positions…", "Kamerapositionen…"), Location = new Point(650, 232), Size = new Size(174, 32), FlatStyle = FlatStyle.System };
+            // v6.1: konumlar "vMix'e ekle" ile hep gider; elle yapıştırma ve kamera çözünürlüğü bu bağlantıda
+            var btnKonum = new LinkLabel { Text = Dil.T("Elle kurulum ve kamera çözünürlükleri…", "Manual setup and camera resolutions…", "Manuelle Einrichtung und Kameraauflösungen…"), Location = new Point(440, 272), AutoSize = true, LinkColor = Mavi };
             // v4.8: isimlik yeri (videosuz çıkışlar; "Boş yerde" ile aynı satır, o yalnızca videolu 5 konukta) ve unvan yeri bu çıkışa özel
             var lblIsimlikC = new Label { Text = Dil.T("İsimlik yeri", "Name strap", "Bauchbinde"), Location = new Point(14, 140), AutoSize = true };
             var cmbIsimlikC = new ComboBox { Location = new Point(110, 136), Size = new Size(320, 26), DropDownStyle = ComboBoxStyle.DropDownList };
@@ -5559,9 +5559,6 @@ namespace Technoscope
             p.Controls.Add(Gri("%", 794, 366));
             ipucu.SetToolTip(nudIsim, Dil.T("Yalnızca bu çıkıştaki isimlerin boyutu. Diğer çıkışlar etkilenmez.", "Name size for this output only. Other outputs are not affected.", "Namensgröße nur für diesen Ausgang. Andere Ausgänge bleiben gleich."));
             ipucu.SetToolTip(nudUnvan, Dil.T("Yalnızca bu çıkıştaki unvanların boyutu. Diğer çıkışlar etkilenmez.", "Title size for this output only. Other outputs are not affected.", "Funktionsgröße nur für diesen Ausgang. Andere Ausgänge bleiben gleich."));
-            var chkKonum = new CheckBox { Text = Dil.T("Kamera konumlarını da gönder", "Also send camera positions", "Kamerapositionen mitsenden"), Location = new Point(440, 270), AutoSize = true, Checked = A.KonumGonder };
-            chkKonum.CheckedChanged += (o, e) => { if (A.KonumGonder != chkKonum.Checked) { A.KonumGonder = chkKonum.Checked; Kaydet(); } };
-            ipucu.SetToolTip(chkKonum, Dil.T("vMix'teki 1. giriş Layer 1'e (1. konuk), 2. giriş Layer 2'ye … gider; videolu çıkışta son konuktan sonraki giriş video olur. Yer, boyut ve kırpma kamera çözünürlüğüne göre yazılır (Kamera konumları…). vMix 27 ve sonrası.", "vMix input 1 goes to Layer 1 (guest 1), input 2 to Layer 2 …; in video outputs the input after the last guest is the video. Position, size and crop follow the camera resolution (Camera positions…). vMix 27 or later.", "vMix-Eingang 1 kommt auf Ebene 1 (Gast 1), Eingang 2 auf Ebene 2 …; bei Video-Ausgängen ist der Eingang nach dem letzten Gast das Video. Position, Größe und Beschnitt nach Kameraauflösung (Kamerapositionen…). vMix 27 oder neuer."));
             ipucu.SetToolTip(btnEkle, Dil.T("vMix adresi vMix sekmesinde. vMix aynı bilgisayardaysa yukarıdaki adres, değilse ağ adresi eklenir.", "The vMix address is on the vMix tab. If vMix runs on this computer the address above is added, otherwise the network address.", "Die vMix-Adresse steht im Reiter vMix. Läuft vMix auf diesem Rechner, wird die obere Adresse genutzt, sonst die Netzwerkadresse."));
             var onizleme = new Panel { Location = new Point(440, 4), Size = new Size(384, 216), BorderStyle = BorderStyle.FixedSingle };
             onizleme.Paint += (o, e) =>
@@ -5654,7 +5651,7 @@ namespace Technoscope
                 dolduruluyor = once;
                 onizleme.Invalidate();
             };
-            btnKonum.Click += (o, e) => KonumlariGoster(vid(), sayi());
+            btnKonum.LinkClicked += (o, e) => KonumlariGoster(vid(), sayi());
             btnUrl.Click += (o, e) => { if (txtUrl.Text != "") try { Clipboard.SetText(txtUrl.Text); } catch { } };
             btnAg.Click += (o, e) => { if (txtAg.Text != "") try { Clipboard.SetText(txtAg.Text); } catch { } };
             // v3.8: pencere biçimi / yerleşim değişince vMix'teki bu çıkışın girişini adından bulup kamera katmanlarını sormadan günceller
@@ -5685,13 +5682,9 @@ namespace Technoscope
                 string host = Regex.Replace(VmixApi.Kok(adres), @"^https?://([^/:]+).*$", "$1").ToLowerInvariant();
                 bool yerel = host == "127.0.0.1" || host == "localhost" || host == KontrolSunucu.YerelIp() || host == Environment.MachineName.ToLowerInvariant();
                 string url = yerel && txtUrl.Text != "" ? txtUrl.Text : txtAg.Text;
-                List<string[]> katmanlar = null;
-                if (chkKonum.Checked)
-                {
-                    Pencere v = new Pencere(); Pencere? bos;
-                    var pl = vid() ? Dsf.Hesapla(A, sayi(), out v, out bos) : Yerlesim.Sabit(A, sayi());
-                    katmanlar = VmixApi.KatmanKomutlari(pl, vid() ? (Pencere?)v : null, A.Cozunurluk == 1 ? 1 : 2, A.Kamera);
-                }
+                Pencere v = new Pencere(); Pencere? bos;
+                var pl = vid() ? Dsf.Hesapla(A, sayi(), out v, out bos) : Yerlesim.Sabit(A, sayi());
+                var katmanlar = VmixApi.KatmanKomutlari(pl, vid() ? (Pencere?)v : null, A.Cozunurluk == 1 ? 1 : 2, A.Kamera);
                 btnEkle.Enabled = false; lblEkle.Text = Dil.T("vMix'e ekleniyor…", "Adding to vMix…", "Wird zu vMix hinzugefügt…");
                 ThreadPool.QueueUserWorkItem(_ =>
                 {
@@ -5699,15 +5692,15 @@ namespace Technoscope
                     try
                     {
                         string anahtar = VmixApi.BrowserEkle(adres, url, ad);
-                        if (katmanlar != null) foreach (var km in katmanlar) VmixApi.Komut(adres, km[0], anahtar, km[1]);
+                        foreach (var km in katmanlar) VmixApi.Komut(adres, km[0], anahtar, km[1]);
                         sonuc = Dil.T("vMix'e eklendi: \"", "Added to vMix: \"", "Zu vMix hinzugefügt: \"") + ad + Dil.T("\". Girişin Width / Height'ı ana girişle aynı olmalı; değilse grafikte kırmızı uyarı çıkar.", "\". The input's Width / Height must match the main input; otherwise the graphic shows a red warning.", "\". Width / Height des Eingangs wie beim Haupteingang; sonst zeigt die Grafik eine rote Warnung.")
-                            + (katmanlar != null ? Dil.T(" Kamera konumları gönderildi (giriş 1… → Layer 1…).", " Camera positions sent (input 1… → Layer 1…).", " Kamerapositionen gesendet (Eingang 1… → Ebene 1…).") : "");
+                            + Dil.T(" Kamera konumları gönderildi (giriş 1… → Layer 1…).", " Camera positions sent (input 1… → Layer 1…).", " Kamerapositionen gesendet (Eingang 1… → Ebene 1…).");
                     }
                     catch (Exception ex) { sonuc = Dil.T("vMix'e bağlanılamadı (", "Could not reach vMix (", "vMix nicht erreichbar (") + VmixApi.Kok(adres) + "): " + ex.Message; }
                     try { BeginInvoke((Action)(() => { btnEkle.Enabled = true; lblEkle.Text = sonuc; })); } catch { }
                 });
             };
-            p.Controls.AddRange(new Control[] { baslik, aciklama, cmb, cmb2, btnKonum, txtUrl, btnUrl, txtAg, btnAg, onizleme, btnEkle, lblEkle, chkKonum, nudIsim, nudUnvan });
+            p.Controls.AddRange(new Control[] { baslik, aciklama, cmb, cmb2, btnKonum, txtUrl, btnUrl, txtAg, btnAg, onizleme, btnEkle, lblEkle, nudIsim, nudUnvan });
             // v3.6: program açılırken ayarlar sonradan yüklendiği için adresler sekme her görününce yeniden yazılır
             p.VisibleChanged += (o, e) => { if (p.Visible) yaz(); };
             return k => { secili = Math.Max(0, Math.Min(11, k)); yaz(); };
