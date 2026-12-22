@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("5.17.0.0")]
-[assembly: AssemblyFileVersion("5.17.0.0")]
+[assembly: AssemblyVersion("5.18.0.0")]
+[assembly: AssemblyFileVersion("5.18.0.0")]
 
 namespace Technoscope
 {
@@ -2426,6 +2426,7 @@ namespace Technoscope
                 new[] { "kart/kaldir", Dil.T("Soru kartını kaldır", "Remove the question card", "Fragekarte entfernen") },
                 new[] { "canli/degistir", Dil.T("CANLI rozetini aç / kapat (goster, gizle, degistir)", "Toggle the LIVE badge (goster, gizle, degistir)", "LIVE-Badge umschalten (goster, gizle, degistir)") },
                 new[] { "abone/dongu/degistir", Dil.T("Abone videosu döngüsünü aç / kapat", "Toggle subscribe video loop", "Abo-Video-Schleife umschalten") },
+                new[] { "abone/ses/degistir", Dil.T("Abone videosunun sesini aç / kapat (goster, gizle, degistir)", "Toggle subscribe video sound", "Ton des Abo-Videos umschalten") },
                 new[] { "abone/ver", Dil.T("Abone videosunu şimdi oynat", "Play the subscribe video now", "Abo-Video jetzt abspielen") },
                 new[] { "kayan/degistir", Dil.T("Kayan yazıyı aç / kapat (goster, gizle, degistir)", "Toggle the ticker (goster, gizle, degistir)", "Laufschrift umschalten (goster, gizle, degistir)") },
                 new[] { "yorumlar/degistir", Dil.T("(v3.0: yorumlar kayan yazıda gösterilmez; etkisiz)", "(v3.0: comments no longer go to the ticker; no effect)", "(v3.0: Kommentare nicht mehr in der Laufschrift; ohne Wirkung)") },
@@ -4635,6 +4636,10 @@ namespace Technoscope
             {
                 if (string.IsNullOrEmpty(A.AboneVideo) || !File.Exists(A.AboneVideo)) return "abone videosu secilmemis";
                 A.AboneDongu = durum(A.AboneDongu, p[2]); Gonder(); return "OK";
+            }
+            if (p.Length == 3 && p[0] == "abone" && p[1] == "ses" && gecerli(p[2]))
+            {
+                A.AboneSes = durum(A.AboneSes, p[2]); Gonder(); return "OK";
             }
             if (p.Length == 2 && p[0] == "abone" && p[1] == "ver")
             {

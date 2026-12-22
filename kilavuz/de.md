@@ -188,6 +188,7 @@ Mit Elgatos eigener Stream-Deck-App (ohne Companion): Aktion **System → Websit
 | `kayan/hizli`, `kayan/yavas` | Laufschrift 2 Sekunden schneller / langsamer |
 | `bosyer/sonraki`, `bosyer/onceki` | Ändern, was der freie Platz in der Video-Anordnung mit 5 Gästen zeigt |
 | `gonder` | Auf Sendung (F5) |
+| `abone/ses/degistir` (goster, gizle) | Ton des Abo-Videos an / aus |
 | `abone/ver` | Abo-Video jetzt abspielen |
 | `abone/dongu/degistir` (goster, gizle) | Abo-Video-Schleife |
 

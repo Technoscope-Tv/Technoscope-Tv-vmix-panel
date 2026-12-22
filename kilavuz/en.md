@@ -188,6 +188,7 @@ With Elgato's own Stream Deck app (no Companion): add the **System → Website**
 | `kayan/hizli`, `kayan/yavas` | Ticker 2 seconds faster / slower |
 | `bosyer/sonraki`, `bosyer/onceki` | Change what the empty space in the 5-guest video layout shows |
 | `gonder` | Send to air (F5) |
+| `abone/ses/degistir` (goster, gizle) | Subscribe video sound on / off |
 | `abone/ver` | Play the subscribe video now |
 | `abone/dongu/degistir` (goster, gizle) | Subscribe video loop |
 

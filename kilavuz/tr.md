@@ -191,6 +191,7 @@ Elgato'nun kendi Stream Deck programıyla (Companion olmadan): tuşa **System �
 | `kayan/hizli`, `kayan/yavas` | Kayan yazıyı 2 saniye hızlandır / yavaşlat |
 | `bosyer/sonraki`, `bosyer/onceki` | 5 konuklu video düzenindeki boş yerde gösterileni değiştir |
 | `gonder` | Yayına gönder (F5) |
+| `abone/ses/degistir` (goster, gizle) | Abone videosunun sesi (aç / kapat) |
 | `abone/ver` | Abone videosunu şimdi oynat |
 | `abone/dongu/degistir` (goster, gizle) | Abone videosu döngüsü |
 
