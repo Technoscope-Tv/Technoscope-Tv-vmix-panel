@@ -86,7 +86,7 @@ Logo and background settings are on the **Appearance** tab, in the section opene
 
 **Reset settings…** (vMix tab) returns the program to its first-run state: guest names and list, broadcast details, colours, logo, template folder, YouTube link, API key, comments and presets are cleared. To keep a backup first, use [Export…](#yedek). Language and theme are kept. Use it before handing the program to someone else or before a screen recording.
 
-**Check for updates** (vMix tab) looks for a new version while the program is running; if there is one it asks and downloads it.
+**Check for updates** (in the header, next to Contact) looks for a new version while the program is running; if there is one it asks and downloads it.
 
 **Create desktop shortcut** (vMix tab) puts a "Technoscope vMix Panel" shortcut on the desktop, or points an existing one at this version. When the program updates itself, desktop shortcuts open the new version automatically.
 

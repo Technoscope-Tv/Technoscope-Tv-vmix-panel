@@ -86,7 +86,7 @@ Logo und Hintergrund stehen im Reiter **Aussehen**, im Bereich hinter der Schalt
 
 **Einstellungen zurücksetzen…** (Reiter vMix) setzt das Programm auf den Erststart zurück: Gästenamen und -liste, Sendungsangaben, Farben, Logo, Vorlagenordner, YouTube-Link, API-Schlüssel, Kommentare und Vorlagen werden gelöscht. Vorher sichern mit [Exportieren…](#yedek). Sprache und Thema bleiben. Vor der Weitergabe des Programms oder vor einer Bildschirmaufnahme verwenden.
 
-**Nach Updates suchen** (Reiter vMix) prüft bei laufendem Programm auf eine neue Version; gibt es eine, wird nach Rückfrage geladen.
+**Nach Updates suchen** (oben neben Kontakt) prüft bei laufendem Programm auf eine neue Version; gibt es eine, wird nach Rückfrage geladen.
 
 **Desktop-Verknüpfung** (Reiter vMix) legt die Verknüpfung „Technoscope vMix Panel" auf den Desktop oder richtet eine vorhandene auf diese Version aus. Aktualisiert sich das Programm selbst, öffnen Desktop-Verknüpfungen automatisch die neue Version.
 

@@ -90,7 +90,7 @@ Logo ve arka plan ayarları **Görünüm** sekmesinde, sağ üstteki **Logo ve a
 
 **Ayarları sıfırla…** (vMix sekmesi) programı ilk kurulum haline döndürür: konuk isimleri ve listesi, yayın bilgileri, renkler, logo, şablon klasörü, YouTube bağlantısı, API anahtarı, yorumlar ve hazır ayarlar silinir. Önce yedek almak isterseniz [Dışa aktar…](#yedek) kullanın. Dil ve tema korunur. Programı başkasına vermeden ya da ekran kaydından önce kullanın.
 
-**Güncellemeleri denetle** (vMix sekmesi) program açıkken yeni sürüm olup olmadığına bakar; varsa sorup indirir.
+**Güncellemeleri denetle** (başlıkta, İletişim’in yanında) program açıkken yeni sürüm olup olmadığına bakar; varsa sorup indirir.
 
 **Masaüstüne kısayol oluştur** (vMix sekmesi) masaüstüne "Technoscope vMix Panel" adlı bir kısayol koyar; varsa onu bu sürüme çevirir. Program kendini güncelleyince masaüstündeki kısayollar kendiliğinden yeni sürümü açar.
 
