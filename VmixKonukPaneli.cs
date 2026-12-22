@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("5.18.0.0")]
-[assembly: AssemblyFileVersion("5.18.0.0")]
+[assembly: AssemblyVersion("5.19.0.0")]
+[assembly: AssemblyFileVersion("5.19.0.0")]
 
 namespace Technoscope
 {
@@ -4635,11 +4635,11 @@ namespace Technoscope
             if (p.Length == 3 && p[0] == "abone" && p[1] == "dongu" && gecerli(p[2]))
             {
                 if (string.IsNullOrEmpty(A.AboneVideo) || !File.Exists(A.AboneVideo)) return "abone videosu secilmemis";
-                A.AboneDongu = durum(A.AboneDongu, p[2]); Gonder(); return "OK";
+                A.AboneDongu = durum(A.AboneDongu, p[2]); if (aboneTazele != null) aboneTazele(); Gonder(); return "OK";
             }
             if (p.Length == 3 && p[0] == "abone" && p[1] == "ses" && gecerli(p[2]))
             {
-                A.AboneSes = durum(A.AboneSes, p[2]); Gonder(); return "OK";
+                A.AboneSes = durum(A.AboneSes, p[2]); if (aboneTazele != null) aboneTazele(); Gonder(); return "OK";
             }
             if (p.Length == 2 && p[0] == "abone" && p[1] == "ver")
             {
@@ -5775,6 +5775,7 @@ namespace Technoscope
             Gonder();
         }
 
+        Action aboneTazele;   // "Ayarla…" penceresi açıkken dolu
         void AbonePenceresi()
         {
             using (var f = new Form { Text = Dil.T("Abone videosu", "Subscribe video", "Abo-Video"), FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, StartPosition = FormStartPosition.CenterParent, ClientSize = new Size(440, 240), Font = bazFont ?? Font, ShowInTaskbar = false })
@@ -5798,10 +5799,12 @@ namespace Technoscope
                 kutu(96, Dil.T("Sağa (+) / sola (−)", "Right (+) / left (−)", "Rechts (+) / links (−)"), A.AboneX, -150, 150, v => A.AboneX = v);
                 kutu(130, Dil.T("Yukarı (+) / aşağı (−)", "Up (+) / down (−)", "Hoch (+) / runter (−)"), A.AboneY, -150, 150, v => A.AboneY = v);
                 var dongu = new CheckBox { Text = Dil.T("Döngü (sürekli dönsün)", "Loop (play continuously)", "Schleife (ständig)"), Location = new Point(14, 162), AutoSize = true, Checked = A.AboneDongu };
-                dongu.CheckedChanged += (o, e) => { A.AboneDongu = dongu.Checked; Gonder(); };
+                dongu.CheckedChanged += (o, e) => { if (A.AboneDongu == dongu.Checked) return; A.AboneDongu = dongu.Checked; Gonder(); };
                 f.Controls.Add(dongu);
                 var ses = new CheckBox { Text = Dil.T("Sesli", "With sound", "Mit Ton"), Location = new Point(230, 162), AutoSize = true, Checked = A.AboneSes };
-                ses.CheckedChanged += (o, e) => { A.AboneSes = ses.Checked; Gonder(); };
+                ses.CheckedChanged += (o, e) => { if (A.AboneSes == ses.Checked) return; A.AboneSes = ses.Checked; Gonder(); };
+                // v5.19: Stream Deck / kontrol paneli değiştirince açık pencerenin tikleri de güncellenir
+                aboneTazele = () => { dongu.Checked = A.AboneDongu; ses.Checked = A.AboneSes; };
                 f.Controls.Add(ses);
                 var ver = new Button { Text = Dil.T("▶ Yayına ver", "▶ Show now", "▶ Zeigen"), Location = new Point(14, 192), Size = new Size(140, 34), FlatStyle = FlatStyle.System };
                 ver.Click += (o, e) => { if (!string.IsNullOrEmpty(A.AboneVideo)) AboneVer(); };
@@ -5811,6 +5814,7 @@ namespace Technoscope
                 // v5.12: Windows ekran ölçeği %100'den büyükse kutular da büyür (yoksa yazılar sayıların üstüne biniyor)
                 f.SuspendLayout(); f.AutoScaleDimensions = new SizeF(96f, 96f); f.AutoScaleMode = AutoScaleMode.Dpi; f.ResumeLayout(true);
                 f.ShowDialog(this);
+                aboneTazele = null;
             }
         }
 
