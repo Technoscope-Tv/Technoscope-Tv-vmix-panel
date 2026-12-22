@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("5.14.0.0")]
-[assembly: AssemblyFileVersion("5.14.0.0")]
+[assembly: AssemblyVersion("5.15.0.0")]
+[assembly: AssemblyFileVersion("5.15.0.0")]
 
 namespace Technoscope
 {
@@ -256,6 +256,7 @@ namespace Technoscope
         public bool AboneGoster; public string AboneVideo = ""; public int AboneAralik = 5;
         // v5.11: videonun kutu içindeki büyüklüğü (%) ve kayması (kutunun %'si, artı sağa / yukarı); AboneSimdi = "Yayına ver" basılma anı (kaydedilmez)
         public int AboneBoyut = 100, AboneX, AboneY; public long AboneSimdi;
+        public bool AboneSes = true;   // v5.15: videonun sesi yayına gider
         public bool AboneDongu;   // v5.13: video saatin yerinde sürekli döner
         public int IsimBoyutu = 100;  // %
         public int UnvanBoyutu = 100; // %
@@ -678,7 +679,7 @@ namespace Technoscope
             for (int i = 0; i < Ayar.RenkAnahtar.Length; i++) n("renk_" + Ayar.RenkAnahtar[i], a.Renk[i]);
             for (int i = 0; i < Ayar.EnFazla; i++) n("k" + i + "kamera", a.Kamera[i]);
             n("cerceveKalinlik", a.CerceveKalinlik); n("cerceveRadius", a.CerceveRadius); n("kose", a.KoseVurgu ? 1 : 0); n("parlama", a.Parlama ? 1 : 0);
-            n("isimFont", a.IsimFont); n("bilgiFont", a.BilgiFont); n("aboneGoster", a.AboneGoster ? 1 : 0); n("aboneVideo", a.AboneVideo); n("aboneAralik", a.AboneAralik); n("aboneBoyut", a.AboneBoyut); n("aboneDongu", a.AboneDongu ? 1 : 0); n("aboneX", a.AboneX); n("aboneY", a.AboneY); n("unvanFont", a.UnvanFont); n("isimBoyutu", a.IsimBoyutu); n("unvanBoyutu", a.UnvanBoyutu); n("unvanYeri", a.UnvanYeri); n("arkaPlan", a.ArkaPlan); n("arkaRenk1", a.ArkaRenk1); n("arkaRenk2", a.ArkaRenk2); n("arkaResim", a.ArkaResim); n("kayanBoyutu", a.KayanBoyutu); n("kayanGoster", a.KayanGoster ? 1 : 0); n("kartSure", a.KartSure); n("soruBoyutu", a.SoruBoyutu);
+            n("isimFont", a.IsimFont); n("bilgiFont", a.BilgiFont); n("aboneGoster", a.AboneGoster ? 1 : 0); n("aboneVideo", a.AboneVideo); n("aboneAralik", a.AboneAralik); n("aboneBoyut", a.AboneBoyut); n("aboneDongu", a.AboneDongu ? 1 : 0); n("aboneSes", a.AboneSes ? 1 : 0); n("aboneX", a.AboneX); n("aboneY", a.AboneY); n("unvanFont", a.UnvanFont); n("isimBoyutu", a.IsimBoyutu); n("unvanBoyutu", a.UnvanBoyutu); n("unvanYeri", a.UnvanYeri); n("arkaPlan", a.ArkaPlan); n("arkaRenk1", a.ArkaRenk1); n("arkaRenk2", a.ArkaRenk2); n("arkaResim", a.ArkaResim); n("kayanBoyutu", a.KayanBoyutu); n("kayanGoster", a.KayanGoster ? 1 : 0); n("kartSure", a.KartSure); n("soruBoyutu", a.SoruBoyutu);
             n("isimlikYeri", a.IsimlikYeri); n("gundemBoyutu", a.GundemBoyutu); n("etiketBoyutu", a.EtiketBoyutu);
             foreach (int sn in Yerlesim.SabitSayilar) { n("sabitDuzen" + sn, a.SabitDuzen[Yerlesim.Ni(sn)]); n("sabitVideo" + sn, a.SabitVideo[Yerlesim.Ni(sn)]); }
             for (int i = 0; i < 12; i++) { n("sabitIsim" + i, a.SabitIsim[i]); n("sabitUnvan" + i, a.SabitUnvan[i]); n("sabitUnvanYeri" + i, a.SabitUnvanYeri[i]); n("sabitIsimKaydir" + i, a.SabitIsimKaydir[i]); n("sabitUnvanKaydir" + i, a.SabitUnvanKaydir[i]); n("sabitAralik" + i, a.SabitAralik[i]); n("sabitSol" + i, a.SabitSol[i]); }
@@ -863,7 +864,7 @@ namespace Technoscope
             for (int i = 0; i < Ayar.EnFazla; i++) { int w, h; var kc = al("k" + i + "kamera", ""); a.Kamera[i] = Cikti.KameraCoz(kc, out w, out h) ? w + "x" + h : "1920x1080"; }
             a.CerceveKalinlik = sayi("cerceveKalinlik", 2, 0, 20); a.CerceveRadius = sayi("cerceveRadius", 14, 0, 80);
             a.KoseVurgu = ev("kose", true); a.Parlama = ev("parlama", true);
-            a.IsimFont = al("isimFont", "Chakra Petch").Trim(); a.UnvanFont = al("unvanFont", "Inter").Trim(); a.BilgiFont = al("bilgiFont", "Chakra Petch").Trim(); a.AboneGoster = ev("aboneGoster", false); a.AboneVideo = al("aboneVideo", ""); a.AboneDongu = ev("aboneDongu", false); a.AboneBoyut = sayi("aboneBoyut", 100, 30, 300); a.AboneX = sayi("aboneX", 0, -150, 150); a.AboneY = sayi("aboneY", 0, -150, 150); a.AboneAralik = sayi("aboneAralik", 5, 1, 120); a.IsimBoyutu = sayi("isimBoyutu", 100, 50, 200); a.UnvanBoyutu = sayi("unvanBoyutu", 100, 50, 200); a.UnvanYeri = sayi("unvanYeri", 0, 0, 1);
+            a.IsimFont = al("isimFont", "Chakra Petch").Trim(); a.UnvanFont = al("unvanFont", "Inter").Trim(); a.BilgiFont = al("bilgiFont", "Chakra Petch").Trim(); a.AboneGoster = ev("aboneGoster", false); a.AboneVideo = al("aboneVideo", ""); a.AboneDongu = ev("aboneDongu", false); a.AboneSes = ev("aboneSes", true); a.AboneBoyut = sayi("aboneBoyut", 100, 30, 300); a.AboneX = sayi("aboneX", 0, -150, 150); a.AboneY = sayi("aboneY", 0, -150, 150); a.AboneAralik = sayi("aboneAralik", 5, 1, 120); a.IsimBoyutu = sayi("isimBoyutu", 100, 50, 200); a.UnvanBoyutu = sayi("unvanBoyutu", 100, 50, 200); a.UnvanYeri = sayi("unvanYeri", 0, 0, 1);
             a.ArkaPlan = sayi("arkaPlan", 0, 0, 3); a.ArkaRenk1 = Cikti.Hex(al("arkaRenk1", ""), "#0B1424"); a.ArkaRenk2 = Cikti.Hex(al("arkaRenk2", ""), "#1E4A8A"); a.ArkaResim = al("arkaResim", "");
             a.KayanBoyutu = sayi("kayanBoyutu", 100, 60, 150); a.KayanGoster = ev("kayanGoster", true); a.KartSure = sayi("kartSure", 15, 0, 600); a.SoruBoyutu = sayi("soruBoyutu", 100, 60, 200);
             a.IsimlikYeri = sayi("isimlikYeri", 0, 0, 2); a.GundemBoyutu = sayi("gundemBoyutu", 100, 60, 250); a.EtiketBoyutu = sayi("etiketBoyutu", a.GundemBoyutu, 60, 250);
@@ -1106,7 +1107,7 @@ namespace Technoscope
             string[] ky = { "sol-ust", "sag-ust", "sol-alt", "sag-alt" };
             sb.Append("  \"rozetler\": { \"canli\": ").Append(Js(ky[Math.Min(3, a.CanliKonum)])).Append(", \"ust\": ").Append(Js(ky[Math.Min(3, a.UstKonum)]))
               .Append(", \"saat\": ").Append(Js(a.SaatKonum >= 4 ? "bant" : ky[a.SaatKonum])).Append(", \"yer\": ").Append(Js(a.YerKonum >= 4 ? "saat" : ky[a.YerKonum])).Append(" },\n");
-            sb.Append("  \"abone\": { \"goster\": ").Append(B(a.AboneGoster && aboneAdresi != null)).Append(", \"boyut\": ").Append(a.AboneBoyut).Append(", \"x\": ").Append(a.AboneX).Append(", \"y\": ").Append(a.AboneY).Append(", \"dongu\": ").Append(B(a.AboneDongu)).Append(", \"simdi\": ").Append(a.AboneSimdi).Append(", \"video\": ").Append(Js(aboneAdresi ?? "")).Append(", \"aralik\": ").Append(a.AboneAralik).Append(" },\n");
+            sb.Append("  \"abone\": { \"goster\": ").Append(B(a.AboneGoster && aboneAdresi != null)).Append(", \"boyut\": ").Append(a.AboneBoyut).Append(", \"x\": ").Append(a.AboneX).Append(", \"y\": ").Append(a.AboneY).Append(", \"dongu\": ").Append(B(a.AboneDongu)).Append(", \"ses\": ").Append(B(a.AboneSes)).Append(", \"simdi\": ").Append(a.AboneSimdi).Append(", \"video\": ").Append(Js(aboneAdresi ?? "")).Append(", \"aralik\": ").Append(a.AboneAralik).Append(" },\n");
             sb.Append("  \"yerBilgisi\": ").Append(Js(a.Yer)).Append(", \"yerGoster\": ").Append(B(a.YerGoster)).Append(",\n");
             string tip = a.Logo == 1 ? "banner" : a.Logo == 2 && !string.IsNullOrEmpty(ozelLogoAdresi) ? "ozel" : "yuvarlak";
             sb.Append("  \"logoTipi\": ").Append(Js(tip)).Append(", \"ozelLogoYolu\": ").Append(Js(tip == "ozel" ? ozelLogoAdresi : ""))
@@ -4220,7 +4221,7 @@ namespace Technoscope
             btnAboneVer.Click += (o, e) => AboneVer();
             nudAbone = new NumericUpDown { Location = new Point(848, 124), Size = new Size(50, 26), Minimum = 1, Maximum = 120, Value = 5 };
             p.Controls.Add(Gri(Dil.T("dk", "min", "Min"), 902, 127));
-            ipucu.SetToolTip(chkAbone, Dil.T("Seçilen video, yanındaki dakikada bir saatin yerinde baştan sona oynar (sessiz). Yeşil perde saydam olur.", "The chosen video plays in place of the clock every N minutes (muted). Green screen becomes transparent.", "Das Video läuft alle N Minuten anstelle der Uhr (stumm). Greenscreen wird transparent."));
+            ipucu.SetToolTip(chkAbone, Dil.T("Seçilen video, yanındaki dakikada bir saatin yerinde baştan sona oynar (Ayarla… penceresinden sesli / sessiz). Yeşil perde saydam olur.", "The chosen video plays in place of the clock every N minutes (sound on / off under Set up…). Green screen becomes transparent.", "Das Video läuft alle N Minuten anstelle der Uhr (Ton unter Einrichten…). Greenscreen wird transparent."));
             ipucu.SetToolTip(btnAboneAyar, Dil.T("Video seç, büyüklüğünü ve yerini ayarla", "Choose the video, set its size and position", "Video wählen, Größe und Position einstellen"));
             ipucu.SetToolTip(btnAboneVer, Dil.T("Videoyu şimdi bir kez yayında oynatır", "Plays the video on air once, now", "Spielt das Video jetzt einmal ab"));
             ipucu.SetToolTip(nudAbone, Dil.T("Kaç dakikada bir oynasın", "Every how many minutes", "Alle wie viele Minuten"));
@@ -5794,6 +5795,9 @@ namespace Technoscope
                 var dongu = new CheckBox { Text = Dil.T("Döngü (sürekli dönsün)", "Loop (play continuously)", "Schleife (ständig)"), Location = new Point(14, 162), AutoSize = true, Checked = A.AboneDongu };
                 dongu.CheckedChanged += (o, e) => { A.AboneDongu = dongu.Checked; Gonder(); };
                 f.Controls.Add(dongu);
+                var ses = new CheckBox { Text = Dil.T("Sesli", "With sound", "Mit Ton"), Location = new Point(230, 162), AutoSize = true, Checked = A.AboneSes };
+                ses.CheckedChanged += (o, e) => { A.AboneSes = ses.Checked; Gonder(); };
+                f.Controls.Add(ses);
                 var ver = new Button { Text = Dil.T("▶ Yayına ver", "▶ Show now", "▶ Zeigen"), Location = new Point(14, 192), Size = new Size(140, 34), FlatStyle = FlatStyle.System };
                 ver.Click += (o, e) => { if (!string.IsNullOrEmpty(A.AboneVideo)) AboneVer(); };
                 var kapat = new Button { Text = Dil.T("Kapat", "Close", "Schließen"), Location = new Point(320, 192), Size = new Size(106, 34), FlatStyle = FlatStyle.System, DialogResult = DialogResult.OK };
