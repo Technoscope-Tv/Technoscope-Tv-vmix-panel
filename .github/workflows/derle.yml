@@ -24,7 +24,7 @@ jobs:
           $csc = & $vswhere -latest -products * -find "MSBuild\**\Bin\Roslyn\csc.exe" | Select-Object -First 1
           if (-not $csc) { throw "csc.exe bulunamadı" }
           $fw = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
-          $exe = "${ad}_$v.exe"
+          $exe = "$ad.exe"   # ad sürümsüz: güncellemede Stream Deck / kısayollar bozulmasın
           & $csc /nologo /target:winexe /platform:anycpu /optimize+ /langversion:7.3 /codepage:65001 `
             /lib:$fw /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.IO.Compression.dll `
             /win32icon:app.ico /resource:logo_small.png,logo.png /resource:sablon\Technoscope_vMix_Panel.html,overlay.html /resource:sablon\kontrol-paneli.html,kontrol-paneli.html /resource:ikon\panel-32.png,panel-32.png /resource:ikon\panel-180.png,panel-180.png /resource:ikon\panel-192.png,panel-192.png /resource:ikon\panel-512.png,panel-512.png `
