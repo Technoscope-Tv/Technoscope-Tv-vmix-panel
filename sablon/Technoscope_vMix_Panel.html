@@ -602,7 +602,7 @@
     <div class="divider-v" id="clockDivider"></div>
     <div class="clock-box" id="clockBox">
       <div class="abone-kutu"><video class="abone-video" id="aboneVideo" playsinline preload="auto"></video></div>
-      <svg width="0" height="0" style="position:absolute"><filter id="yesilPerde" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0.5 0 0.5 0 0  0 0 1 0 0  4 -5 4 0 1.1" result="anahtar"/><feComposite in="anahtar" in2="SourceGraphic" operator="in"/></filter></svg>
+      <svg width="0" height="0" style="position:absolute"><filter id="yesilPerde" color-interpolation-filters="sRGB"><feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  1 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="gr"/><feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 0 1 0 0  0 0 1 0 0  0 0 0 1 0" result="gb"/><feBlend in="gr" in2="gb" mode="lighten" result="enb"/><feBlend in="SourceGraphic" in2="enb" mode="darken" result="temiz"/><feBlend in="SourceGraphic" in2="temiz" mode="difference" result="fazla"/><feColorMatrix in="fazla" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 -4 0 0 1.4" result="maske"/><feComposite in="temiz" in2="maske" operator="in" result="kesik"/><feComposite in="kesik" in2="SourceGraphic" operator="in"/></filter></svg>
       <div class="clock-time" id="clockTime">00:00</div>
       <div class="clock-date" id="clockDate"></div>
       <div class="clock-place" id="clockPlace"></div>
