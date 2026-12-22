@@ -3377,27 +3377,27 @@ namespace Technoscope
                 // v4.7: hazır çıkışlara ayrı isim / unvan boyutu; kayıtta yoksa genel boyut alınır
                 var bz = new Ayar { IsimBoyutu = 120 }; bz.SabitIsim[1] = 85; bz.SabitUnvan[5] = 70;
                 var bzJs = Cikti.AyarlarJs(bz, null, null, null);
-                var bzEski = Depo.Satirlar(new Ayar { IsimBoyutu = 130, UnvanBoyutu = 90 }, false).Where(x => !x.Contains("sabitIsim") && !x.Contains("sabitUnvan")).ToList();
-                var bzOku = Depo.Coz(bzEski); var bzGeri = Depo.Coz(Depo.Satirlar(bz, false));
+                var bzEski = Depo.Satirlar(new Ayar { IsimBoyutu = 130, UnvanBoyutu = 90 }).Where(x => !x.Contains("sabitIsim") && !x.Contains("sabitUnvan")).ToList();
+                var bzOku = Depo.Coz(bzEski); var bzGeri = Depo.Coz(Depo.Satirlar(bz));
                 kontrol(bzJs.Contains("\"isimBoyutu\": 85, \"unvanBoyutu\": 100, \"pencereler\"") && bzJs.Contains("\"isimBoyutu\": 100, \"unvanBoyutu\": 70, \"duzen\"") && bzOku.SabitIsim[7] == 130 && bzOku.SabitUnvan[0] == 90 && bzGeri.SabitIsim[1] == 85 && bzGeri.SabitUnvan[5] == 70, "v4.7 çıkışa göre isim / unvan boyutu");
                 // v4.8: hazır çıkışlara ayrı isimlik yeri ve unvan yeri; kayıtta yoksa genel ayardan
                 var iy = new Ayar(); iy.SabitIsimlik[2] = 1; iy.SabitUnvanYeri[1] = 1; iy.SabitUnvanYeri[7] = 1;
                 var iyJs = Cikti.AyarlarJs(iy, null, null, null);
-                var iyEski = Depo.Coz(Depo.Satirlar(new Ayar { IsimlikYeri = 2, UnvanYeri = 1 }, false).Where(x => !x.Contains("sabitIsimlik") && !x.Contains("sabitUnvanYeri")).ToList());
-                var iyGeri = Depo.Coz(Depo.Satirlar(iy, false));
+                var iyEski = Depo.Coz(Depo.Satirlar(new Ayar { IsimlikYeri = 2, UnvanYeri = 1 }).Where(x => !x.Contains("sabitIsimlik") && !x.Contains("sabitUnvanYeri")).ToList());
+                var iyGeri = Depo.Coz(Depo.Satirlar(iy));
                 kontrol(iyJs.Contains("\"5\": { \"icerde\": true, \"unvanYeri\": \"alt\"") && iyJs.Contains("\"4\": { \"icerde\": false, \"unvanYeri\": \"sag\"") && iyJs.Contains("\"video\": { \"unvanYeri\": \"sag\"")
                     && Yerlesim.Sabit(iy, 5)[0].Kg == 0 && Yerlesim.Sabit(iy, 4)[0].Kg > 0 && iyEski.SabitIsimlik[2] == 1 && iyEski.SabitIsimlik[1] == 0 && iyEski.SabitUnvanYeri[4] == 1
                     && iyGeri.SabitIsimlik[2] == 1 && iyGeri.SabitUnvanYeri[7] == 1 && iyGeri.SabitUnvanYeri[0] == 0 && Cikti.Sablon().Contains("sbu.unvanYeri"), "v4.8 çıkışa göre isimlik yeri / unvan yeri");
                 // v5.0: unvan alttayken isim kaydırma, çıkışa göre
                 var ik = new Ayar(); ik.SabitIsimKaydir[1] = 7; ik.SabitIsimKaydir[6] = -3; ik.SabitUnvanKaydir[1] = 2; ik.SabitAralik[1] = -4; ik.SabitSol[1] = 12;
-                var ikJs = Cikti.AyarlarJs(ik, null, null, null); var ikGeri = Depo.Coz(Depo.Satirlar(ik, false));
+                var ikJs = Cikti.AyarlarJs(ik, null, null, null); var ikGeri = Depo.Coz(Depo.Satirlar(ik));
                 kontrol(ikJs.Contains("\"unvanYeri\": \"alt\", \"isimKaydir\": 7, \"unvanKaydir\": 2, \"aralik\": -4, \"solBosluk\": 12,") && ikGeri.SabitSol[1] == 12 && ikGeri.SabitAralik[1] == -4 && ikGeri.SabitUnvanKaydir[1] == 2 && ikJs.Contains("\"isimKaydir\": -3,") && ikGeri.SabitIsimKaydir[1] == 7 && ikGeri.SabitIsimKaydir[6] == -3 && ikGeri.SabitIsimKaydir[0] == 0
                     && Cikti.Sablon().Contains("--isim-kaydir") && Cikti.Sablon().Contains("--sol-bosluk"), "v5.1 unvan alttayken isim / unvan / aralık / soldan");
                 // v5.3: saat dilimi
                 {
                     var sd = new Ayar { Saat1 = "JP", Saat2 = "elle", Saat2Ad = "NY", Saat2Fark = -300 };
                     var sdb = Depo.Coz(Depo.Satirlar(sd));
-                    var se = Depo.Coz(Depo.Satirlar(new Ayar(), false).Where(x => !x.Contains("|saat1") && !x.Contains("|saat2")).Concat(new[] { "N|saatDilimi|3" }).ToList());
+                    var se = Depo.Coz(Depo.Satirlar(new Ayar()).Where(x => !x.Contains("|saat1") && !x.Contains("|saat2")).Concat(new[] { "N|saatDilimi|3" }).ToList());
                     kontrol(Cikti.AyarlarJs(sd, null).Contains("\"saat1\": { \"etiket\": \"JP\", \"dilim\": \"Asia/Tokyo\" }, \"saat2\": { \"etiket\": \"NY\", \"fark\": -300 }")
                         && Cikti.AyarlarJs(new Ayar(), null).Contains("\"saat1\": null, \"saat2\": null") && sdb.Saat1 == "JP" && sdb.Saat2 == "elle" && sdb.Saat2Ad == "NY" && sdb.Saat2Fark == -300
                         && se.Saat1 == "TR" && se.Saat2 == "DE" && SaatUlke.Liste.Length >= 30 && Cikti.Sablon().Contains("cfg.saat2"), "v5.4 saat: 1. ve 2. saat, elle, v5.3'ten çeviri");
@@ -3408,7 +3408,7 @@ namespace Technoscope
                 Pencere sv3; Pencere? sb3; var sl3 = Dsf.Hesapla(3, 0, out sv3, out sb3);
                 kontrol(Math.Abs(sl3[0].Y - sv3.Y) < 0.05 && Math.Abs(sl3[2].Y + sl3[2].H + sl3[2].Kg + sl3[2].Kh - (sv3.Y + sv3.H)) < 0.05 && Math.Abs(sv3.H - 825) < 0.05, "Video solda, 3 konuk: tam boy, sütun videoyla hizalı");
                 Pencere tv4, kv4; Pencere? tb4, kb4; var tl4 = Dsf.Hesapla(4, 2, out tv4, out tb4); var kl4 = Dsf.Hesapla(4, 1, out kv4, out kb4);
-                kontrol(Math.Abs(tv4.H - 825) < 0.05 && Math.Abs(kl4[0].W - kl4[0].H) < 0.05 && Dsf.Bicim(new Ayar(), 4) == 1 && Dsf.Bicim(new Ayar(), 5) == 0 && Depo.Coz(Depo.Satirlar(new Ayar { VideoBicim = new[] { 2, 1, 2 } }, false)).VideoBicim[2] == 2, "Videolu pencere biçimi: 4:3 / kare / tam boy, kaydet / yükle");
+                kontrol(Math.Abs(tv4.H - 825) < 0.05 && Math.Abs(kl4[0].W - kl4[0].H) < 0.05 && Dsf.Bicim(new Ayar(), 4) == 1 && Dsf.Bicim(new Ayar(), 5) == 0 && Depo.Coz(Depo.Satirlar(new Ayar { VideoBicim = new[] { 2, 1, 2 } })).VideoBicim[2] == 2, "Videolu pencere biçimi: 4:3 / kare / tam boy, kaydet / yükle");
                 ya.YtAdres = "https://youtu.be/dQw4w9WgXcQ"; ya.YtAnahtar = "AIza-test";
                 Depo.Kaydet(ayarDosya, ya);
                 var yb = Depo.Yukle(ayarDosya);
