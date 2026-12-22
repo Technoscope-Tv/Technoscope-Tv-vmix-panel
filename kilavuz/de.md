@@ -86,6 +86,8 @@ Logo und Hintergrund stehen im Reiter **Aussehen**, im Bereich hinter der Schalt
 
 **Einstellungen zurücksetzen…** (Reiter vMix) setzt das Programm auf den Erststart zurück: Gästenamen und -liste, Sendungsangaben, Farben, Logo, Vorlagenordner, YouTube-Link, API-Schlüssel, Kommentare und Vorlagen werden gelöscht. Vorher sichern mit [Exportieren…](#yedek). Sprache und Thema bleiben. Vor der Weitergabe des Programms oder vor einer Bildschirmaufnahme verwenden.
 
+**Nach Updates suchen** (Reiter vMix) prüft bei laufendem Programm auf eine neue Version; gibt es eine, wird nach Rückfrage geladen.
+
 **Desktop-Verknüpfung** (Reiter vMix) legt die Verknüpfung „Technoscope vMix Panel" auf den Desktop oder richtet eine vorhandene auf diese Version aus. Aktualisiert sich das Programm selbst, öffnen Desktop-Verknüpfungen automatisch die neue Version.
 
 **Hintergrund** (Reiter Aussehen → **Logo und Hintergrund**): **transparent** (Standard; vMix zeigt die Eingänge darunter), **einfarbig**, **zweifarbiger Verlauf** oder **Bild**. Farbfeld anklicken oder Farbcode eingeben; ein Klick auf eine Farbe darunter setzt Farbe 1 (**Umschalt + Klick**: Verlaufsfarbe 2). Das Bild wird als `arka_plan` in den Vorlagenordner kopiert und füllt den Bildschirm. Kameras liegen in vMix über der Grafik und sind nicht betroffen; ein eigener Hintergrund-Eingang ist nicht nötig. Der Hintergrund gehört zu den Vorlagen; beim Export wird das Bild eingebettet.

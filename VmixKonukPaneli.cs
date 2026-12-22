@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("5.22.0.0")]
-[assembly: AssemblyFileVersion("5.22.0.0")]
+[assembly: AssemblyVersion("5.23.0.0")]
+[assembly: AssemblyFileVersion("5.23.0.0")]
 
 namespace Technoscope
 {
@@ -2834,28 +2834,59 @@ namespace Technoscope
 
         static void Sor()
         {
-            try
-            {
-                var r = Istek("https://api.github.com/repos/" + Repo + "/releases/latest", 8000);
-                r.Accept = "application/vnd.github+json";
-                string j;
-                using (var y = r.GetResponse())
-                using (var s = new StreamReader(y.GetResponseStream(), Encoding.UTF8)) j = s.ReadToEnd();
-                var m = Regex.Match(j, "\"tag_name\"\\s*:\\s*\"v?(\\d+)\\.(\\d+)");
-                if (!m.Success) return;
-                int maj = int.Parse(m.Groups[1].Value), min = int.Parse(m.Groups[2].Value);
-                var bu = Assembly.GetExecutingAssembly().GetName().Version;
-                if (maj < bu.Major || (maj == bu.Major && min <= bu.Minor)) return;
-                var z = Regex.Match(j, "\"browser_download_url\"\\s*:\\s*\"([^\"]+\\.zip)\"");
-                var h = Regex.Match(j, "\"html_url\"\\s*:\\s*\"([^\"]+/releases/tag/[^\"]+)\"");
-                zipAdres = z.Success ? z.Groups[1].Value : null;
-                sayfaAdres = h.Success ? h.Groups[1].Value : "https://github.com/" + Repo + "/releases/latest";
-                yeniSurum = maj + "." + min;
-                Action a;
-                lock (kilit) a = bulundu;
-                if (a != null) a();
-            }
+            try { Bak(); }
             catch { } // İnternet yoksa sessizce geç
+        }
+
+        // true: yeni sürüm var; false: güncel; GitHub'a ulaşılamazsa hata fırlatır
+        static bool Bak()
+        {
+            var r = Istek("https://api.github.com/repos/" + Repo + "/releases/latest", 8000);
+            r.Accept = "application/vnd.github+json";
+            string j;
+            using (var y = r.GetResponse())
+            using (var s = new StreamReader(y.GetResponseStream(), Encoding.UTF8)) j = s.ReadToEnd();
+            var m = Regex.Match(j, "\"tag_name\"\\s*:\\s*\"v?(\\d+)\\.(\\d+)");
+            if (!m.Success) throw new Exception("tag_name");
+            int maj = int.Parse(m.Groups[1].Value), min = int.Parse(m.Groups[2].Value);
+            var bu = Assembly.GetExecutingAssembly().GetName().Version;
+            if (maj < bu.Major || (maj == bu.Major && min <= bu.Minor)) return false;
+            var z = Regex.Match(j, "\"browser_download_url\"\\s*:\\s*\"([^\"]+\\.zip)\"");
+            var h = Regex.Match(j, "\"html_url\"\\s*:\\s*\"([^\"]+/releases/tag/[^\"]+)\"");
+            zipAdres = z.Success ? z.Groups[1].Value : null;
+            sayfaAdres = h.Success ? h.Groups[1].Value : "https://github.com/" + Repo + "/releases/latest";
+            yeniSurum = maj + "." + min;
+            Action a;
+            lock (kilit) a = bulundu;
+            if (a != null) a();
+            return true;
+        }
+
+        // v5.23: program açıkken elle denetleme (vMix sekmesindeki düğme)
+        public static void Denetle(Form f, Button btn, string baslik)
+        {
+            if (indiriliyor || TestModu()) return;
+            string yazi = btn.Text;
+            btn.Enabled = false;
+            btn.Text = Dil.T("Denetleniyor…", "Checking…", "Wird geprüft…");
+            new Thread(() =>
+            {
+                bool yeni = false; string hata = null;
+                try { yeni = Bak(); }
+                catch (Exception ex) { hata = ex.Message; }
+                try
+                {
+                    f.BeginInvoke((Action)(() =>
+                    {
+                        if (btn.IsDisposed) return;
+                        btn.Text = yazi; btn.Enabled = true;
+                        if (hata != null) MessageBox.Show(f, Dil.T("Güncelleme denetlenemedi:\n", "Could not check for updates:\n", "Die Update-Prüfung ist fehlgeschlagen:\n") + hata, baslik, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        else if (!yeni) MessageBox.Show(f, Dil.T("Güncel sürümdesiniz: v", "You have the latest version: v", "Sie haben die neueste Version: v") + Assembly.GetExecutingAssembly().GetName().Version.ToString(2), baslik, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        else Tikla(f, btn, null, baslik, "");
+                    }));
+                }
+                catch { }
+            }) { IsBackground = true }.Start();
         }
 
         static void SayfayiAc()
@@ -2875,7 +2906,7 @@ namespace Technoscope
             catch { return false; }
         }
 
-        static void Tikla(Form f, LinkLabel lnk, Func<bool> mesgul, string baslik, string mesgulYazi)
+        static void Tikla(Form f, Control lnk, Func<bool> mesgul, string baslik, string mesgulYazi)
         {
             if (indiriliyor) return;
             if (mesgul != null && mesgul()) { MessageBox.Show(f, mesgulYazi, baslik, MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
@@ -2926,7 +2957,7 @@ namespace Technoscope
             }) { IsBackground = true }.Start();
         }
 
-        static void Bitti(Form f, LinkLabel lnk, string eskiYazi, string yeniExe, string hata, string exe, Func<bool> mesgul, string baslik, string mesgulYazi)
+        static void Bitti(Form f, Control lnk, string eskiYazi, string yeniExe, string hata, string exe, Func<bool> mesgul, string baslik, string mesgulYazi)
         {
             indiriliyor = false;
             if (!lnk.IsDisposed) { lnk.Text = eskiYazi; lnk.Enabled = true; }
@@ -6112,6 +6143,9 @@ namespace Technoscope
                 catch (Exception ex) { lblAltDurum.Text = Dil.T("Kısayol oluşturulamadı: ", "Could not create the shortcut: ", "Verknüpfung konnte nicht angelegt werden: ") + ex.Message; }
             };
             p.Controls.AddRange(new Control[] { btnDisa, btnIce, btnSifirla, btnKisayol });
+            var btnGuncelle = new Button { Text = Dil.T("Güncellemeleri denetle", "Check for updates", "Nach Updates suchen"), Location = new Point(130, 400), Size = new Size(200, 32), FlatStyle = FlatStyle.System };
+            btnGuncelle.Click += (o, e) => Guncelleme.Denetle(this, btnGuncelle, Baslik);
+            p.Controls.Add(btnGuncelle);
             ipucu.SetToolTip(btnSifirla, Dil.T("İsimleri, listeyi, API anahtarını ve diğer bütün ayarları siler. Dil ve tema kalır.", "Clears names, list, API key and all other settings. Language and theme stay.", "Löscht Namen, Liste, API-Schlüssel und alle anderen Einstellungen. Sprache und Thema bleiben."));
             btnKlasor.Click += (o, e) => KlasorSec();
             btnKur.Click += (o, e) => SablonuKur(true);

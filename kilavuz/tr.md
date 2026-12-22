@@ -90,6 +90,8 @@ Logo ve arka plan ayarları **Görünüm** sekmesinde, sağ üstteki **Logo ve a
 
 **Ayarları sıfırla…** (vMix sekmesi) programı ilk kurulum haline döndürür: konuk isimleri ve listesi, yayın bilgileri, renkler, logo, şablon klasörü, YouTube bağlantısı, API anahtarı, yorumlar ve hazır ayarlar silinir. Önce yedek almak isterseniz [Dışa aktar…](#yedek) kullanın. Dil ve tema korunur. Programı başkasına vermeden ya da ekran kaydından önce kullanın.
 
+**Güncellemeleri denetle** (vMix sekmesi) program açıkken yeni sürüm olup olmadığına bakar; varsa sorup indirir.
+
 **Masaüstüne kısayol oluştur** (vMix sekmesi) masaüstüne "Technoscope vMix Panel" adlı bir kısayol koyar; varsa onu bu sürüme çevirir. Program kendini güncelleyince masaüstündeki kısayollar kendiliğinden yeni sürümü açar.
 
 **Arka plan** (Görünüm sekmesi → **Logo ve arka plan**): grafiğin arkası **şeffaf** (varsayılan; vMix'te altındaki girişler görünür), **düz renk**, **iki renkli geçiş** ya da **resim** olabilir. Renk kutusuna tıklayıp seçin ya da renk kodu yazın; alttaki hazır renklere tıklayınca 1. renk olur (**Shift + tık**: geçişin 2. rengi). Resim şablon klasörüne `arka_plan` adıyla kopyalanır ve ekranı kaplayacak şekilde yerleşir. Kameralar vMix'te grafiğin üstünde durduğu için arka plan onları etkilemez; vMix'te ayrı bir arka plan girişine gerek kalmaz. Arka plan hazır ayarlara girer; dışa aktarırken resim de dosyaya gömülür.
