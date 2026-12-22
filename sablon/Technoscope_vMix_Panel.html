@@ -1174,6 +1174,9 @@
       var pr = v.play(); if (pr && pr.catch) pr.catch(function () {});
       kutu.classList.add("abone-oynuyor");
     }
+    // v5.13: döngü açıkken video sürekli döner; kapanınca saat hemen geri gelir
+    if (ab.dongu) { v.loop = true; if (v.paused) oynat(); return; }
+    if (v.loop) { v.loop = false; v.pause(); kutu.classList.remove("abone-oynuyor"); }
     if (elle) { oynat(); return; }
     if (!ab.goster) return;
     var per = Math.max(1, Number(ab.aralik) || 5) * 60000, slot = Math.floor(Date.now() / per);
