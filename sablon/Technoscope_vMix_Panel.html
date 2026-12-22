@@ -910,10 +910,8 @@
     var yer = cfg.yerGoster && !!cfg.yerBilgisi;
     var rz = rozetYerlestir(cfg.rozetler || {});
     var yerSaatte = rz.yer === "saat", saatBantta = rz.saat === "bant";
-    goster("clockBox", cfg.saatGoster || (yer && yerSaatte));
-    goster("clockDivider", saatBantta && (cfg.saatGoster || (yer && yerSaatte)));
-    goster("clockTime", !!cfg.saatGoster);
-    goster("clockDate", !!cfg.saatGoster);
+    saatDurum = { saat: !!cfg.saatGoster, yerde: yer && yerSaatte, bant: saatBantta };
+    saatAlani();
     yaz("clockPlace", cfg.yerBilgisi || "");
     goster("clockPlace", yer);
 
@@ -1170,9 +1168,20 @@
   var sonSaatHtml = "";
   // v5.9: abone videosu: her "aralik" dakikanın başında bir kez baştan sona, sessiz; yeşil perde saydam
   var aboneSlot = -1, aboneKaynak = "", aboneHazir = false, aboneSimdi = null;
+  // v5.21: saat kapalıyken de abone videosu saatin yerinde oynar; bitince yer yine boşalır
+  var saatDurum = null;
+  function saatAlani() {
+    if (!saatDurum) return;
+    var oynuyor = document.getElementById("clockBox").classList.contains("abone-oynuyor");
+    var saat = saatDurum.saat || oynuyor, kutu = saat || saatDurum.yerde;
+    goster("clockBox", kutu);
+    goster("clockDivider", saatDurum.bant && kutu);
+    goster("clockTime", saat);
+    goster("clockDate", saat);
+  }
   function aboneDenetle(ab) {
     var kutu = document.getElementById("clockBox"), v = document.getElementById("aboneVideo");
-    if (!aboneHazir) { aboneHazir = true; v.addEventListener("ended", function () { kutu.classList.remove("abone-oynuyor"); }); }
+    if (!aboneHazir) { aboneHazir = true; v.addEventListener("ended", function () { kutu.classList.remove("abone-oynuyor"); saatAlani(); }); }
     var simdi = ab ? Number(ab.simdi) || 0 : 0, elle = !!ab && aboneSimdi !== null && simdi !== aboneSimdi && simdi > 0;
     if (ab) aboneSimdi = simdi;
     if (!ab || !ab.video) { if (!v.paused) v.pause(); kutu.classList.remove("abone-oynuyor"); return; }
@@ -1204,6 +1213,7 @@
   function saat() {
     var cfg = sonCfg || {}, e = document.getElementById("clockTime"), z1 = cfg.saat1, z2 = cfg.saat2;
     aboneDenetle(cfg.abone);
+    saatAlani();
     if (z1 === undefined) { var sd = cfg.saatDilimi || "yerel"; z1 = sd === "ikisi" ? ESKI.tr : ESKI[sd] || null; z2 = sd === "ikisi" ? ESKI.de : null; }   // v5.3 ayarı
     var t = zaman(z1), h = t.s + ":" + t.d;
     if (z2) { var t2 = zaman(z2); h = etk(z1, "tz") + h + etk(z2, "tz tz2") + t2.s + ":" + t2.d; }
