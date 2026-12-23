@@ -4512,7 +4512,7 @@ namespace Technoscope
                     Form ck = sekme == 8 ? f.TusOrnek(alt == 1) : f;   // alt 1: ayrı tuş penceresi
                     f.CizimeHazirla(); ck.Refresh(); Application.DoEvents();
                     var tp = ck as TusPencere;
-                    if (tp != null) { using (var b = new Bitmap(tp.Width, tp.Height)) { using (var g = Graphics.FromImage(b)) tp.Ciz(g); b.Save(a[1], System.Drawing.Imaging.ImageFormat.Png); } f.Close(); return 0; }   // katmanlı pencere DrawToBitmap ile alınamaz
+                    if (tp != null) { using (var b = new Bitmap(tp.Width, tp.Height)) { using (var g = Graphics.FromImage(b)) tp.Ciz(g); b.Save(a[1], System.Drawing.Imaging.ImageFormat.Png); } f.Hide(); tp.Opacity.ToString(); tp.Location = new Point(0, 0); tp.Yenile(); Application.DoEvents(); System.Threading.Thread.Sleep(700); using (var b = new Bitmap(Math.Min(tp.Width, Screen.PrimaryScreen.Bounds.Width), Math.Min(tp.Height, Screen.PrimaryScreen.Bounds.Height))) { using (var g = Graphics.FromImage(b)) g.CopyFromScreen(0, 0, 0, 0, b.Size); b.Save(a[1].Replace("tus-penceresi", "tus-canli"), System.Drawing.Imaging.ImageFormat.Png); } f.Close(); return 0; }   // katmanlı pencere DrawToBitmap ile alınamaz
                     using (var tum = new Bitmap(ck.Width, ck.Height))
                     {
                         ck.DrawToBitmap(tum, new Rectangle(Point.Empty, ck.Size));
