@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("6.4.0.0")]
-[assembly: AssemblyFileVersion("6.4.0.0")]
+[assembly: AssemblyVersion("6.5.0.0")]
+[assembly: AssemblyFileVersion("6.5.0.0")]
 
 namespace Technoscope
 {
@@ -1553,11 +1553,18 @@ namespace Technoscope
             Action<string, string, string, Action<string>> renk = (t, v, vars, f) =>
             {
                 etiket(t);
-                var b = new Button { Location = new Point(190, y), Size = new Size(110, 26), Tag = "sabit", FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand };
-                Action<string> yaz = h => { var c = ColorTranslator.FromHtml(h); b.BackColor = c; b.ForeColor = c.GetBrightness() < 0.5f ? Color.White : Color.Black; b.Text = h; };
-                yaz(v);
-                b.Click += (o, e) => { using (var d = new ColorDialog { FullOpen = true, Color = b.BackColor }) if (d.ShowDialog(this) == DialogResult.OK) { string h = "#" + d.Color.R.ToString("X2") + d.Color.G.ToString("X2") + d.Color.B.ToString("X2"); yaz(h); f(h); degisti(); } };
-                var sifir = new Button { Text = "↺", Location = new Point(306, y), Size = new Size(30, 26), FlatStyle = FlatStyle.System }; sifir.Click += (o, e) => { yaz(vars); f(vars); degisti(); };
+                // v6.5: renk kodu görünür ve yapıştırılabilir bir kutu; yanındaki renkli düğme Windows renk penceresini açar
+                var kod = new TextBox { Location = new Point(190, y), Size = new Size(76, 26), MaxLength = 9, CharacterCasing = CharacterCasing.Upper };
+                var b = new Button { Location = new Point(272, y - 1), Size = new Size(28, 26), Tag = "sabit", FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand };
+                string simdiki = Cikti.Hex(v, vars);
+                Action<string> yaz = h => { simdiki = h; b.BackColor = ColorTranslator.FromHtml(h); if (Cikti.Hex(kod.Text, "") != h) kod.Text = h; };
+                yaz(simdiki);
+                Action<string> sec = h => { if (h == simdiki) return; yaz(h); f(h); degisti(); };
+                kod.TextChanged += (o, e) => { if (kod.Text.Trim().TrimStart('#').Length == 6) { var h = Cikti.Hex(kod.Text, ""); if (h != "") sec(h); } };   // 6 hane yazılınca / yapıştırılınca uygulanır
+                kod.Leave += (o, e) => { var h = Cikti.Hex(kod.Text, ""); if (h != "") sec(h); kod.Text = simdiki; };
+                b.Click += (o, e) => { using (var d = new ColorDialog { FullOpen = true, Color = b.BackColor }) if (d.ShowDialog(this) == DialogResult.OK) sec("#" + d.Color.R.ToString("X2") + d.Color.G.ToString("X2") + d.Color.B.ToString("X2")); };
+                var sifir = new Button { Text = "↺", Location = new Point(306, y), Size = new Size(30, 26), FlatStyle = FlatStyle.System }; sifir.Click += (o, e) => { sec(Cikti.Hex(vars, vars)); kod.Text = simdiki; };
+                Controls.Add(kod);
                 Controls.Add(b); Controls.Add(sifir); y += 32;
             };
             baslik(Dil.T("Genel", "General", "Allgemein"));
