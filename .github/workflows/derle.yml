@@ -26,9 +26,9 @@ jobs:
           $fw = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
           $exe = "${ad}_$v.exe"
           & $csc /nologo /target:winexe /platform:anycpu /optimize+ /langversion:7.3 /codepage:65001 `
-            /lib:$fw /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.IO.Compression.dll `
+            /lib:$fw /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.IO.Compression.dll /r:System.Xml.dll `
             /win32icon:app.ico /resource:logo_small.png,logo.png /resource:sablon\Technoscope_vMix_Panel.html,overlay.html /resource:sablon\kontrol-paneli.html,kontrol-paneli.html /resource:ikon\panel-32.png,panel-32.png /resource:ikon\panel-180.png,panel-180.png /resource:ikon\panel-192.png,panel-192.png /resource:ikon\panel-512.png,panel-512.png `
-            /resource:emoji\yuzler.txt,yuzler.txt /resource:emoji\yuzler.png,yuzler.png /resource:kilavuz\tr.md,kilavuz-tr.md /resource:kilavuz\en.md,kilavuz-en.md /resource:kilavuz\de.md,kilavuz-de.md /out:$exe $kaynak
+            /resource:ikon\gecisler.png,gecisler.png /resource:emoji\yuzler.txt,yuzler.txt /resource:emoji\yuzler.png,yuzler.png /resource:kilavuz\tr.md,kilavuz-tr.md /resource:kilavuz\en.md,kilavuz-en.md /resource:kilavuz\de.md,kilavuz-de.md /out:$exe $kaynak
           if ($LASTEXITCODE -ne 0) { throw "Derleme başarısız" }
           "EXE=$exe" >> $env:GITHUB_ENV
           "AD=$ad" >> $env:GITHUB_ENV
@@ -78,7 +78,7 @@ jobs:
             $p = Start-Process -FilePath ".\$env:EXE" -ArgumentList "--ekran","ekran\yorumlar-$d.png",$d,"acik","5" -Wait -PassThru
             "yorumlar-$d.png: $($p.ExitCode)"
           }
-          foreach ($s in @(@("video","1","-1"),@("video4","1","5"),@("video5","1","6"),@("yayin","2","-1"),@("gorunum-logo","3","1"),@("logo","4","-1"),@("kontrol","7","-1"))) {
+          foreach ($s in @(@("video","1","-1"),@("video4","1","5"),@("video5","1","6"),@("yayin","2","-1"),@("gorunum-logo","3","1"),@("logo","4","-1"),@("kontrol","7","-1"),@("tuslar","8","-1"),@("tus-penceresi","8","1"))) {
             $p = Start-Process -FilePath ".\$env:EXE" -ArgumentList "--ekran","ekran\$($s[0])-tr.png","tr","acik",$s[1],$s[2] -Wait -PassThru
             "$($s[0])-tr.png: $($p.ExitCode)"
           }

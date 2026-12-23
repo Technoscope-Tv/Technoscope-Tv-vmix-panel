@@ -146,6 +146,18 @@ Video oynarken konukların küçük pencerelerde konuşması için ikinci bir gr
 - **Her çıkışın kendi ayarları:** **İsim boyutu** ve **Unvan boyutu** (%, örneğin 3 konukta 100, 4 konukta 85), **Unvan yeri** (ismin altında ya da sağında, aynı satırda) ve videosuz çıkışlarda **İsimlik yeri** (pencerenin altında ya da çerçevenin içinde; içeride çerçeve kamerayı ve isimliği birlikte sarar). İsimlik yeri değişince kamera pencerelerinin boyutu değişir; program vMix'te aynı adlı girişin kamera katmanlarını kendisi günceller. Videolu çıkışlarda isimlik hep pencerenin altındadır. Unvan ismin altındayken **İsim ↕** sadece ismi, **Unvan ↕** sadece unvanı taşır (piksel; artı yukarı, eksi aşağı), **Aralık** ikisinin arasını açar ya da daraltır, **Soldan** ikisini sol kenardan uzaklaştırır. Büyük harf noktaları (İ, Ö) üst kenara değiyorsa İsim ↕ kutusuna birkaç piksel eksi verin.
 - İsimler, gündem, kayan yazı, saat, CANLI ve logo iki çıkışta ortaktır.
 
+## vMix tuşları {#tuslar}
+
+vMix'i Stream Deck olmadan ekrandaki tuşlarla kullanın. Tuşlar **vMix tuşları** sekmesinde ayarlanır, **Tuş penceresini aç** ile açılan ayrı pencerede çalışır.
+
+- **Pencere:** istediğiniz monitöre taşıyın, kenarından büyütüp küçültün; yeri hatırlanır. **Hep üstte** işaretliyse diğer pencerelerin üstünde kalır. Panel kapanınca bu pencere de kapanır.
+- **Tuş ayarlamak:** sekmede tuşa tıklayın, sağda türünü seçin. **Preview** girişi Preview'e alır, **Program** girişi doğrudan yayına keser, **Key** girişi overlay 1–8'de açar / kapatır, **Fonksiyon** Preview'dekini seçilen geçişle yayına alır (Cut, Fade, Stinger 1–4, Merge, Wipe…). Süre milisaniyedir; 0 yazarsanız vMix'teki aynı geçiş düğmesinin süresi kullanılır.
+- **Renkler:** kırmızı çerçeve yayında, yeşil çerçeve Preview'da.
+- **Ses çubukları:** Master, Bus A–G ve bir girişin sesi. Üstünde tekerleği çevirin ya da çubuğu sürükleyin; **Ctrl + tekerlek** gain (0–24 dB); ada tıklayınca sessiz / açık. Tekerlek adımları sekmeden ayarlanır.
+- **Küçük görüntü** yalnızca vMix bu bilgisayardaysa gelir ve vMix'e biraz yük bindirir; gerekmiyorsa kapatın ya da 5 saniye seçin.
+- Bir girişi silip aynı adla yeniden eklerseniz tuş onu kendiliğinden bulur. Aynı adda iki giriş varsa sekmeden seçin.
+- vMix'te **Settings → Web Controller** açık olmalı; adres **vMix** sekmesindekidir. Tuşlar hazır ayarların içine girmez, dışa aktarma dosyasına girer.
+
 ## Uzaktan kontrol: telefon, tablet, Stream Deck {#companion}
 
 **Kontrol paneli** sekmesinde en üstte **Kontrol panelini aç** düğmesi, altında port, komut adresleri ve Companion ayarları vardır. Değişiklikler kendiliğinden kaydedilir. Ağdaki diğer cihazlardan erişim her zaman açıktır.

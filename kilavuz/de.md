@@ -142,6 +142,18 @@ Ein zweiter Grafikausgang, damit Gäste in kleinen Fenstern sprechen, während e
 - **Einstellungen je Ausgang:** **Namensgröße** und **Funktionsgröße** (%, z. B. 100 bei 3 Gästen, 85 bei 4), **Funktion** (unter dem Namen oder rechts daneben in einer Zeile) und bei Ausgängen ohne Video **Bauchbinde** (unter dem Fenster oder im Rahmen; im Rahmen umschließt der Rahmen Kamera und Bauchbinde). Ändert sich die Bauchbinden-Position, ändern sich die Kamerafenster; das Programm aktualisiert die Kameraebenen des gleichnamigen vMix-Eingangs selbst. Bei Video-Ausgängen ist die Bauchbinde unter dem Fenster (bei 1 Gast + Video wählbar). Steht die Funktion unter dem Namen, verschiebt **Name ↕** nur den Namen und **Funktion ↕** nur die Funktion (Pixel; plus nach oben, minus nach unten), **Abstand** ändert den Abstand dazwischen und **Links** rückt beide vom linken Rand weg.
 - Namen, Thema, Laufschrift, Uhr, LIVE und Logo sind in beiden Ausgängen gleich.
 
+## vMix-Tasten {#tuslar}
+
+vMix mit Tasten auf dem Bildschirm bedienen, ohne Stream Deck. Die Tasten werden im Reiter **vMix-Tasten** eingerichtet und arbeiten in einem eigenen Fenster (**Tastenfenster öffnen**).
+
+- **Fenster:** auf jeden Monitor verschiebbar, Größe änderbar; die Position wird gemerkt. Mit **Immer oben** bleibt es über anderen Fenstern. Es schließt zusammen mit dem Panel.
+- **Taste einrichten:** im Reiter anklicken und rechts den Typ wählen. **Preview** legt den Eingang auf Preview, **Program** schneidet ihn direkt auf Sendung, **Key** schaltet ihn in Overlay 1–8 ein / aus, **Funktion** bringt Preview mit dem gewählten Übergang auf Sendung (Cut, Fade, Stinger 1–4, Merge, Wipe…). Dauer in Millisekunden; bei 0 gilt die Dauer der gleichen Übergangstaste in vMix.
+- **Farben:** roter Rahmen = auf Sendung, grüner Rahmen = in Preview.
+- **Tonregler:** Master, Bus A–G und der Ton eines Eingangs. Mausrad über dem Regler oder ziehen; **Strg + Rad** ist Gain (0–24 dB); Klick auf den Namen schaltet stumm / an. Radschritte im Reiter einstellbar.
+- **Vorschaubilder** gibt es nur, wenn vMix auf diesem Rechner läuft; sie belasten vMix etwas. Bei Bedarf ausschalten oder 5 Sekunden wählen.
+- Wird ein Eingang gelöscht und mit gleichem Namen neu angelegt, findet die Taste ihn wieder. Bei zwei gleichnamigen Eingängen im Reiter wählen.
+- In vMix muss **Settings → Web Controller** an sein; die Adresse steht im Reiter **vMix**. Tasten gehören nicht zu Vorlagen, werden aber mit exportiert.
+
 ## Fernsteuerung: Handy, Tablet, Stream Deck {#companion}
 
 Im Reiter **Steuerpanel** steht oben **Steuerpanel öffnen**, darunter Port, Befehlsadressen und Companion. Änderungen werden automatisch gespeichert. Der Zugriff von anderen Geräten im Netzwerk ist immer an.

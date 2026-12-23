@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("6.2.0.0")]
-[assembly: AssemblyFileVersion("6.2.0.0")]
+[assembly: AssemblyVersion("6.3.0.0")]
+[assembly: AssemblyFileVersion("6.3.0.0")]
 
 namespace Technoscope
 {
@@ -290,6 +290,7 @@ namespace Technoscope
         public bool Otomatik;
         public string SonHazir = "";   // son yüklenen hazır ayar; açılışta o seçili gelir (hazır ayarların içine girmez)
         public List<Konuk> Liste = new List<Konuk>();
+        public TusAyar Tus = new TusAyar();   // v6.3: vMix tuşları (T| satırları); hazır ayarların içine girmez
         // YouTube canlı yorumları
         public string YtAdres = "", YtAnahtar = "";
         public int IsimlikYeri;              // 0 pencerenin altında, 1 çerçevenin içinde, 2 otomatik (5+ konukta içeride)
@@ -566,6 +567,770 @@ namespace Technoscope
         }
     }
 
+    // ================= vMix tuşları (v6.3): Preview, Program, Key 1–8, geçişler ve ses; Stream Deck olmadan ekrandan =================
+    // Tuş, vMix girişini sıra numarasıyla değil değişmeyen "key" değeriyle saklar; giriş silinip yeniden eklenirse aynı isimli tek girişe bağlanır.
+    class VmixTus
+    {
+        public string Tur = "";              // "" boş, onizle, yayin, key, islev
+        public string Giris = "", Ad = "";   // vMix input key ve son bilinen adı
+        public int No = 1;                   // Key 1–8 ya da Stinger 1–4
+        public string Gecis = "cut";
+        public int Sure;                     // geçiş süresi (ms); 0 = vMix'teki aynı geçiş düğmesinin süresi
+        public int Resim = 2;                // küçük görüntü kaç saniyede bir yenilensin; 0 kapalı
+        public bool GirisIster { get { return Tur == "onizle" || Tur == "yayin" || Tur == "key"; } }
+    }
+
+    class TusAyar
+    {
+        public const int EnCokSutun = 8, EnCokSatir = 6;
+        public static readonly string[] Kanallar = { "master", "a", "b", "c", "d", "e", "f", "g" };
+        public int Sutun = 4, Satir = 3, SesAdim = 5, GainAdim = 1;
+        public bool Ustte = true, GirisSes;
+        public string Konum = "", GirisSesKey = "", GirisSesAd = "";   // Konum: ayrı pencerenin yeri "x,y,genişlik,yükseklik"
+        public HashSet<string> Ses = new HashSet<string> { "master", "a" };
+        public Dictionary<string, VmixTus> T = new Dictionary<string, VmixTus>();   // "satır,sütun" → tuş; sütun / satır azalınca gizlenen tuş silinmez
+
+        public static string Yer(int satir, int sutun) { return satir + "," + sutun; }
+        public VmixTus Al(string yer) { VmixTus t; return T.TryGetValue(yer, out t) ? t : null; }
+
+        public List<string> Satirlar()
+        {
+            Func<string, string> tek = s => (s ?? "").Replace("\r", " ").Replace("\n", " ");
+            var l = new List<string>
+            {
+                "T|sutun|" + Sutun, "T|satir|" + Satir, "T|ustte|" + (Ustte ? 1 : 0), "T|konum|" + Konum, "T|sesAdim|" + SesAdim, "T|gainAdim|" + GainAdim,
+                "T|ses|" + string.Join(",", Kanallar.Where(k => Ses.Contains(k))), "T|girisSes|" + (GirisSes ? 1 : 0) + "|" + tek(GirisSesKey) + "|" + tek(GirisSesAd)
+            };
+            foreach (var kv in T.Where(x => x.Value.Tur != "").OrderBy(x => x.Key))
+                l.Add("T|k" + kv.Key + "|" + string.Join("|", kv.Value.Tur, kv.Value.No, kv.Value.Gecis, kv.Value.Sure, kv.Value.Resim, tek(kv.Value.Giris), tek(kv.Value.Ad)));
+            return l;
+        }
+
+        public void Oku(string ad, string deger)
+        {
+            int n; bool sayi = int.TryParse(deger, out n);
+            if (ad == "sutun" && sayi) Sutun = Math.Max(1, Math.Min(EnCokSutun, n));
+            else if (ad == "satir" && sayi) Satir = Math.Max(1, Math.Min(EnCokSatir, n));
+            else if (ad == "ustte") Ustte = deger == "1";
+            else if (ad == "konum") Konum = deger;
+            else if (ad == "sesAdim" && sayi) SesAdim = Math.Max(1, Math.Min(25, n));
+            else if (ad == "gainAdim" && sayi) GainAdim = Math.Max(1, Math.Min(12, n));
+            else if (ad == "ses") Ses = new HashSet<string>(deger.Split(',').Where(k => Kanallar.Contains(k)));
+            else if (ad == "girisSes") { var p = deger.Split(new[] { '|' }, 3); if (p.Length == 3) { GirisSes = p[0] == "1"; GirisSesKey = p[1]; GirisSesAd = p[2]; } }
+            else if (Regex.IsMatch(ad, @"^k\d+,\d+$"))
+            {
+                var p = deger.Split(new[] { '|' }, 7); int no, sure, resim;
+                if (p.Length != 7 || !new[] { "onizle", "yayin", "key", "islev" }.Contains(p[0]) || !int.TryParse(p[1], out no) || !int.TryParse(p[3], out sure) || !int.TryParse(p[4], out resim)) return;
+                T[ad.Substring(1)] = new VmixTus
+                {
+                    Tur = p[0], No = Math.Max(1, Math.Min(8, no)), Gecis = VmixMotor.Gecisler.Any(g => g[0] == p[2]) ? p[2] : "cut",
+                    Sure = Math.Max(0, Math.Min(60000, sure)), Resim = Math.Max(0, Math.Min(60, resim)), Giris = p[5], Ad = p[6]
+                };
+            }
+        }
+    }
+
+    // vMix'le konuşan arka plan: durumu okur, küçük görüntüleri çeker, komutları sırayla gönderir. Arayüz yalnızca Son'a bakar.
+    static class VmixMotor
+    {
+        public const int EnCokGain = 24;
+
+        public class Seviye
+        {
+            public int Yuzde = -1, Gain = -1;        // -1: ses / gain yok
+            public bool Sessiz, Goruntu, Cagri, Onizlemede, Yayinda;
+            public string Ad = "", No = "", CagriNo = "";
+            public HashSet<string> Katman = new HashSet<string>();   // girişin açık olduğu overlay numaraları
+        }
+
+        public class Durum
+        {
+            public Dictionary<string, Seviye> D;     // "master", "a"…"g", "giris:<key>"; null = vMix'e ulaşılamıyor
+            public List<string[]> Gecis = new List<string[]>();   // vMix'teki geçiş düğmeleri: numara, efekt
+            public string Uyari = "bekle";           // "" iyi; bekle, web, kapali, yanit, ag
+        }
+
+        public class Kare { public Bitmap Tam, Kirpik; }   // Kirpik: siyah boşluğu atılmış hali; tamamen karanlıksa null
+
+        // Ayardaki değer, vMix fonksiyonu
+        public static readonly string[][] Gecisler =
+        {
+            new[] { "cut", "Cut" }, new[] { "fade", "Fade" }, new[] { "stinger", "Stinger" }, new[] { "merge", "Merge" }, new[] { "wipe", "Wipe" }, new[] { "wipereverse", "WipeReverse" },
+            new[] { "verticalwipe", "VerticalWipe" }, new[] { "verticalwipereverse", "VerticalWipeReverse" }, new[] { "slide", "Slide" }, new[] { "slidereverse", "SlideReverse" },
+            new[] { "verticalslide", "VerticalSlide" }, new[] { "verticalslidereverse", "VerticalSlideReverse" }, new[] { "fly", "Fly" }, new[] { "flyrotate", "FlyRotate" }, new[] { "zoom", "Zoom" },
+            new[] { "crosszoom", "CrossZoom" }, new[] { "cube", "Cube" }, new[] { "cubezoom", "CubeZoom" }, new[] { "barndoor", "BarnDoor" }
+        };
+        public static string GecisFonksiyon(string g) { return Gecisler.First(x => x[0] == g)[1]; }
+        public static string GecisAdi(string g) { return Regex.Replace(GecisFonksiyon(g), "(?<=[a-z])(?=[A-Z])", " "); }
+
+        public static volatile Durum Son = new Durum();
+        public static volatile string Kok = "http://127.0.0.1:8088/api/";
+        public static volatile int Surum;            // her değişiklikte artar; arayüz buna bakıp yeniden çizer
+        public static volatile Dictionary<string, int> Istenen = new Dictionary<string, int>();   // küçük görüntüsü istenen girişler → saniye
+        static volatile bool calis;
+        static bool basladi;
+        static readonly object kilit = new object();
+        static readonly AutoResetEvent uyan = new AutoResetEvent(false), komutVar = new AutoResetEvent(false), sesVar = new AutoResetEvent(false);
+        static readonly Dictionary<string, Kare> kareler = new Dictionary<string, Kare>();
+        static readonly List<Kare> atik = new List<Kare>();
+        static readonly Queue<Is> isler = new Queue<Is>();
+        static readonly Dictionary<string, SesIsi> sesler = new Dictionary<string, SesIsi>();
+        static readonly Dictionary<string, DateTime> hatalar = new Dictionary<string, DateTime>();
+
+        class Is { public string Yer, Sorgu, Kok; public DateTime At; }
+        class SesIsi { public string Kanal, Kok; public bool Gain, Bekliyor; public int Hedef; public DateTime At; }
+
+        // Pencere ya da sekme açıkken çalışır; kapalıyken vMix'e hiç sorulmaz
+        public static void Calistir(bool ac)
+        {
+            if (ac == calis) return;
+            calis = ac;
+            if (!ac) { Istenen = new Dictionary<string, int>(); return; }
+            Son = new Durum(); Surum++;
+            if (!basladi)
+            {
+                basladi = true;
+                ServicePointManager.DefaultConnectionLimit = Math.Max(16, ServicePointManager.DefaultConnectionLimit);   // görüntü çekilirken tuş komutu sırada beklemesin
+                foreach (var is_ in new ThreadStart[] { DurumDongusu, ResimDongusu, KomutDongusu, SesDongusu }) new Thread(is_) { IsBackground = true }.Start();
+            }
+            uyan.Set();
+        }
+
+        static string Al(string url, int ms)
+        {
+            var r = (HttpWebRequest)WebRequest.Create(url);
+            r.Proxy = null; r.Timeout = ms; r.ReadWriteTimeout = ms;
+            using (var y = r.GetResponse())
+            using (var s = new StreamReader(y.GetResponseStream(), Encoding.UTF8)) return s.ReadToEnd();
+        }
+
+        // ---- Durum ----
+        public static Durum Coz(string xml)
+        {
+            var x = new System.Xml.XmlDocument { XmlResolver = null };
+            x.LoadXml(xml);
+            var s = new Durum { D = new Dictionary<string, Seviye>(), Uyari = "" };
+            Action<System.Xml.XmlElement, Seviye> ses = (e, v) =>
+            {
+                double d; var st = System.Globalization.NumberStyles.Float; var I = System.Globalization.CultureInfo.InvariantCulture;
+                // XML'deki değer genlik (0–100); vMix'teki sürgü = genlik^0,25
+                if (double.TryParse(e.GetAttribute("volume"), st, I, out d)) v.Yuzde = (int)Math.Round(Math.Pow(Math.Max(0, Math.Min(100, d)) / 100, 0.25) * 100);
+                if (double.TryParse(e.GetAttribute("gainDb"), st, I, out d)) v.Gain = (int)Math.Round(d);
+                v.Sessiz = string.Equals(e.GetAttribute("muted"), "True", StringComparison.OrdinalIgnoreCase);
+            };
+            foreach (System.Xml.XmlNode n in x.SelectNodes("/vmix/audio/*"))
+            {
+                var e = n as System.Xml.XmlElement; if (e == null) continue;
+                string ad = e.Name == "master" ? "master" : e.Name.StartsWith("bus") ? e.Name.Substring(3).ToLowerInvariant() : "";
+                if (!TusAyar.Kanallar.Contains(ad)) continue;
+                var v = new Seviye(); ses(e, v); s.D[ad] = v;
+            }
+            Func<string, string> metin = yol => { var n = x.SelectSingleNode(yol); return n == null ? "" : n.InnerText.Trim(); };
+            string oniz = metin("/vmix/preview"), yayin = metin("/vmix/active");
+            var katmanlar = x.SelectNodes("/vmix/overlays/overlay").OfType<System.Xml.XmlElement>().ToList();
+            foreach (System.Xml.XmlNode n in x.SelectNodes("/vmix/inputs/input"))
+            {
+                var e = n as System.Xml.XmlElement; if (e == null || e.GetAttribute("key") == "") continue;
+                var v = new Seviye
+                {
+                    Ad = e.GetAttribute("title"), No = e.GetAttribute("number"), CagriNo = e.GetAttribute("callPassword"),
+                    Goruntu = e.GetAttribute("type") != "Audio", Cagri = e.GetAttribute("type") == "VideoCall"
+                };
+                ses(e, v);
+                v.Onizlemede = v.No != "" && v.No == oniz; v.Yayinda = v.No != "" && v.No == yayin;
+                foreach (var k in katmanlar) if (v.No != "" && k.InnerText.Trim() == v.No) v.Katman.Add(k.GetAttribute("number"));
+                s.D["giris:" + e.GetAttribute("key")] = v;
+            }
+            foreach (System.Xml.XmlNode n in x.SelectNodes("/vmix/transitions/transition"))
+            {
+                var e = n as System.Xml.XmlElement; if (e != null) s.Gecis.Add(new[] { e.GetAttribute("number"), e.GetAttribute("effect") });
+            }
+            return s;
+        }
+
+        // vMix Call girişinin adına vMix her seferinde değişen arama numarasını ekler; uzantıyı da göstermeyiz
+        public static string Sade(string ad, string cagriNo)
+        {
+            string s = Regex.Replace(ad ?? "", @"^Offline\s*-\s*", "", RegexOptions.IgnoreCase).Trim();
+            if (!string.IsNullOrEmpty(cagriNo) && s.EndsWith(cagriNo)) s = s.Substring(0, s.Length - cagriNo.Length).Trim();
+            else if (cagriNo == null) s = Regex.Replace(s, @"\s+\d{6,}$", "").Trim();
+            s = Regex.Replace(s, @"\.(png|jpe?g|bmp|gif|tga|tiff?|psd|webp|mov|mp4|m4v|avi|mkv|mpe?g|mts|ts|mxf|wmv|webm|mp3|wav|m4a|gtzip|gtxml|xaml|pptx?)$", "", RegexOptions.IgnoreCase).Trim();
+            return s == "" ? ad ?? "" : s;
+        }
+
+        static string CagriAdi(string ad, string no) { return Regex.Replace(Sade(ad, no), @"\s+(vmix\s+)?call$", "", RegexOptions.IgnoreCase).Trim().ToUpper(new System.Globalization.CultureInfo("tr-TR")); }
+
+        // Önce key; yoksa aynı isimli TEK giriş. Aynı isimde birden çok giriş varsa seçmez.
+        public static string Bul(Durum s, string key, string ad, bool sesli, out bool birden)
+        {
+            birden = false;
+            if (s.D == null || (key == "" && ad == "")) return null;
+            if (s.D.ContainsKey("giris:" + key)) return "giris:" + key;
+            if (ad == "") return null;
+            var l = s.D.Where(g => g.Key.StartsWith("giris:") && (!sesli || g.Value.Yuzde >= 0)).ToList();
+            var ayni = l.Where(g => g.Value.Ad == ad).Select(g => g.Key).ToList();
+            if (ayni.Count == 0) { string a = CagriAdi(ad, null); ayni = l.Where(g => g.Value.Cagri && CagriAdi(g.Value.Ad, g.Value.CagriNo) == a).Select(g => g.Key).ToList(); }
+            birden = ayni.Count > 1;
+            return ayni.Count == 1 ? ayni[0] : null;
+        }
+
+        static void DurumDongusu()
+        {
+            int kac = 0;
+            while (true)
+            {
+                if (!calis) { uyan.WaitOne(); continue; }
+                string kok = Kok; Durum s = null;
+                try { s = Coz(Al(kok, 1500)); kac = 0; }
+                catch { kac++; }
+                if (s == null && kac > 1) s = new Durum { Uyari = Neden(kok) };   // tek seferlik gecikmede uyarı yanıp sönmesin
+                if (s != null) { Son = s; Surum++; }
+                uyan.WaitOne(500);
+            }
+        }
+
+        // Görüntüyü vMix bu bilgisayardaki bir dosyaya yazar; vMix başka bilgisayardaysa alınamaz
+        public static bool Yerel(string kok)
+        {
+            try
+            {
+                string h = new Uri(kok).Host; IPAddress ip;
+                if (h == "localhost" || string.Equals(h, Environment.MachineName, StringComparison.OrdinalIgnoreCase)) return true;
+                if (!IPAddress.TryParse(h, out ip)) return false;
+                return IPAddress.IsLoopback(ip) || System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces().SelectMany(n => n.GetIPProperties().UnicastAddresses).Any(a => a.Address.Equals(ip));
+            }
+            catch { return false; }
+        }
+
+        static string Neden(string kok)
+        {
+            if (!Yerel(kok)) return "ag";
+            try
+            {
+                using (var c = new TcpClient())
+                {
+                    var u = new Uri(kok); var b = c.BeginConnect(u.Host, u.Port, null, null);
+                    if (b.AsyncWaitHandle.WaitOne(1000) && c.Connected) return "yanit";
+                }
+                foreach (var ad in new[] { "vMix64", "vMix" })
+                {
+                    var l = Process.GetProcessesByName(ad); foreach (var p in l) p.Dispose();
+                    if (l.Length > 0) return "web";
+                }
+                return "kapali";
+            }
+            catch { return "ag"; }
+        }
+
+        public static string UyariMetni(string u)
+        {
+            return u == "web" ? Dil.T("vMix açık ama Web Controller kapalı: vMix'te Settings → Web Controller'ı açın", "vMix is running but Web Controller is off: turn on Settings → Web Controller in vMix", "vMix läuft, aber der Web Controller ist aus: in vMix Settings → Web Controller einschalten")
+                : u == "kapali" ? Dil.T("vMix açık değil", "vMix is not running", "vMix läuft nicht")
+                : u == "yanit" ? Dil.T("vMix cevap vermiyor", "vMix does not respond", "vMix antwortet nicht")
+                : u == "ag" ? Dil.T("vMix'e ulaşılamıyor: adresi vMix sekmesinden kontrol edin", "vMix cannot be reached: check the address on the vMix tab", "vMix nicht erreichbar: Adresse im Reiter vMix prüfen")
+                : u == "bekle" ? Dil.T("vMix'e bağlanılıyor…", "Connecting to vMix…", "Verbindung zu vMix…") : "";
+        }
+
+        // ---- Komutlar: basıldıkları sırayla gider ----
+        public static string TusSorgusu(VmixTus t, Durum s)
+        {
+            if (t.GirisIster)
+            {
+                bool birden; string k = Bul(s, t.Giris, t.Ad, false, out birden);
+                if (k == null && (s.D != null || t.Giris == "")) return null;
+                return "?Function=" + (t.Tur == "key" ? "OverlayInput" + t.No : t.Tur == "yayin" ? "CutDirect" : "PreviewInput") + "&Input=" + Uri.EscapeDataString(k == null ? t.Giris : k.Substring(6));
+            }
+            if (t.Tur != "islev") return null;
+            if (t.Gecis == "cut") return "?Function=Cut";
+            if (t.Gecis == "stinger") return "?Function=Stinger" + Math.Min(4, t.No);
+            string f = GecisFonksiyon(t.Gecis);
+            if (t.Sure == 0)
+            {
+                var d = s.Gecis.FirstOrDefault(g => string.Equals(g[1], f, StringComparison.OrdinalIgnoreCase));
+                if (d != null) return "?Function=Transition" + d[0];
+            }
+            return "?Function=" + f + "&Duration=" + (t.Sure == 0 ? 1000 : t.Sure);
+        }
+
+        public static void Bas(string yer, VmixTus t)
+        {
+            string q = TusSorgusu(t, Son);
+            if (q == null) { HataVer(yer); return; }
+            Gonder(yer, q);
+        }
+
+        public static void Sustur(string kanal)
+        {
+            Seviye v; var s = Son;
+            if (s.D == null || !s.D.TryGetValue(kanal, out v) || v.Yuzde < 0) { HataVer(kanal); return; }
+            string ek = v.Sessiz ? "On" : "Off";
+            Gonder(kanal, kanal == "master" ? "?Function=MasterAudio" + ek
+                : kanal.StartsWith("giris:") ? "?Function=Audio" + ek + "&Input=" + Uri.EscapeDataString(kanal.Substring(6))
+                : "?Function=BusXAudio" + ek + "&Value=" + kanal.ToUpperInvariant());
+        }
+
+        static void Gonder(string yer, string sorgu)
+        {
+            lock (kilit) isler.Enqueue(new Is { Yer = yer, Sorgu = sorgu, Kok = Kok, At = DateTime.UtcNow });
+            komutVar.Set();
+        }
+
+        static void HataVer(string yer) { lock (kilit) hatalar[yer] = DateTime.UtcNow; Surum++; }
+        public static bool Hatali(string yer) { DateTime z; lock (kilit) return hatalar.TryGetValue(yer, out z) && (DateTime.UtcNow - z).TotalSeconds < 1.5; }
+
+        static void KomutDongusu()
+        {
+            while (true)
+            {
+                Is i = null;
+                lock (kilit) if (isler.Count > 0) i = isler.Dequeue();
+                if (i == null) { komutVar.WaitOne(); continue; }
+                try
+                {
+                    // vMix takıldıysa birikmiş basışlar sonradan yayına düşmesin
+                    if ((DateTime.UtcNow - i.At).TotalSeconds > 2) throw new TimeoutException();
+                    Al(i.Kok + i.Sorgu, 2000);
+                }
+                catch { HataVer(i.Yer); }
+                uyan.Set();
+            }
+        }
+
+        // ---- Ses: sürüklerken yalnızca en son değer gider ----
+        public static void SesAyarla(string kanal, bool gain, int deger)
+        {
+            deger = Math.Max(0, Math.Min(gain ? EnCokGain : 100, deger));
+            lock (kilit) sesler[kanal + (gain ? "|gain" : "")] = new SesIsi { Kanal = kanal, Gain = gain, Kok = Kok, Hedef = deger, Bekliyor = true, At = DateTime.UtcNow };
+            Surum++; sesVar.Set();
+        }
+
+        // Az önce gönderilen değer, vMix'ten okunandan yenidir. Ses / gain yoksa -1.
+        public static int SesDegeri(string kanal, bool gain)
+        {
+            lock (kilit) { SesIsi i; if (sesler.TryGetValue(kanal + (gain ? "|gain" : ""), out i) && (i.Bekliyor || (DateTime.UtcNow - i.At).TotalSeconds < 1)) return i.Hedef; }
+            Seviye v; var s = Son;
+            return s.D == null || !s.D.TryGetValue(kanal, out v) ? -1 : gain ? v.Gain : v.Yuzde;
+        }
+
+        public static string SesSorgusu(string kanal, bool gain, int deger)
+        {
+            return "?Function=" + (kanal == "master" ? "SetMaster" : kanal.StartsWith("giris:") ? "Set" : "SetBus" + kanal.ToUpperInvariant()) + (gain ? "Gain" : "Volume") + "&Value=" + deger
+                + (kanal.StartsWith("giris:") ? "&Input=" + Uri.EscapeDataString(kanal.Substring(6)) : "");
+        }
+
+        static void SesDongusu()
+        {
+            while (true)
+            {
+                SesIsi i;
+                lock (kilit) { i = sesler.Values.FirstOrDefault(x => x.Bekliyor); if (i != null) { i.Bekliyor = false; i.At = DateTime.UtcNow; } }
+                if (i == null) { sesVar.WaitOne(); continue; }
+                try { Al(i.Kok + SesSorgusu(i.Kanal, i.Gain, i.Hedef), 2000); i.At = DateTime.UtcNow; }
+                catch { i.At = DateTime.MinValue; HataVer(i.Kanal); }
+                uyan.Set();
+            }
+        }
+
+        // ---- Küçük görüntüler: sırayla çekilir ki vMix'e aynı anda çok istek gitmesin ----
+        public static Kare KareAl(string kanal) { Kare k; lock (kilit) return kareler.TryGetValue(kanal, out k) ? k : null; }
+
+        static void KareKoy(string kanal, Kare k)
+        {
+            lock (kilit)
+            {
+                Kare e; if (kareler.TryGetValue(kanal, out e)) atik.Add(e);
+                if (k == null) kareler.Remove(kanal); else kareler[kanal] = k;
+            }
+            Surum++;
+        }
+
+        // Yalnızca arayüz iş parçacığından çağrılır: o sırada çizim olmadığı için eski resimler güvenle bırakılır
+        public static void AtikTemizle()
+        {
+            lock (kilit) { foreach (var k in atik) { k.Tam.Dispose(); if (k.Kirpik != null) k.Kirpik.Dispose(); } atik.Clear(); }
+        }
+
+        static void ResimDongusu()
+        {
+            var sira = new Dictionary<string, DateTime>();
+            while (true)
+            {
+                Thread.Sleep(calis ? 150 : 500);
+                string kok = Kok;
+                List<string> fazla; var ist = Istenen;
+                lock (kilit) fazla = kareler.Keys.Where(k => !ist.ContainsKey(k)).ToList();
+                foreach (var k in fazla) { KareKoy(k, null); sira.Remove(k); }
+                if (!calis || Son.D == null || !Yerel(kok)) continue;
+                foreach (var kv in ist)
+                {
+                    DateTime z; if (sira.TryGetValue(kv.Key, out z) && DateTime.UtcNow < z) continue;
+                    Kare k = null;
+                    try { k = Cek(kok, kv.Key.Substring(6)); } catch { }
+                    KareKoy(kv.Key, k);
+                    sira[kv.Key] = DateTime.UtcNow.AddSeconds(k == null ? 15 : kv.Value);   // alınamazsa vMix'i yormadan sonra yeniden dene
+                    if (!calis) break;
+                }
+            }
+        }
+
+        static Kare Cek(string kok, string key)
+        {
+            string klasor = Path.Combine(Path.GetTempPath(), "technoscope-vmix-tuslari"); Directory.CreateDirectory(klasor);
+            string yol = Path.Combine(klasor, Regex.Replace(key, "[^0-9A-Za-z-]", "") + ".jpg");
+            File.Delete(yol);
+            Al(kok + "?Function=SnapshotInput&Value=" + Uri.EscapeDataString(yol) + "&Input=" + Uri.EscapeDataString(key), 2000);
+            var son = DateTime.UtcNow.AddSeconds(3);
+            while (DateTime.UtcNow < son)
+            {
+                Thread.Sleep(40);
+                try
+                {
+                    byte[] b;
+                    using (var f = new FileStream(yol, FileMode.Open, FileAccess.Read, FileShare.None))   // vMix yazmayı bitirene kadar açılamaz
+                    using (var m = new MemoryStream()) { f.CopyTo(m); b = m.ToArray(); }
+                    if (b.Length == 0) continue;
+                    Kare k;
+                    using (var m = new MemoryStream(b)) using (var i = Image.FromStream(m)) k = KareYap(i);
+                    File.Delete(yol);
+                    return k;
+                }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+                catch (ArgumentException) { }   // dosya henüz tam yazılmadı
+            }
+            return null;
+        }
+
+        static Bitmap Kucult(Image i, RectangleF parca, int w, int h)
+        {
+            var b = new Bitmap(Math.Max(1, w), Math.Max(1, h));
+            using (var g = Graphics.FromImage(b))
+            {
+                g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBilinear;
+                g.DrawImage(i, new RectangleF(0, 0, b.Width, b.Height), parca, GraphicsUnit.Pixel);
+            }
+            return b;
+        }
+
+        public static Kare KareYap(Image i)
+        {
+            const int W = 480, H = 270;
+            int sol = W, ust = H, sag = -1, alt = -1;
+            var tamami = new RectangleF(0, 0, i.Width, i.Height);
+            using (var b = Kucult(i, tamami, W, H))
+            {
+                var v = b.LockBits(new Rectangle(0, 0, W, H), System.Drawing.Imaging.ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format24bppRgb);
+                var p = new byte[v.Stride * H]; Marshal.Copy(v.Scan0, p, 0, p.Length); b.UnlockBits(v);
+                for (int y = 0; y < H; y++)
+                    for (int x = 0; x < W; x++)
+                    {
+                        int n = y * v.Stride + x * 3;
+                        if (Math.Max(p[n], Math.Max(p[n + 1], p[n + 2])) <= 40) continue;   // JPEG kırıntıları siyah sayılsın
+                        if (x < sol) sol = x; if (x > sag) sag = x; if (y < ust) ust = y; alt = y;
+                    }
+                var k = new Kare { Tam = Kucult(b, new RectangleF(0, 0, W, H), 320, 180) };
+                if (sag < 0) return k;
+                var r = tamami;
+                if (sag - sol < W * 0.9 || alt - ust < H * 0.9)
+                {
+                    float ox = i.Width / (float)W, oy = i.Height / (float)H;
+                    r = RectangleF.FromLTRB(Math.Max(0, sol - 1) * ox, Math.Max(0, ust - 1) * oy, Math.Min(W, sag + 2) * ox, Math.Min(H, alt + 2) * oy);
+                }
+                float c = Math.Min(1f, Math.Min(320 / r.Width, 240 / r.Height));
+                k.Kirpik = Kucult(i, r, (int)(r.Width * c), (int)(r.Height * c));
+                return k;
+            }
+        }
+
+        // Ekran görüntüsü ve kılavuz için örnek durum (vMix'e bağlanmaz)
+        public static void Ornek(Dictionary<string, Bitmap> resimler, string xml)
+        {
+            Son = Coz(xml);
+            lock (kilit) foreach (var kv in resimler) kareler[kv.Key] = KareYap(kv.Value);
+            Surum++;
+        }
+    }
+
+    // Tuşların çizildiği alan. Ayar = true ise tıklama tuşu çalıştırmaz, seçer.
+    class TusIzgara : Control
+    {
+        public Func<TusAyar> Al; public bool Ayar; public string Secili = "0,0"; public Action SecimDegisti;
+        string uzerinde = "", basili = "";
+        static Bitmap ikonlar; static bool ikonBakildi;
+        static readonly string[] IkonSira = { "cut", "fade", "merge", "wipe", "wipereverse", "verticalwipe", "verticalwipereverse", "slide", "slidereverse", "verticalslide", "verticalslidereverse",
+            "fly", "flyrotate", "zoom", "crosszoom", "cube", "cubezoom", "barndoor", "stinger1", "stinger2", "stinger3", "stinger4" };
+        const int IkonBoy = 144;
+
+        public TusIzgara()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+            SetStyle(ControlStyles.StandardDoubleClick | ControlStyles.Selectable, false);
+            Tag = "sabit"; Cursor = Cursors.Hand;
+        }
+
+        RectangleF Hucre(int r, int c)
+        {
+            var a = Al(); float ara = Math.Max(4f, Math.Min(Width / (float)a.Sutun, Height / (float)a.Satir) * 0.06f);
+            float w = (Width - ara * (a.Sutun - 1) - 4) / a.Sutun, h = (Height - ara * (a.Satir - 1) - 4) / a.Satir;
+            return new RectangleF(2 + c * (w + ara), 2 + r * (h + ara), w, h);
+        }
+
+        string Neresi(Point p)
+        {
+            var a = Al();
+            for (int r = 0; r < a.Satir; r++) for (int c = 0; c < a.Sutun; c++) if (Hucre(r, c).Contains(p)) return TusAyar.Yer(r, c);
+            return "";
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            if (e.Button != MouseButtons.Left) return;
+            string y = Neresi(e.Location); if (y == "") return;
+            if (Ayar) { Secili = y; Invalidate(); if (SecimDegisti != null) SecimDegisti(); return; }
+            var t = Al().Al(y); if (t == null || t.Tur == "") return;
+            basili = y; Invalidate();
+            if (!AnaForm.Demo) VmixMotor.Bas(y, t);
+        }
+        protected override void OnMouseUp(MouseEventArgs e) { base.OnMouseUp(e); if (basili != "") { basili = ""; Invalidate(); } }
+        protected override void OnMouseMove(MouseEventArgs e) { base.OnMouseMove(e); string y = Neresi(e.Location); if (y != uzerinde) { uzerinde = y; Invalidate(); } }
+        protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); if (uzerinde != "") { uzerinde = ""; Invalidate(); } }
+
+        static bool IkonCiz(Graphics g, VmixTus t, RectangleF r)
+        {
+            if (!ikonBakildi)
+            {
+                ikonBakildi = true;
+                try { var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("gecisler.png"); if (s != null) ikonlar = new Bitmap(s); } catch { }
+            }
+            int i = Array.IndexOf(IkonSira, t.Gecis == "stinger" ? "stinger" + Math.Min(4, t.No) : t.Gecis);
+            if (ikonlar == null || i < 0) return false;
+            float b = Math.Min(r.Width, r.Height);
+            g.DrawImage(ikonlar, new RectangleF(r.X + (r.Width - b) / 2, r.Y + (r.Height - b) / 2, b, b), new RectangleF(i * IkonBoy, 0, IkonBoy, IkonBoy), GraphicsUnit.Pixel);
+            return true;
+        }
+
+        public static string OnizlemeKanali(VmixMotor.Durum s)
+        {
+            return s.D == null ? null : s.D.Where(g => g.Value.Onizlemede && g.Value.Goruntu && g.Key.StartsWith("giris:")).Select(g => g.Key).FirstOrDefault();
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics; g.Clear(Parent == null ? Tema.Yuzey : Parent.BackColor);
+            if (Al == null) return;
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBilinear;
+            var a = Al(); var s = VmixMotor.Son;
+            for (int r = 0; r < a.Satir; r++) for (int c = 0; c < a.Sutun; c++) TusCiz(g, a, s, TusAyar.Yer(r, c), Hucre(r, c));
+        }
+
+        static System.Drawing.Drawing2D.GraphicsPath Yuvarlak(RectangleF r, float y)
+        {
+            var p = new System.Drawing.Drawing2D.GraphicsPath(); float d = y * 2;
+            p.AddArc(r.X, r.Y, d, d, 180, 90); p.AddArc(r.Right - d, r.Y, d, d, 270, 90); p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90); p.AddArc(r.X, r.Bottom - d, d, d, 90, 90); p.CloseFigure();
+            return p;
+        }
+
+        void TusCiz(Graphics g, TusAyar a, VmixMotor.Durum s, string yer, RectangleF r)
+        {
+            var t = a.Al(yer); bool bos = t == null || t.Tur == "";
+            float px = Math.Max(9f, Math.Min(26f, Math.Min(r.Height * 0.15f, r.Width * 0.105f))), kose = Math.Max(4f, px * 0.6f), kal = Math.Max(2f, px * 0.22f);
+            Color kirmizi = Color.FromArgb(226, 44, 40), yesil = Color.FromArgb(37, 168, 74), kenar = Color.FromArgb(78, 84, 94);
+            string yazi = "", rozet = ""; Image resim = null; bool ikon = false, soluk = s.D == null; Color yaziRenk = Color.White;
+            if (bos) { yazi = Dil.T("Boş", "Empty", "Leer"); yaziRenk = Color.FromArgb(120, 126, 136); }
+            else if (t.GirisIster)
+            {
+                bool birden; string k = VmixMotor.Bul(s, t.Giris, t.Ad, false, out birden);
+                var v = k == null ? null : s.D[k];
+                string ad = v != null ? VmixMotor.Sade(v.Ad, v.CagriNo) : t.Giris == "" ? Dil.T("Giriş seçin", "Choose input", "Eingang wählen") : s.D == null ? VmixMotor.Sade(t.Ad, null)
+                    : birden ? Dil.T("Aynı isimde 2 giriş", "2 inputs, same name", "2 gleichnamige") : Dil.T("Giriş yok", "No input", "Eingang fehlt");
+                if (v == null && s.D != null) yaziRenk = Color.FromArgb(255, 170, 70);
+                yazi = t.Tur == "key" ? "Key " + t.No + " · " + ad : ad;
+                rozet = t.Tur == "onizle" ? "Preview" : t.Tur == "yayin" ? "Program" : "";
+                if (v != null)
+                {
+                    if (t.Tur == "key") { if (v.Katman.Contains(t.No.ToString())) kenar = kirmizi; }
+                    else if (v.Yayinda) kenar = kirmizi;
+                    else if (v.Onizlemede) kenar = yesil;
+                    var kr = t.Resim > 0 ? VmixMotor.KareAl(k) : null;
+                    if (kr != null) resim = t.Tur == "key" ? kr.Kirpik : kr.Tam;
+                }
+            }
+            else
+            {
+                yazi = VmixMotor.GecisAdi(t.Gecis) + (t.Gecis == "stinger" ? " " + Math.Min(4, t.No) : t.Gecis == "cut" || t.Sure == 0 ? "" : " " + t.Sure + " ms");
+                string k = t.Resim > 0 ? OnizlemeKanali(s) : null; var kr = k == null ? null : VmixMotor.KareAl(k);
+                resim = kr == null ? null : kr.Tam; ikon = resim == null;
+            }
+            bool hata = !bos && !Ayar && VmixMotor.Hatali(yer);
+            if (hata) { kenar = Color.FromArgb(255, 150, 30); yazi = Dil.T("Gönderilemedi", "Not sent", "Nicht gesendet"); yaziRenk = kenar; }
+            using (var yol = Yuvarlak(r, kose))
+            {
+                using (var f = new SolidBrush(bos ? (Tema.Koyu ? Color.FromArgb(24, 26, 30) : Color.FromArgb(52, 57, 66)) : basili == yer ? Color.FromArgb(44, 74, 110) : Color.FromArgb(18, 20, 24))) g.FillPath(f, yol);
+                float altH = px * 1.6f; var ust = new RectangleF(r.X + kal, r.Y + kal, r.Width - 2 * kal, r.Height - altH - 2 * kal);
+                if (resim != null)
+                {
+                    float o = Math.Min(ust.Width / resim.Width, ust.Height / resim.Height);
+                    var hd = new RectangleF(ust.X + (ust.Width - resim.Width * o) / 2, ust.Y + (ust.Height - resim.Height * o) / 2, resim.Width * o, resim.Height * o);
+                    var eski = g.Clip; g.SetClip(yol, System.Drawing.Drawing2D.CombineMode.Intersect); g.DrawImage(resim, hd); g.Clip = eski;
+                }
+                else if (ikon) { ust.Inflate(0, -ust.Height * 0.06f); IkonCiz(g, t, ust); }
+                using (var o = new StringFormat(StringFormatFlags.NoWrap) { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter })
+                {
+                    if (bos && Ayar) using (var f = new Font("Segoe UI", px * 2f, GraphicsUnit.Pixel)) using (var z = new SolidBrush(yaziRenk)) g.DrawString("+", f, z, ust, o);
+                    using (var f = new Font("Segoe UI Semibold", px, GraphicsUnit.Pixel)) using (var z = new SolidBrush(yaziRenk))
+                        g.DrawString(yazi, f, z, new RectangleF(r.X + kal, r.Bottom - altH - kal, r.Width - 2 * kal, altH), o);
+                    if (rozet != "") using (var f = new Font("Segoe UI Semibold", Math.Max(8f, px * 0.72f), GraphicsUnit.Pixel))
+                    {
+                        var b = g.MeasureString(rozet, f); var rr = new RectangleF(r.X + kal, r.Y + kal, b.Width + px * 0.4f, b.Height);
+                        using (var z = new SolidBrush(t.Tur == "yayin" ? kirmizi : Color.FromArgb(27, 138, 56))) g.FillRectangle(z, rr);
+                        g.DrawString(rozet, f, Brushes.White, rr, o);
+                    }
+                }
+                if (soluk && !bos) using (var f = new SolidBrush(Color.FromArgb(120, 18, 20, 24))) g.FillPath(f, yol);
+                if (uzerinde == yer && !bos) using (var f = new SolidBrush(Color.FromArgb(22, 255, 255, 255))) g.FillPath(f, yol);
+                bool secili = Ayar && Secili == yer;
+                using (var p = new Pen(secili ? Tema.Mavi : kenar, secili ? kal * 1.5f : kal)) g.DrawPath(p, yol);
+            }
+        }
+    }
+
+    // Ses çubukları. Tekerlek: ses, Ctrl + tekerlek: gain, sürükle: ses, ada tıkla: sessiz / aç
+    class SesCubuklari : Control
+    {
+        public Func<TusAyar> Al;
+        string surukle; int bas, basX;
+        public SesCubuklari()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+            SetStyle(ControlStyles.StandardDoubleClick | ControlStyles.Selectable, false);
+            Tag = "sabit";
+        }
+
+        public int SatirBoyu { get { return Font.Height + 10; } }
+
+        // Çubuklar: kanal ("" = giriş vMix'te yok) ve ad
+        public List<string[]> Satirlar()
+        {
+            var a = Al(); var s = VmixMotor.Son;
+            var l = TusAyar.Kanallar.Where(k => a.Ses.Contains(k)).Select(k => new[] { k, k == "master" ? "Master" : "Bus " + k.ToUpperInvariant() }).ToList();
+            if (a.GirisSes)
+            {
+                bool birden; string k = VmixMotor.Bul(s, a.GirisSesKey, a.GirisSesAd, true, out birden);
+                l.Add(new[] { k ?? "", k != null ? VmixMotor.Sade(s.D[k].Ad, s.D[k].CagriNo) : a.GirisSesAd != "" ? VmixMotor.Sade(a.GirisSesAd, null) : Dil.T("Giriş seçin", "Choose input", "Eingang wählen") });
+            }
+            return l;
+        }
+
+        int AdBoyu { get { return Math.Min(Width / 3, Font.Height * 6); } }
+        int DegerBoyu { get { return Font.Height * 6; } }
+        Rectangle Cubuk(int i) { int h = SatirBoyu; return new Rectangle(AdBoyu, i * h + h / 4, Math.Max(20, Width - AdBoyu - DegerBoyu), h / 2); }
+        string[] Neresi(int y) { var l = Satirlar(); int i = y / SatirBoyu; return y >= 0 && i < l.Count && l[i][0] != "" ? l[i] : null; }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            var k = Neresi(e.Y); if (k == null || e.Button != MouseButtons.Left || AnaForm.Demo) return;
+            if (e.X < AdBoyu) { VmixMotor.Sustur(k[0]); return; }
+            int v = VmixMotor.SesDegeri(k[0], false); if (v < 0) return;
+            surukle = k[0]; bas = v; basX = e.X;   // tıklamak sesi sıçratmaz; bulunduğu yerden sürüklenir
+        }
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            Cursor = surukle != null ? Cursors.SizeWE : Neresi(e.Y) == null ? Cursors.Default : e.X < AdBoyu ? Cursors.Hand : Cursors.SizeWE;
+            if (surukle == null) return;
+            int y = Math.Max(0, Math.Min(100, bas + (int)Math.Round((e.X - basX) * 100.0 / Cubuk(0).Width)));
+            if (y != VmixMotor.SesDegeri(surukle, false)) VmixMotor.SesAyarla(surukle, false, y);
+        }
+        protected override void OnMouseUp(MouseEventArgs e) { base.OnMouseUp(e); surukle = null; }
+
+        protected override void OnMouseWheel(MouseEventArgs e)
+        {
+            var h = e as HandledMouseEventArgs; if (h != null) h.Handled = true;   // pencereye ikinci kez gitmesin
+            Tekerlek(e.Location, e.Delta);
+        }
+        public void Tekerlek(Point p, int delta)
+        {
+            var k = ClientRectangle.Contains(p) ? Neresi(p.Y) : null; if (k == null || delta == 0 || AnaForm.Demo) return;
+            bool gain = (ModifierKeys & Keys.Control) != 0; int v = VmixMotor.SesDegeri(k[0], gain); if (v < 0) return;
+            VmixMotor.SesAyarla(k[0], gain, v + Math.Sign(delta) * (gain ? Al().GainAdim : Al().SesAdim));
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics; g.Clear(Parent == null ? Tema.Zemin : Parent.BackColor); if (Al == null) return;
+            var l = Satirlar(); var s = VmixMotor.Son; var bayrak = TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
+            for (int i = 0; i < l.Count; i++)
+            {
+                VmixMotor.Seviye v = null; if (s.D != null) s.D.TryGetValue(l[i][0], out v);
+                int ses = v == null ? -1 : VmixMotor.SesDegeri(l[i][0], false), gain = v == null ? -1 : VmixMotor.SesDegeri(l[i][0], true);
+                bool hata = l[i][0] != "" && VmixMotor.Hatali(l[i][0]), sessiz = v != null && v.Sessiz; var c = Cubuk(i); int h = SatirBoyu;
+                TextRenderer.DrawText(g, l[i][1], Font, new Rectangle(0, i * h, AdBoyu - 6, h), sessiz ? Tema.Kirmizi : Tema.Metin, bayrak);
+                using (var f = new SolidBrush(Tema.Koyu ? Color.FromArgb(14, 16, 19) : Color.FromArgb(214, 219, 226))) g.FillRectangle(f, c);
+                if (ses > 0) using (var f = new SolidBrush(sessiz ? Color.FromArgb(200, 50, 46) : Color.FromArgb(37, 168, 74))) g.FillRectangle(f, c.X, c.Y, c.Width * ses / 100, c.Height);
+                string d = hata ? Dil.T("Gönderilemedi", "Not sent", "Fehler") : v == null ? "–" : ses < 0 ? Dil.T("Ses yok", "No audio", "Kein Ton") : (sessiz ? Dil.T("Sessiz", "Muted", "Stumm") : "%" + ses) + (gain > 0 ? "  +" + gain + " dB" : "");
+                TextRenderer.DrawText(g, d, Font, new Rectangle(c.Right + 4, i * h, DegerBoyu - 4, h), hata ? Tema.Kirmizi : Tema.Metin, bayrak | TextFormatFlags.Right);
+            }
+        }
+    }
+
+    // Tuşların çalıştığı ayrı pencere: başka monitöre taşınır, istenirse hep üstte kalır
+    class TusPencere : Form
+    {
+        readonly TusIzgara izgara; readonly SesCubuklari ses; readonly Label uyari; readonly Func<TusAyar> al; readonly Action kaydet;
+        public TusPencere(Func<TusAyar> al, Action kaydet)
+        {
+            this.al = al; this.kaydet = kaydet; var a = al();
+            Text = Dil.T("vMix tuşları", "vMix buttons", "vMix-Tasten"); Font = new Font("Segoe UI", 9.5f); AutoScaleMode = AutoScaleMode.None;
+            try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+            float o; using (var g = CreateGraphics()) o = g.DpiX / 96f;
+            ClientSize = new Size((int)(500 * o), (int)(500 * o)); MinimumSize = new Size((int)(240 * o), (int)(200 * o));
+            StartPosition = FormStartPosition.CenterScreen;
+            var p = a.Konum.Split(','); int x, y, w, h;
+            if (p.Length == 4 && int.TryParse(p[0], out x) && int.TryParse(p[1], out y) && int.TryParse(p[2], out w) && int.TryParse(p[3], out h) && w > 50 && h > 50)
+            {
+                // Monitör artık bağlı değilse pencere görünmez yerde açılmasın
+                var baslik = new Rectangle(x + 20, y, Math.Max(40, w - 40), 30);
+                if (Screen.AllScreens.Any(e => e.WorkingArea.IntersectsWith(baslik))) { StartPosition = FormStartPosition.Manual; Bounds = new Rectangle(x, y, w, h); }
+            }
+            uyari = new Label { TextAlign = ContentAlignment.MiddleCenter, BackColor = Color.FromArgb(150, 60, 10), ForeColor = Color.White, Tag = "sabit", Visible = false };
+            izgara = new TusIzgara { Al = al }; ses = new SesCubuklari { Al = al };
+            Controls.AddRange(new Control[] { uyari, izgara, ses });
+            Resize += (s, e) => Yerlestir();
+            ResizeEnd += (s, e) => KonumYaz();
+            Load += (s, e) => { Tema.Uygula(this); Yenile(); };
+            FormClosing += (s, e) => KonumYaz();
+        }
+
+        void KonumYaz()
+        {
+            if (WindowState != FormWindowState.Normal) return;
+            string k = Left + "," + Top + "," + Width + "," + Height; if (al().Konum == k) return;
+            al().Konum = k; kaydet();
+        }
+
+        protected override void OnMouseWheel(MouseEventArgs e) { base.OnMouseWheel(e); ses.Tekerlek(ses.PointToClient(Cursor.Position), e.Delta); }
+
+        public void Yenile()
+        {
+            if (TopMost != al().Ustte) TopMost = al().Ustte;
+            uyari.Text = VmixMotor.UyariMetni(VmixMotor.Son.Uyari);
+            Yerlestir(); izgara.Invalidate(); ses.Invalidate();
+        }
+
+        void Yerlestir()
+        {
+            if (WindowState == FormWindowState.Minimized || ses == null) return;
+            int b = Font.Height / 2 + 2, ust = b; bool uy = uyari.Text != "";
+            uyari.Visible = uy;
+            if (uy) { int uh = Font.Height * 2 + 8; uyari.Bounds = new Rectangle(0, 0, ClientSize.Width, uh); ust += uh; }
+            int sh = ses.Satirlar().Count * ses.SatirBoyu;
+            ses.Bounds = new Rectangle(b, ClientSize.Height - sh - (sh > 0 ? b : 0), ClientSize.Width - 2 * b, sh);
+            izgara.Bounds = new Rectangle(b, ust, ClientSize.Width - 2 * b, Math.Max(10, ses.Top - ust - b));
+        }
+    }
+
     static class Yerlesim
     {
         // 1920 × 1080 sahnede konuk alanı: üst çubuğun altından alt bandın üstüne kadar
@@ -773,6 +1538,7 @@ namespace Technoscope
                 foreach (var kv in h.D) l.Add("P|" + Ad(h.Ad) + "|" + kv.Key + "|" + Tek(kv.Value));
             foreach (var h in a.RenkSablonlari)
                 foreach (var kv in h.D) l.Add("S|" + Ad(h.Ad) + "|" + kv.Key + "|" + Tek(kv.Value));
+            l.AddRange(a.Tus.Satirlar());
             return l;
         }
 
@@ -802,6 +1568,7 @@ namespace Technoscope
                     var p = s.Split(new[] { '|' }, 3);
                     if (p.Length != 3) continue;
                     if (p[0] == "N") d[p[1]] = p[2];
+                    else if (p[0] == "T") a.Tus.Oku(p[1], p[2]);
                     else if (p[0] == "L" && p[1].Trim() != "") a.Liste.Add(new Konuk { Ad = p[1], Unvan = p[2] });
                     else if (p[0] == "P" && p[1].Trim() != "")
                     {
@@ -2993,6 +3760,7 @@ namespace Technoscope
         public static bool Yeniden;
         public static Point? SonKonum;
         public static int SonSekme, SonAlt = -1;
+        public static bool TusAcik;   // dil / tema değişirken tuş penceresi açıktı
         [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
 
         [STAThread]
@@ -3500,11 +4268,23 @@ namespace Technoscope
                 kontrol(Depo.IceAktar(dis.ToArray(), logoK).OzelLogo == ice.OzelLogo, "İçe aktar: aynı logo ikinci kez kopyalanmaz");
                 kontrol(Depo.IceAktar(new[] { "N|baslik|x" }, logoK) == null && Depo.IceAktar(new string[0], logoK) == null, "Yabancı dosya içe aktarılmaz");
 
+                // ---- v6.3: vMix tuşları ----
+                var ta = new Ayar(); ta.Tus.Sutun = 5; ta.Tus.GirisSes = true; ta.Tus.GirisSesKey = "g-1"; ta.Tus.GirisSesAd = "Mikrofon | 1"; ta.Tus.Ses = new HashSet<string> { "master", "c" };
+                ta.Tus.T["2,4"] = new VmixTus { Tur = "key", No = 7, Giris = "a-1", Ad = "Logo | sol.png", Resim = 5 }; ta.Tus.T["0,1"] = new VmixTus { Tur = "islev", Gecis = "fade", Sure = 750, Resim = 0 };
+                var tb = Depo.Coz(Depo.Satirlar(ta)).Tus; var tk = tb.Al("2,4"); var tf = tb.Al("0,1");
+                kontrol(tb.Sutun == 5 && tb.GirisSesAd == "Mikrofon | 1" && tb.Ses.SetEquals(ta.Tus.Ses) && tk != null && tk.No == 7 && tk.Ad == "Logo | sol.png" && tk.Resim == 5 && tf != null && tf.Sure == 750, "vMix tuşları kaydedilip okunur");
+                kontrol(!Depo.HazirOlustur(ta, "x").D.Keys.Any(k => k.StartsWith("T") || k == "sutun"), "vMix tuşları hazır ayarın içine girmez");
+                var ts = VmixMotor.Coz("<vmix><inputs><input key=\"a-1\" number=\"1\" type=\"Image\" title=\"Logo.png\"/><input key=\"b-2\" number=\"2\" type=\"VideoCall\" title=\"Deniz Call 4135686839\" callPassword=\"4135686839\" volume=\"6.25\" gainDb=\"3\" muted=\"True\"/><input key=\"c-3\" number=\"3\" type=\"Image\" title=\"Aynı\"/><input key=\"d-4\" number=\"4\" type=\"Image\" title=\"Aynı\"/></inputs><overlays><overlay number=\"7\">1</overlay></overlays><preview>2</preview><active>1</active><transitions><transition number=\"2\" effect=\"Zoom\" duration=\"300\"/></transitions><audio><master volume=\"100\" muted=\"False\"/></audio></vmix>");
+                kontrol(ts.D["giris:b-2"].Yuzde == 50 && ts.D["giris:b-2"].Gain == 3 && ts.D["giris:b-2"].Sessiz && ts.D["giris:b-2"].Onizlemede && ts.D["giris:a-1"].Yayinda && ts.D["giris:a-1"].Yuzde == -1 && ts.D["giris:a-1"].Katman.Contains("7") && ts.D["master"].Yuzde == 100, "vMix durumu okunur");
+                bool tbir; kontrol(VmixMotor.Bul(ts, "eski", "Deniz Call 111222333", false, out tbir) == "giris:b-2" && VmixMotor.Bul(ts, "eski", "Aynı", false, out tbir) == null && tbir, "Giriş yeniden eklenince isminden bulunur, aynı isimde iki giriş varsa seçilmez");
+                kontrol(VmixMotor.TusSorgusu(new VmixTus { Tur = "onizle", Giris = "yok", Ad = "Aynı" }, ts) == null && VmixMotor.TusSorgusu(new VmixTus { Tur = "key", No = 7, Giris = "a-1" }, ts) == "?Function=OverlayInput7&Input=a-1" && VmixMotor.TusSorgusu(new VmixTus { Tur = "yayin", Giris = "a-1" }, ts) == "?Function=CutDirect&Input=a-1"
+                    && VmixMotor.TusSorgusu(tf, ts) == "?Function=Fade&Duration=750" && VmixMotor.TusSorgusu(new VmixTus { Tur = "islev", Gecis = "zoom" }, ts) == "?Function=Transition2" && VmixMotor.TusSorgusu(new VmixTus { Tur = "islev", Gecis = "wipe" }, ts) == "?Function=Wipe&Duration=1000", "vMix tuş komutları");
+                kontrol(VmixMotor.SesSorgusu("a", false, 40) == "?Function=SetBusAVolume&Value=40" && VmixMotor.SesSorgusu("master", true, 6) == "?Function=SetMasterGain&Value=6" && VmixMotor.SesSorgusu("giris:b-2", false, 5) == "?Function=SetVolume&Value=5&Input=b-2", "vMix ses komutları");
                 foreach (var kod in Dil.Kodlar)
                 {
                     var kmd = Kilavuz.Md(kod);
                     var html = kmd == null ? "" : Kilavuz.Html(kmd);
-                    var eksik = new[] { "hizli", "vmix", "konuklar", "yayin", "gorunum", "logo", "yorumlar", "kart", "companion", "hazir", "yedek", "sorunlar" }.Where(x => !html.Contains("id=\"" + x + "\"")).ToList();
+                    var eksik = new[] { "hizli", "vmix", "konuklar", "yayin", "gorunum", "logo", "yorumlar", "kart", "tuslar", "companion", "hazir", "yedek", "sorunlar" }.Where(x => !html.Contains("id=\"" + x + "\"")).ToList();
                     kontrol(kmd != null && eksik.Count == 0, "Kılavuz gömülü (" + kod + ")" + (eksik.Count > 0 ? " eksik: " + string.Join(",", eksik) : ""));
                 }
             }
@@ -3535,13 +4315,14 @@ namespace Technoscope
                     f.Show();
                     for (int i = 0; i < 30; i++) { Application.DoEvents(); Thread.Sleep(20); }
                     int ol; if (a.Length > 6 && int.TryParse(a[6], out ol) && ol != 100) { f.OlcekAyarla(ol / 100f, true); for (int i = 0; i < 10; i++) { Application.DoEvents(); Thread.Sleep(20); } }
-                    f.CizimeHazirla();
-                    using (var tum = new Bitmap(f.Width, f.Height))
+                    Form ck = sekme == 8 ? f.TusOrnek(alt == 1) : f;   // alt 1: ayrı tuş penceresi
+                    f.CizimeHazirla(); ck.Refresh(); Application.DoEvents();
+                    using (var tum = new Bitmap(ck.Width, ck.Height))
                     {
-                        f.DrawToBitmap(tum, new Rectangle(Point.Empty, f.Size));
-                        var ic = f.PointToScreen(Point.Empty);
-                        var kayma = new Point(ic.X - f.Left, ic.Y - f.Top);
-                        using (var b = tum.Clone(new Rectangle(kayma, f.ClientSize), tum.PixelFormat))
+                        ck.DrawToBitmap(tum, new Rectangle(Point.Empty, ck.Size));
+                        var ic = ck.PointToScreen(Point.Empty);
+                        var kayma = new Point(ic.X - ck.Left, ic.Y - ck.Top);
+                        using (var b = tum.Clone(new Rectangle(kayma, ck.ClientSize), tum.PixelFormat))
                             b.Save(a[1], System.Drawing.Imaging.ImageFormat.Png);
                     }
                     f.Close();
@@ -3697,7 +4478,7 @@ namespace Technoscope
             Guncelleme.Bagla(this, lblBy, null, Baslik, "");
 
             // ---- Sekmeler ----
-            string[] adlar = { Dil.T("Konuklar", "Guests", "Gäste"), Dil.T("Çıkışlar", "Outputs", "Ausgänge"), Dil.T("Yayın bilgileri", "Broadcast details", "Sendungsangaben"), Dil.T("Görünüm", "Appearance", "Aussehen"), "vMix", Dil.T("YouTube yorumları", "YouTube comments", "YouTube-Kommentare"), Dil.T("Soru kartı", "Question card", "Fragekarte"), Dil.T("Kontrol paneli", "Control panel", "Steuerpanel") };
+            string[] adlar = { Dil.T("Konuklar", "Guests", "Gäste"), Dil.T("Çıkışlar", "Outputs", "Ausgänge"), Dil.T("Yayın bilgileri", "Broadcast details", "Sendungsangaben"), Dil.T("Görünüm", "Appearance", "Aussehen"), "vMix", Dil.T("YouTube yorumları", "YouTube comments", "YouTube-Kommentare"), Dil.T("Soru kartı", "Question card", "Fragekarte"), Dil.T("Kontrol paneli", "Control panel", "Steuerpanel"), Dil.T("vMix tuşları", "vMix buttons", "vMix-Tasten") };
             for (int i = 0; i < adlar.Length; i++)
             {
                 int k = i;
@@ -3715,9 +4496,10 @@ namespace Technoscope
             LogoSayfasi(sayfalar[4]);
             YorumlarSayfasi(sayfalar[5]);
             KontrolSayfasi(sayfalar[7]);
-            // v5.4: "Soru kartı" sekmesi kalktı (kart YouTube yorumları sekmesinde); kalan 7 sekme genişler
+            TusSayfasi(sayfalar[8]);
+            // v5.4: "Soru kartı" sekmesi kalktı (kart YouTube yorumları sekmesinde); v6.3'te "vMix tuşları" eklendi: 8 sekme
             sekmeler[6].Visible = false;
-            for (int i = 0, g = 0; i < sekmeler.Count; i++) { if (i == 6) continue; /* Visible form açılmadan hep false */ sekmeler[i].Location = new Point(12 + g * 137, 126); sekmeler[i].Size = new Size(134, 34); g++; }
+            for (int i = 0, g = 0; i < sekmeler.Count; i++) { if (i == 6) continue; /* Visible form açılmadan hep false */ sekmeler[i].Location = new Point(12 + g * 120, 126); sekmeler[i].Size = new Size(117, 34); g++; }
 
             // ---- Gönder ----
             btnGonder = new Button { Text = Dil.T("▶  Yayına gönder   (F5)", "▶  Send to air   (F5)", "▶  Auf Sendung   (F5)"), Location = new Point(12, 602), Size = new Size(280, 44), FlatStyle = FlatStyle.Flat, BackColor = Mavi, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 11.5f), Tag = "sabit", Cursor = Cursors.Hand };
@@ -5804,6 +6586,258 @@ namespace Technoscope
                 Tema.Uygula(f);
                 f.ShowDialog(this);
             }
+        }
+
+        // ---- vMix tuşları (v6.3): tuşlar bu sekmede ayarlanır, ayrı pencerede çalışır ----
+        TusPencere tusPencere;
+        System.Windows.Forms.Timer tusSaat;
+        Action<bool> tusSayfaYaz = b => { };   // true: ayarlar değişti (açılış, içe aktarma), her şeyi yeniden yaz
+
+        class TusSecim { public string Key, Ad, Yazi; public override string ToString() { return Yazi; } }
+
+        void TusSayfasi(Panel p)
+        {
+            bool yaziyor = false;
+            var btnAc = new Button { Text = Dil.T("Tuş penceresini aç", "Open button window", "Tastenfenster öffnen"), Location = new Point(14, 14), Size = new Size(170, 34), Tag = "sabit", FlatStyle = FlatStyle.Flat, BackColor = Mavi, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 9.5f), Cursor = Cursors.Hand };
+            btnAc.FlatAppearance.BorderSize = 0;
+            btnAc.Click += (o, e) => TusPencereAc();
+            var chkUstte = new CheckBox { Text = Dil.T("Hep üstte", "Always on top", "Immer oben"), Location = new Point(198, 21), AutoSize = true };
+            p.Controls.Add(new Label { Text = Dil.T("Sütun", "Columns", "Spalten"), Location = new Point(322, 22), AutoSize = true });
+            var nudSutun = new NumericUpDown { Location = new Point(382, 19), Size = new Size(46, 26), Minimum = 1, Maximum = TusAyar.EnCokSutun, Value = 4 };
+            p.Controls.Add(new Label { Text = Dil.T("Satır", "Rows", "Zeilen"), Location = new Point(440, 22), AutoSize = true });
+            var nudSatir = new NumericUpDown { Location = new Point(488, 19), Size = new Size(46, 26), Minimum = 1, Maximum = TusAyar.EnCokSatir, Value = 3 };
+            var izgara = new TusIzgara { Al = () => A.Tus, Ayar = true, Location = new Point(14, 62), Size = new Size(520, 312) };
+            var lblVmix = new Label { Location = new Point(14, 382), Size = new Size(520, 40), Tag = "sabit" };
+            p.Controls.AddRange(new Control[] { btnAc, chkUstte, nudSutun, nudSatir, izgara, lblVmix });
+
+            // Seçili tuş
+            const int x1 = 560, x2 = 690, w2 = 254;
+            var lblSecili = new Label { Text = "", Location = new Point(x1, 16), Size = new Size(384, 22), Font = new Font("Segoe UI Semibold", 10f) };
+            p.Controls.Add(lblSecili);
+            Func<int, string, Label> etiket = (i, t) => { var l = new Label { Text = t, Location = new Point(x1, 47 + i * 32), AutoSize = true }; p.Controls.Add(l); return l; };
+            Func<int, ComboBox> kutu = i => { var c = new ComboBox { Location = new Point(x2, 43 + i * 32), Size = new Size(w2, 26), DropDownStyle = ComboBoxStyle.DropDownList }; p.Controls.Add(c); return c; };
+            etiket(0, Dil.T("Tuş türü", "Button type", "Tastentyp")); var cmbTur = kutu(0);
+            string[] turler = { "", "onizle", "yayin", "key", "islev" };
+            cmbTur.Items.AddRange(new object[] { Dil.T("Boş", "Empty", "Leer"), "Preview", "Program", "Key", Dil.T("Fonksiyon (geçiş)", "Function (transition)", "Funktion (Übergang)") });
+            etiket(1, Dil.T("Giriş", "Input", "Eingang")); var cmbGiris = kutu(1);
+            etiket(2, Dil.T("Key / Stinger no", "Key / Stinger no.", "Key-/Stinger-Nr.")); var cmbNo = kutu(2);
+            etiket(3, Dil.T("Geçiş", "Transition", "Übergang")); var cmbGecis = kutu(3);
+            foreach (var g in VmixMotor.Gecisler) cmbGecis.Items.Add(VmixMotor.GecisAdi(g[0]));
+            etiket(4, Dil.T("Süre (ms)", "Duration (ms)", "Dauer (ms)"));
+            var nudSure2 = new NumericUpDown { Location = new Point(x2, 43 + 4 * 32), Size = new Size(80, 26), Minimum = 0, Maximum = 60000, Increment = 100 };
+            p.Controls.Add(nudSure2); p.Controls.Add(Gri(Dil.T("0 = vMix'teki süre", "0 = as set in vMix", "0 = wie in vMix"), x2 + 90, 47 + 4 * 32));
+            etiket(5, Dil.T("Küçük görüntü", "Thumbnail", "Vorschaubild")); var cmbResim = kutu(5);
+            int[] sureler = { 0, 1, 2, 5 };
+            cmbResim.Items.AddRange(new object[] { Dil.T("Kapalı", "Off", "Aus"), Dil.T("1 saniyede bir", "Every second", "Jede Sekunde"), Dil.T("2 saniyede bir", "Every 2 seconds", "Alle 2 Sekunden"), Dil.T("5 saniyede bir", "Every 5 seconds", "Alle 5 Sekunden") });
+
+            // Ses çubukları
+            p.Controls.Add(new Label { Text = Dil.T("Ses çubukları", "Audio bars", "Tonregler"), Location = new Point(x1, 248), AutoSize = true, Font = new Font("Segoe UI Semibold", 10f) });
+            var chkSes = new CheckBox[TusAyar.Kanallar.Length];
+            for (int i = 0; i < chkSes.Length; i++)
+            {
+                string k = TusAyar.Kanallar[i];
+                chkSes[i] = new CheckBox { Text = k == "master" ? "Master" : "Bus " + k.ToUpperInvariant(), Location = new Point(x1 + i % 4 * 96, 274 + i / 4 * 26), AutoSize = true };
+                var c = chkSes[i];
+                c.CheckedChanged += (o, e) => { if (yaziyor) return; if (c.Checked) A.Tus.Ses.Add(k); else A.Tus.Ses.Remove(k); TusDegisti(); };
+                p.Controls.Add(c);
+            }
+            var chkGirisSes = new CheckBox { Text = Dil.T("Giriş sesi", "Input audio", "Eingangston"), Location = new Point(x1, 331), AutoSize = true };
+            var cmbGirisSes = new ComboBox { Location = new Point(x2, 328), Size = new Size(w2, 26), DropDownStyle = ComboBoxStyle.DropDownList };
+            p.Controls.Add(new Label { Text = Dil.T("Tekerlek adımı:  ses %", "Wheel step:  volume %", "Radschritt:  Ton %"), Location = new Point(x1, 367), AutoSize = true });
+            var nudSesAdim = new NumericUpDown { Location = new Point(724, 364), Size = new Size(48, 26), Minimum = 1, Maximum = 25, Value = 5 };
+            p.Controls.Add(new Label { Text = "gain dB", Location = new Point(792, 367), AutoSize = true });
+            var nudGainAdim = new NumericUpDown { Location = new Point(850, 364), Size = new Size(48, 26), Minimum = 1, Maximum = 12, Value = 1 };
+            p.Controls.Add(Gri(Dil.T("Tekerlek: ses · Ctrl + tekerlek: gain · Ada tıkla: sessiz / aç", "Wheel: volume · Ctrl + wheel: gain · Click name: mute", "Rad: Ton · Strg + Rad: Gain · Name anklicken: stumm"), x1, 398, 390, 34));
+            p.Controls.AddRange(new Control[] { chkGirisSes, cmbGirisSes, nudSesAdim, nudGainAdim });
+            ipucu.SetToolTip(cmbResim, Dil.T("Görüntüler yalnızca vMix bu bilgisayardaysa gelir. Fonksiyon tuşunda Preview'deki giriş görünür.", "Pictures only work when vMix runs on this computer. A Function button shows the input in Preview.", "Bilder nur, wenn vMix auf diesem Rechner läuft. Eine Funktionstaste zeigt den Eingang in Preview."));
+
+            // vMix'teki girişleri listeye yazar; seçili giriş vMix'te yoksa en üstte adıyla durur
+            Action<ComboBox, string, string, bool> girisYaz = (c, key, ad, sesli) =>
+            {
+                bool eski = yaziyor; yaziyor = true;
+                c.BeginUpdate(); c.Items.Clear(); int sec = -1; var s = VmixMotor.Son;
+                if (s.D != null)
+                    foreach (var kv in s.D.Where(g => g.Key.StartsWith("giris:") && (!sesli || g.Value.Yuzde >= 0)))
+                    {
+                        if (kv.Key == "giris:" + key) sec = c.Items.Count;
+                        c.Items.Add(new TusSecim { Key = kv.Key.Substring(6), Ad = kv.Value.Ad, Yazi = kv.Value.No + "  ·  " + VmixMotor.Sade(kv.Value.Ad, kv.Value.CagriNo) });
+                    }
+                if (sec < 0 && key != "") { c.Items.Insert(0, new TusSecim { Key = key, Ad = ad, Yazi = VmixMotor.Sade(ad, null) + (s.D == null ? "" : Dil.T("  (vMix'te yok)", "  (not in vMix)", "  (nicht in vMix)")) }); sec = 0; }
+                c.SelectedIndex = sec; c.EndUpdate(); yaziyor = eski;
+            };
+            Func<VmixTus> secili = () => A.Tus.Al(izgara.Secili);
+            Action secimYaz = () =>
+            {
+                yaziyor = true;
+                var t = secili() ?? new VmixTus(); var yer = izgara.Secili.Split(',');
+                lblSecili.Text = Dil.T("Seçili tuş: ", "Selected button: ", "Gewählte Taste: ") + (int.Parse(yer[0]) + 1) + Dil.T(". satır, ", ". row, ", ". Zeile, ") + (int.Parse(yer[1]) + 1) + Dil.T(". sütun", ". column", ". Spalte");
+                bool stinger = t.Tur == "islev" && t.Gecis == "stinger";
+                cmbTur.SelectedIndex = Math.Max(0, Array.IndexOf(turler, t.Tur));
+                cmbNo.Items.Clear(); for (int i = 1; i <= (stinger ? 4 : 8); i++) cmbNo.Items.Add(i.ToString());
+                cmbNo.SelectedIndex = Math.Min(cmbNo.Items.Count, t.No) - 1;
+                cmbGecis.SelectedIndex = Array.FindIndex(VmixMotor.Gecisler, g => g[0] == t.Gecis);
+                nudSure2.Value = t.Sure;
+                int r = Array.IndexOf(sureler, t.Resim); cmbResim.SelectedIndex = r < 0 ? 2 : r;
+                cmbGiris.Enabled = t.GirisIster; cmbNo.Enabled = t.Tur == "key" || stinger; cmbGecis.Enabled = t.Tur == "islev";
+                nudSure2.Enabled = t.Tur == "islev" && !stinger && t.Gecis != "cut"; cmbResim.Enabled = t.Tur != "";
+                if (t.Tur == "islev") { cmbGiris.Items.Clear(); cmbGiris.Items.Add("Preview"); cmbGiris.SelectedIndex = 0; }   // geçişler her zaman Preview'deki girişi yayına alır
+                else girisYaz(cmbGiris, t.Giris, t.Ad, false);
+                yaziyor = false;
+            };
+            Action<Action<VmixTus>> degistir = f =>
+            {
+                if (yaziyor) return;
+                var t = secili(); if (t == null) A.Tus.T[izgara.Secili] = t = new VmixTus();
+                f(t); secimYaz(); TusDegisti();
+            };
+            izgara.SecimDegisti = secimYaz;
+            cmbTur.SelectedIndexChanged += (o, e) => degistir(t =>
+            {
+                string yeni = turler[cmbTur.SelectedIndex]; if (yeni == t.Tur) return;
+                if (yeni == "islev") t.Resim = 0; else if (t.Tur == "islev" || t.Tur == "") t.Resim = 2;   // fonksiyon tuşunda görüntü isteğe bağlı
+                t.Tur = yeni;
+            });
+            cmbGiris.DropDown += (o, e) => { var t = secili(); if (t != null && t.GirisIster) girisYaz(cmbGiris, t.Giris, t.Ad, false); };
+            cmbGiris.SelectedIndexChanged += (o, e) => { var s = cmbGiris.SelectedItem as TusSecim; if (s != null) degistir(t => { t.Giris = s.Key; t.Ad = s.Ad; }); };
+            cmbNo.SelectedIndexChanged += (o, e) => degistir(t => t.No = cmbNo.SelectedIndex + 1);
+            cmbGecis.SelectedIndexChanged += (o, e) => degistir(t => t.Gecis = VmixMotor.Gecisler[cmbGecis.SelectedIndex][0]);
+            nudSure2.ValueChanged += (o, e) => degistir(t => t.Sure = (int)nudSure2.Value);
+            cmbResim.SelectedIndexChanged += (o, e) => degistir(t => t.Resim = sureler[cmbResim.SelectedIndex]);
+            chkUstte.CheckedChanged += (o, e) => { if (!yaziyor) { A.Tus.Ustte = chkUstte.Checked; TusDegisti(); } };
+            EventHandler boyut = (o, e) =>
+            {
+                if (yaziyor) return;
+                A.Tus.Sutun = (int)nudSutun.Value; A.Tus.Satir = (int)nudSatir.Value;
+                var y = izgara.Secili.Split(','); if (int.Parse(y[0]) >= A.Tus.Satir || int.Parse(y[1]) >= A.Tus.Sutun) { izgara.Secili = "0,0"; secimYaz(); }
+                TusDegisti();
+            };
+            nudSutun.ValueChanged += boyut; nudSatir.ValueChanged += boyut;
+            chkGirisSes.CheckedChanged += (o, e) => { if (!yaziyor) { A.Tus.GirisSes = chkGirisSes.Checked; TusDegisti(); } };
+            cmbGirisSes.DropDown += (o, e) => girisYaz(cmbGirisSes, A.Tus.GirisSesKey, A.Tus.GirisSesAd, true);
+            cmbGirisSes.SelectedIndexChanged += (o, e) =>
+            {
+                var s = cmbGirisSes.SelectedItem as TusSecim; if (yaziyor || s == null) return;
+                A.Tus.GirisSesKey = s.Key; A.Tus.GirisSesAd = s.Ad; if (!chkGirisSes.Checked) chkGirisSes.Checked = true; else TusDegisti();
+            };
+            nudSesAdim.ValueChanged += (o, e) => { if (!yaziyor) { A.Tus.SesAdim = (int)nudSesAdim.Value; TusDegisti(); } };
+            nudGainAdim.ValueChanged += (o, e) => { if (!yaziyor) { A.Tus.GainAdim = (int)nudGainAdim.Value; TusDegisti(); } };
+
+            string girisler = null;
+            tusSayfaYaz = hepsi =>
+            {
+                var s = VmixMotor.Son;
+                if (hepsi)
+                {
+                    yaziyor = true;
+                    chkUstte.Checked = A.Tus.Ustte; nudSutun.Value = A.Tus.Sutun; nudSatir.Value = A.Tus.Satir; nudSesAdim.Value = A.Tus.SesAdim; nudGainAdim.Value = A.Tus.GainAdim;
+                    for (int i = 0; i < chkSes.Length; i++) chkSes[i].Checked = A.Tus.Ses.Contains(TusAyar.Kanallar[i]);
+                    chkGirisSes.Checked = A.Tus.GirisSes; yaziyor = false;
+                    izgara.Secili = "0,0"; girisler = null;
+                }
+                // Girişler değiştiyse listeleri tazele; açık listeye dokunma
+                string imza = s.D == null ? "" : string.Join("\n", s.D.Where(g => g.Key.StartsWith("giris:")).Select(g => g.Key + g.Value.No + g.Value.Ad));
+                if (imza != girisler && !cmbGiris.DroppedDown && !cmbGirisSes.DroppedDown) { girisler = imza; secimYaz(); girisYaz(cmbGirisSes, A.Tus.GirisSesKey, A.Tus.GirisSesAd, true); }
+                lblVmix.Text = s.Uyari == "" ? "● " + Dil.T("vMix'e bağlı", "Connected to vMix", "Mit vMix verbunden") : VmixMotor.UyariMetni(s.Uyari);
+                lblVmix.ForeColor = s.Uyari == "" ? Tema.Yesil : s.Uyari == "bekle" ? Tema.Ikincil : Turuncu;
+                izgara.Invalidate();
+            };
+            ayarKutulariniYaz += () => tusSayfaYaz(true);
+
+            int surum = -1;
+            tusSaat = new System.Windows.Forms.Timer { Interval = 100 };
+            tusSaat.Tick += (o, e) =>
+            {
+                bool sayfa = p.Visible && WindowState != FormWindowState.Minimized, pencere = tusPencere != null && tusPencere.WindowState != FormWindowState.Minimized;
+                VmixMotor.AtikTemizle();
+                VmixMotor.Kok = VmixApi.Kok(A.VmixAdres);
+                VmixMotor.Calistir(sayfa || pencere);
+                if (!sayfa && !pencere) return;
+                int yeni = VmixMotor.Surum;
+                bool hataVar = (DateTime.UtcNow - sonHata).TotalSeconds < 2;   // "Gönderilemedi" yazısı süresi dolunca silinsin
+                if (yeni == surum && !hataVar) return;
+                if (yeni != surum) sonHata = DateTime.UtcNow;
+                surum = yeni;
+                TusEslestir();
+                if (sayfa) tusSayfaYaz(false);
+                if (pencere) tusPencere.Yenile();
+            };
+            if (!Demo) tusSaat.Start();
+            FormClosed += (o, e) =>
+            {
+                tusSaat.Stop(); VmixMotor.Calistir(false);
+                Program.TusAcik = Program.Yeniden && tusPencere != null;
+                if (tusPencere != null) tusPencere.Close();
+            };
+            Shown += (o, e) => { if (Program.TusAcik) { Program.TusAcik = false; TusPencereAc(); } };   // dil / tema değişince pencere açık kalsın
+        }
+        DateTime sonHata;
+
+        void TusDegisti() { VmixMotor.Surum++; Kaydet(); }
+
+        // Girişin key'i ya da adı değiştiyse tuşa yazar; hangi girişlerin küçük görüntüsü gerektiğini belirler
+        void TusEslestir()
+        {
+            var s = VmixMotor.Son; if (s.D == null) return;
+            bool birden, yazildi = false; var ist = new Dictionary<string, int>(); string oniz = TusIzgara.OnizlemeKanali(s);
+            Func<string, string, string> yeniAd = (k, eski) => { string ad = s.D[k].Ad; return ad == "" || ad.StartsWith("Offline") ? eski : ad; };
+            for (int r = 0; r < A.Tus.Satir; r++)
+                for (int c = 0; c < A.Tus.Sutun; c++)
+                {
+                    var t = A.Tus.Al(TusAyar.Yer(r, c)); if (t == null || t.Tur == "") continue;
+                    string k = t.GirisIster ? VmixMotor.Bul(s, t.Giris, t.Ad, false, out birden) : oniz; if (k == null) continue;
+                    if (t.GirisIster)
+                    {
+                        string ad = yeniAd(k, t.Ad);
+                        if (k.Substring(6) != t.Giris || ad != t.Ad) { t.Giris = k.Substring(6); t.Ad = ad; yazildi = true; }
+                    }
+                    int v; if (t.Resim > 0 && s.D[k].Goruntu) ist[k] = ist.TryGetValue(k, out v) ? Math.Min(v, t.Resim) : t.Resim;
+                }
+            if (A.Tus.GirisSes)
+            {
+                string k = VmixMotor.Bul(s, A.Tus.GirisSesKey, A.Tus.GirisSesAd, true, out birden);
+                if (k != null) { string ad = yeniAd(k, A.Tus.GirisSesAd); if (k.Substring(6) != A.Tus.GirisSesKey || ad != A.Tus.GirisSesAd) { A.Tus.GirisSesKey = k.Substring(6); A.Tus.GirisSesAd = ad; yazildi = true; } }
+            }
+            VmixMotor.Istenen = ist;
+            if (yazildi) Kaydet();
+        }
+
+        void TusPencereAc()
+        {
+            if (tusPencere != null) { if (tusPencere.WindowState == FormWindowState.Minimized) tusPencere.WindowState = FormWindowState.Normal; tusPencere.Activate(); return; }
+            tusPencere = new TusPencere(() => A.Tus, Kaydet);
+            tusPencere.FormClosed += (o, e) => tusPencere = null;
+            tusPencere.Show();
+        }
+
+        // Ekran görüntüsü için örnek tuşlar
+        public Form TusOrnek(bool pencere)
+        {
+            string[] adlar = { Dil.T("Kamera 1", "Camera 1", "Kamera 1"), Dil.T("Kamera 2", "Camera 2", "Kamera 2"), Dil.T("Konuklar", "Guests", "Gäste"), "Video", "Logo", Dil.T("Alt yazı", "Lower third", "Bauchbinde") };
+            var res = new Dictionary<string, Bitmap>(); var xml = new StringBuilder("<vmix><inputs>");
+            for (int i = 0; i < adlar.Length; i++)
+            {
+                xml.Append("<input key=\"o" + i + "\" number=\"" + (i + 1) + "\" type=\"Capture\" title=\"" + adlar[i] + "\" volume=\"31.6\" gainDb=\"0\" muted=\"False\"/>");
+                var b = new Bitmap(640, 360);
+                using (var g = Graphics.FromImage(b)) using (var f = new Font("Segoe UI", 150, FontStyle.Bold, GraphicsUnit.Pixel)) using (var o = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                {
+                    g.Clear(Color.Black);
+                    var c = new[] { Color.FromArgb(40, 90, 150), Color.FromArgb(120, 70, 140), Color.FromArgb(30, 120, 120), Color.FromArgb(150, 95, 40), Color.Black, Color.Black }[i];
+                    using (var z = new System.Drawing.Drawing2D.LinearGradientBrush(new Point(0, 0), new Point(640, 360), c, Color.Black)) if (i < 4) g.FillRectangle(z, 0, 0, 640, 360);
+                    if (i < 4) g.DrawString((i + 1).ToString(), f, Brushes.White, new RectangleF(0, 0, 640, 360), o);
+                    else using (var k = new Font("Segoe UI", 44, FontStyle.Bold, GraphicsUnit.Pixel)) { var r = new Rectangle(40, 230, i == 4 ? 180 : 420, 90); using (var z = new SolidBrush(Mavi)) g.FillRectangle(z, r); g.DrawString(adlar[i], k, Brushes.White, r, o); }
+                }
+                res["giris:o" + i] = b;
+            }
+            xml.Append("</inputs><overlays><overlay number=\"1\">5</overlay><overlay number=\"2\"/></overlays><preview>2</preview><active>1</active><transitions/><audio><master volume=\"52.2\" gainDb=\"0\" muted=\"False\"/><busA volume=\"24\" gainDb=\"6\" muted=\"False\"/><busB volume=\"13\" gainDb=\"0\" muted=\"True\"/></audio></vmix>");
+            A.Tus = new TusAyar { GirisSes = true, GirisSesKey = "o0", GirisSesAd = adlar[0], Ses = new HashSet<string> { "master", "a", "b" } };
+            for (int i = 0; i < 4; i++) A.Tus.T["0," + i] = new VmixTus { Tur = i == 3 ? "yayin" : "onizle", Giris = "o" + i, Ad = adlar[i] };
+            for (int i = 0; i < 2; i++) A.Tus.T["1," + i] = new VmixTus { Tur = "key", No = i + 1, Giris = "o" + (i + 4), Ad = adlar[i + 4] };
+            A.Tus.T["2,0"] = new VmixTus { Tur = "islev", Gecis = "cut", Resim = 0 }; A.Tus.T["2,1"] = new VmixTus { Tur = "islev", Gecis = "fade", Sure = 500, Resim = 0 }; A.Tus.T["2,2"] = new VmixTus { Tur = "islev", Gecis = "merge", Sure = 1000, Resim = 0 };
+            VmixMotor.Ornek(res, xml.ToString());
+            tusSayfaYaz(true);
+            if (!pencere) return this;
+            TusPencereAc(); tusPencere.Location = new Point(0, 0); tusPencere.Yenile();
+            return tusPencere;
         }
 
         // ---- Renk şablonları (Görünüm sekmesi) ----

@@ -142,6 +142,18 @@ A second graphic output for guests talking in small windows while a video plays 
 - **Settings per output:** **Name size** and **Title size** (%, e.g. 100 for 3 guests, 85 for 4), **Title position** (below the name or to its right on the same line) and, in outputs without video, **Name strap** (below the window or inside the frame; inside, the frame wraps camera and strap together). Changing the strap position changes the camera windows; the program updates the camera layers of the vMix input with the same name itself. In video outputs the strap is below the window (selectable for 1 guest + video). With the title below the name, **Name ↕** moves only the name and **Title ↕** only the title (pixels; plus up, minus down), **Gap** widens or narrows the space between them and **Left** moves both away from the left edge.
 - Names, topic, ticker, clock, LIVE and logo are shared by both outputs.
 
+## vMix buttons {#tuslar}
+
+Use vMix with on-screen buttons, no Stream Deck needed. Set the buttons up on the **vMix buttons** tab; they work in a separate window opened with **Open button window**.
+
+- **Window:** move it to any monitor and resize it; its place is remembered. With **Always on top** it stays above other windows. It closes together with the panel.
+- **Setting up a button:** click it on the tab and choose its type on the right. **Preview** puts the input in Preview, **Program** cuts the input straight to air, **Key** turns the input on / off in overlay 1–8, **Function** takes Preview to air with the chosen transition (Cut, Fade, Stinger 1–4, Merge, Wipe…). Duration is in milliseconds; 0 uses the duration of the same transition button in vMix.
+- **Colours:** red frame = on air, green frame = in Preview.
+- **Audio bars:** Master, Bus A–G and the audio of one input. Turn the wheel over a bar or drag it; **Ctrl + wheel** is gain (0–24 dB); click the name to mute / unmute. Wheel steps are set on the tab.
+- **Thumbnails** only work when vMix runs on this computer and add some load to vMix; turn them off or choose 5 seconds if you do not need them.
+- If you delete an input and add it again with the same name, the button finds it. If two inputs share a name, choose one on the tab.
+- **Settings → Web Controller** must be on in vMix; the address is the one on the **vMix** tab. Buttons are not part of presets, but they are included in exports.
+
 ## Remote control: phone, tablet, Stream Deck {#companion}
 
 The **Control panel** tab has the **Open control panel** button at the top, with the port, command addresses and Companion settings below. Changes are saved automatically. Access from other devices on the network is always on.
