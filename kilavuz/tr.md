@@ -150,9 +150,10 @@ Video oynarken konukların küçük pencerelerde konuşması için ikinci bir gr
 
 vMix'i Stream Deck olmadan ekrandaki tuşlarla kullanın. Tuşlar **vMix tuşları** sekmesinde ayarlanır, **Tuş penceresini aç** ile açılan ayrı pencerede çalışır.
 
-- **Pencere:** istediğiniz monitöre taşıyın, kenarından büyütüp küçültün; yeri hatırlanır. **Hep üstte** işaretliyse diğer pencerelerin üstünde kalır. Panel kapanınca bu pencere de kapanır.
+- **Pencere:** Elgato'nun Virtual Stream Deck'i gibi görünür. Tuşların arasındaki boşluktan tutup istediğiniz monitöre taşıyın; yeri hatırlanır. Boşluğa sağ tıklayınca menü açılır. Panel kapanınca bu pencere de kapanır.
+- **Pencere ayarları…:** sütun ve satır sayısı (50'ye kadar), tuş boyutu, çerçeve rengi, kenar rengi ve kalınlığı, opaklık, hep üstte, aç / gizle kısayolu, boş tuşları gizleme, fare çıkınca ya da tuşa basınca gizleme. Kısayolu başka bir program kullanıyorsa farklı bir tuş seçin.
 - **Tuş ayarlamak:** sekmede tuşa tıklayın, sağda türünü seçin. **Preview** girişi Preview'e alır, **Program** girişi doğrudan yayına keser, **Key** girişi overlay 1–8'de açar / kapatır, **Fonksiyon** Preview'dekini seçilen geçişle yayına alır (Cut, Fade, Stinger 1–4, Merge, Wipe…). Süre milisaniyedir; 0 yazarsanız vMix'teki aynı geçiş düğmesinin süresi kullanılır.
-- **Renkler:** kırmızı çerçeve yayında, yeşil çerçeve Preview'da.
+- **Renkler:** Key tuşunun üst şeridi yayındayken kırmızı, değilken gridir.
 - **Ses çubukları:** Master, Bus A–G ve bir girişin sesi. Üstünde tekerleği çevirin ya da çubuğu sürükleyin; **Ctrl + tekerlek** gain (0–24 dB); ada tıklayınca sessiz / açık. Tekerlek adımları sekmeden ayarlanır.
 - **Küçük görüntü** yalnızca vMix bu bilgisayardaysa gelir ve vMix'e biraz yük bindirir; gerekmiyorsa kapatın ya da 5 saniye seçin.
 - Bir girişi silip aynı adla yeniden eklerseniz tuş onu kendiliğinden bulur. Aynı adda iki giriş varsa sekmeden seçin.

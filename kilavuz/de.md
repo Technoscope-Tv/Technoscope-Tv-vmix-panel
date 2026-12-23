@@ -146,9 +146,10 @@ Ein zweiter Grafikausgang, damit Gäste in kleinen Fenstern sprechen, während e
 
 vMix mit Tasten auf dem Bildschirm bedienen, ohne Stream Deck. Die Tasten werden im Reiter **vMix-Tasten** eingerichtet und arbeiten in einem eigenen Fenster (**Tastenfenster öffnen**).
 
-- **Fenster:** auf jeden Monitor verschiebbar, Größe änderbar; die Position wird gemerkt. Mit **Immer oben** bleibt es über anderen Fenstern. Es schließt zusammen mit dem Panel.
+- **Fenster:** sieht aus wie das Virtual Stream Deck von Elgato. An den Zwischenräumen der Tasten auf jeden Monitor ziehen; die Position wird gemerkt. Rechtsklick auf einen Zwischenraum öffnet das Menü. Es schließt zusammen mit dem Panel.
+- **Fenstereinstellungen…:** Anzahl der Spalten und Zeilen (bis 50), Tastengröße, Rahmenfarbe, Randfarbe und -stärke, Deckkraft, immer oben, Tastenkürzel zum Ein- / Ausblenden, leere Tasten ausblenden, beim Verlassen oder nach Tastendruck ausblenden. Nutzt ein anderes Programm das Kürzel schon, ein anderes wählen.
 - **Taste einrichten:** im Reiter anklicken und rechts den Typ wählen. **Preview** legt den Eingang auf Preview, **Program** schneidet ihn direkt auf Sendung, **Key** schaltet ihn in Overlay 1–8 ein / aus, **Funktion** bringt Preview mit dem gewählten Übergang auf Sendung (Cut, Fade, Stinger 1–4, Merge, Wipe…). Dauer in Millisekunden; bei 0 gilt die Dauer der gleichen Übergangstaste in vMix.
-- **Farben:** roter Rahmen = auf Sendung, grüner Rahmen = in Preview.
+- **Farben:** der Streifen einer Key-Taste ist rot, solange der Eingang auf Sendung ist, sonst grau.
 - **Tonregler:** Master, Bus A–G und der Ton eines Eingangs. Mausrad über dem Regler oder ziehen; **Strg + Rad** ist Gain (0–24 dB); Klick auf den Namen schaltet stumm / an. Radschritte im Reiter einstellbar.
 - **Vorschaubilder** gibt es nur, wenn vMix auf diesem Rechner läuft; sie belasten vMix etwas. Bei Bedarf ausschalten oder 5 Sekunden wählen.
 - Wird ein Eingang gelöscht und mit gleichem Namen neu angelegt, findet die Taste ihn wieder. Bei zwei gleichnamigen Eingängen im Reiter wählen.

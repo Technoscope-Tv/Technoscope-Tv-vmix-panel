@@ -146,9 +146,10 @@ A second graphic output for guests talking in small windows while a video plays 
 
 Use vMix with on-screen buttons, no Stream Deck needed. Set the buttons up on the **vMix buttons** tab; they work in a separate window opened with **Open button window**.
 
-- **Window:** move it to any monitor and resize it; its place is remembered. With **Always on top** it stays above other windows. It closes together with the panel.
+- **Window:** looks like Elgato's Virtual Stream Deck. Drag it by the gaps between the buttons to any monitor; its place is remembered. Right-click a gap for the menu. It closes together with the panel.
+- **Window settings…:** number of columns and rows (up to 50), key size, frame colour, border colour and thickness, opacity, always on top, show / hide hotkey, hide unused keys, hide on leave or on use. If another program already uses the hotkey, choose a different one.
 - **Setting up a button:** click it on the tab and choose its type on the right. **Preview** puts the input in Preview, **Program** cuts the input straight to air, **Key** turns the input on / off in overlay 1–8, **Function** takes Preview to air with the chosen transition (Cut, Fade, Stinger 1–4, Merge, Wipe…). Duration is in milliseconds; 0 uses the duration of the same transition button in vMix.
-- **Colours:** red frame = on air, green frame = in Preview.
+- **Colours:** the strip on a Key button is red while the input is on air, grey when it is not.
 - **Audio bars:** Master, Bus A–G and the audio of one input. Turn the wheel over a bar or drag it; **Ctrl + wheel** is gain (0–24 dB); click the name to mute / unmute. Wheel steps are set on the tab.
 - **Thumbnails** only work when vMix runs on this computer and add some load to vMix; turn them off or choose 5 seconds if you do not need them.
 - If you delete an input and add it again with the same name, the button finds it. If two inputs share a name, choose one on the tab.
