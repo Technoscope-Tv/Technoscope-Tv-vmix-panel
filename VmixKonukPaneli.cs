@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("6.3.0.0")]
-[assembly: AssemblyFileVersion("6.3.0.0")]
+[assembly: AssemblyVersion("6.4.0.0")]
+[assembly: AssemblyFileVersion("6.4.0.0")]
 
 namespace Technoscope
 {
@@ -579,6 +579,78 @@ namespace Technoscope
         public int Sure;                     // geçiş süresi (ms); 0 = vMix'teki aynı geçiş düğmesinin süresi
         public int Resim = 2;                // küçük görüntü kaç saniyede bir yenilensin; 0 kapalı
         public bool GirisIster { get { return Tur == "onizle" || Tur == "yayin" || Tur == "key"; } }
+    }
+
+    // Elgato yedeği / profil dosyası (zip): sayfaların manifest.json'larından Kamil vMix Panel eklentisinin tuşlarını okur
+    static class StreamDeckYedek
+    {
+        const string OnEk = "com.kamil.vmixpanel.vmix.";
+        public class Sayfa
+        {
+            public string Aygit = "", Ornek = "";
+            public int Sutun = 1, Satir = 1, Atlanan;
+            public Dictionary<string, VmixTus> Tuslar = new Dictionary<string, VmixTus>();
+        }
+
+        public static List<Sayfa> Oku(Stream kaynak)
+        {
+            var sonuc = new List<Sayfa>();
+            var dosyalar = new Dictionary<string, object>();
+            using (var zip = new ZipArchive(kaynak, ZipArchiveMode.Read, true))
+                foreach (var e in zip.Entries.Where(x => x.Name.Equals("manifest.json", StringComparison.OrdinalIgnoreCase)))
+                    try { using (var r = new StreamReader(e.Open(), Encoding.UTF8)) dosyalar[e.FullName.Replace('\\', '/')] = Json.Coz(r.ReadToEnd().TrimStart('\uFEFF')); }
+                    catch { }
+            foreach (var kv in dosyalar)
+            {
+                var denetleyiciler = Json.Dizi(kv.Value, "Controllers");
+                if (denetleyiciler.Count == 0) denetleyiciler = new List<object> { kv.Value };
+                foreach (var c in denetleyiciler)
+                {
+                    var eylemler = Json.Al(c, "Actions") as Dictionary<string, object>;
+                    var tur = Json.Yazi(c, "Type");
+                    if (eylemler == null || (tur != null && tur != "Keypad")) continue;
+                    var s = new Sayfa();
+                    foreach (var e in eylemler)
+                    {
+                        var yer = e.Key.Split(',');   // "sütun,satır"
+                        int sutun, satir;
+                        if (yer.Length != 2 || !int.TryParse(yer[0], out sutun) || !int.TryParse(yer[1], out satir) || sutun < 0 || satir < 0 || sutun >= TusAyar.EnCokSutun || satir >= TusAyar.EnCokSatir) continue;
+                        s.Sutun = Math.Max(s.Sutun, sutun + 1); s.Satir = Math.Max(s.Satir, satir + 1);
+                        var t = Tus(Json.Yazi(e.Value, "UUID") ?? "", Json.Al(e.Value, "Settings"));
+                        if (t == null) s.Atlanan++; else s.Tuslar[TusAyar.Yer(satir, sutun)] = t;
+                    }
+                    if (s.Tuslar.Count == 0) continue;
+                    // Aygıt adı profilin kendi manifest'inde: …/X.sdProfile/Profiles/<sayfa>/manifest.json → …/X.sdProfile/manifest.json
+                    int i = kv.Key.LastIndexOf("Profiles/", StringComparison.OrdinalIgnoreCase);
+                    object profil;
+                    string model = i >= 0 && dosyalar.TryGetValue(kv.Key.Substring(0, i) + "manifest.json", out profil) ? Json.Yazi(profil, "Device.Model") ?? "" : "";
+                    s.Aygit = model == "UI Stream Deck" ? "Virtual Stream Deck" : "Stream Deck";
+                    s.Ornek = string.Join(", ", s.Tuslar.Values.Select(t => t.Yazi != "" ? t.Yazi : t.Ad).Where(x => x != "").Distinct().Take(3));
+                    sonuc.Add(s);
+                }
+            }
+            return sonuc.OrderByDescending(s => s.Aygit == "Virtual Stream Deck").ThenByDescending(s => s.Tuslar.Count).ToList();
+        }
+
+        static VmixTus Tus(string uuid, object ayar)
+        {
+            if (!uuid.StartsWith(OnEk)) return null;
+            string tur = uuid.Substring(OnEk.Length), gecis = Json.Yazi(ayar, "gecis") ?? "";
+            if (tur == "cut" || tur == "fade" || tur == "stinger" || tur == "merge") { gecis = tur; tur = "islev"; }   // eklentinin eski tuşları
+            if (tur == "islev" && gecis == "key") tur = "key";
+            if (tur != "onizle" && tur != "yayin" && tur != "key" && tur != "islev") return null;
+            if (tur == "islev" && !VmixMotor.Gecisler.Any(g => g[0] == gecis)) return null;   // fonksiyonu seçilmemiş tuş
+            Func<string, int, int> sayi = (ad, yoksa) => { int n; return int.TryParse(Json.Yazi(ayar, ad) ?? "", out n) && n >= 0 ? n : yoksa; };
+            var t = new VmixTus { Tur = tur, No = Math.Max(1, Math.Min(8, sayi("no", 1))), Sure = Math.Min(60000, sayi("gecisSure", 0)) };
+            t.Resim = Math.Min(60, sayi("resim", tur == "islev" ? 0 : 2));
+            if (tur == "islev") t.Gecis = gecis;
+            else
+            {
+                t.Giris = Json.Yazi(ayar, "giris") ?? ""; t.Ad = Json.Yazi(ayar, "girisAd") ?? "";
+                if (tur == "key") t.Yazi = (Json.Yazi(ayar, "yazi") ?? "").Trim();
+            }
+            return t;
+        }
     }
 
     class TusAyar
@@ -1668,7 +1740,30 @@ namespace Technoscope
         {
             var h = new Hazir { Ad = Ad(ad) };
             foreach (var kv in Degerler(a)) if (HazirAnahtari(kv.Key)) h.D[kv.Key] = kv.Value;
+            foreach (var kv in TusDizilimi(a.Tus)) h.D[kv.Key] = kv.Value;
             return h;
+        }
+
+        // v6.4: hazır ayar vMix tuşlarını da saklar (ızgara + tuşlar; pencerenin yeri, boyutu, renkleri ve ses çubukları değil).
+        // Hiç tuş yoksa bir şey yazılmaz; böylece öyle bir hazır ayar yüklenince mevcut tuşlar silinmez.
+        public const string TusOnEki = "tus:";
+        static Dictionary<string, string> TusDizilimi(TusAyar t)
+        {
+            var d = new Dictionary<string, string>();
+            foreach (var satir in t.Satirlar())
+            {
+                var p = satir.Split(new[] { '|' }, 3);
+                if (p[1] == "sutun" || p[1] == "satir" || Regex.IsMatch(p[1], @"^[ky]\d+,\d+$")) d[TusOnEki + p[1]] = p[2];
+            }
+            if (!d.Keys.Any(k => k.StartsWith(TusOnEki + "k"))) d.Clear();
+            return d;
+        }
+        static void TusUygula(TusAyar t, Hazir h)
+        {
+            var l = h.D.Where(kv => kv.Key.StartsWith(TusOnEki)).Select(kv => new KeyValuePair<string, string>(kv.Key.Substring(TusOnEki.Length), kv.Value)).ToList();
+            if (l.Count == 0) return;   // eski hazır ayar: tuşlara dokunma
+            t.T.Clear();
+            foreach (var kv in l.OrderBy(x => x.Key.StartsWith("y") ? 1 : 0)) t.Oku(kv.Key, kv.Value);   // isim (y) tuşun kendisinden sonra
         }
 
         // Hazır ayarı uygular; listede olmayan ayarlar (klasör, YouTube, kamera çözünürlükleri…) değişmez
@@ -1678,6 +1773,7 @@ namespace Technoscope
             foreach (var kv in Degerler(a)) d[kv.Key] = kv.Value;
             foreach (var kv in h.D) if (HazirAnahtari(kv.Key)) d[kv.Key] = kv.Value;
             Oku(a, d);
+            TusUygula(a.Tus, h);
         }
 
         // ---- Renk şablonları: yalnızca renkler, yazı tipleri ve pencere çerçevesi ----
@@ -4475,7 +4571,31 @@ namespace Technoscope
                 var tb = Depo.Coz(Depo.Satirlar(ta)).Tus; var tk = tb.Al("2,4"); var tf = tb.Al("0,1");
                 int tm, tv; kontrol(TusPencereAyar.KisayolCoz(tb.Kisayol, out tm, out tv) && tm == 6 && tv == (int)Keys.Q && !TusPencereAyar.KisayolCoz("", out tm, out tv) && tb.TusBoy == 72 && tb.BosGizle, "Tuş penceresi ayarları ve kısayol");
                 kontrol(tb.Sutun == 5 && tb.GirisSesAd == "Mikrofon | 1" && tb.Ses.SetEquals(ta.Tus.Ses) && tk != null && tk.No == 7 && tk.Ad == "Logo | sol.png" && tk.Yazi == "Reklam | 1" && tf.Yazi == "" && tk.Resim == 5 && tf != null && tf.Sure == 750, "vMix tuşları kaydedilip okunur");
-                kontrol(!Depo.HazirOlustur(ta, "x").D.Keys.Any(k => k.StartsWith("T") || k == "sutun"), "vMix tuşları hazır ayarın içine girmez");
+                var th = Depo.HazirOlustur(ta, "x");
+                var tg = new Ayar(); tg.Tus.TusBoy = 90; tg.Tus.T["5,5"] = new VmixTus { Tur = "onizle" };
+                Depo.HazirUygula(tg, Depo.Coz(Depo.Satirlar(new Ayar { Hazirlar = { th } })).Hazirlar[0]);
+                kontrol(tg.Tus.Sutun == 5 && tg.Tus.TusBoy == 90 && tg.Tus.Al("5,5") == null && tg.Tus.Al("2,4") != null && tg.Tus.Al("2,4").Yazi == "Reklam | 1" && tg.Tus.Al("2,4").Ad == "Logo | sol.png",
+                    "Hazır ayar vMix tuşlarını saklar ve yükler; pencere ayarları değişmez");
+                Depo.HazirUygula(tg, Depo.HazirOlustur(new Ayar(), "boş"));
+                kontrol(tg.Tus.Al("2,4") != null, "Tuşsuz hazır ayar tuşlara dokunmaz");
+                using (var ms = new MemoryStream())
+                {
+                    using (var zip = new ZipArchive(ms, ZipArchiveMode.Create, true))
+                    {
+                        Action<string, string> yaz = (ad, icerik) => { using (var w = new StreamWriter(zip.CreateEntry(ad).Open(), new UTF8Encoding(true))) w.Write(icerik); };
+                        yaz("Profiles/A.sdProfile/manifest.json", "{\"Device\":{\"Model\":\"UI Stream Deck\"},\"Name\":\"p\"}");
+                        yaz("Profiles/A.sdProfile/Profiles/B/manifest.json", "{\"Controllers\":[{\"Type\":\"Keypad\",\"Actions\":{" +
+                            "\"1,0\":{\"UUID\":\"com.kamil.vmixpanel.vmix.onizle\",\"Settings\":{\"giris\":\"a-1\",\"girisAd\":\"Deniz\"}}," +
+                            "\"7,0\":{\"UUID\":\"com.kamil.vmixpanel.vmix.islev\",\"Settings\":{\"gecis\":\"key\",\"giris\":\"l-1\",\"girisAd\":\"Logo.png\",\"yazi\":\"LOGO\",\"resim\":5}}," +
+                            "\"5,1\":{\"UUID\":\"com.kamil.vmixpanel.vmix.islev\",\"Settings\":{\"gecis\":\"merge\"}}," +
+                            "\"0,5\":{\"UUID\":\"com.elgato.streamdeck.page.next\",\"Settings\":{}}}}]}");
+                    }
+                    ms.Position = 0;
+                    var sy = StreamDeckYedek.Oku(ms);
+                    kontrol(sy.Count == 1 && sy[0].Aygit == "Virtual Stream Deck" && sy[0].Sutun == 8 && sy[0].Satir == 6 && sy[0].Atlanan == 1 && sy[0].Tuslar.Count == 3
+                        && sy[0].Tuslar["0,1"].Tur == "onizle" && sy[0].Tuslar["0,1"].Ad == "Deniz" && sy[0].Tuslar["0,7"].Tur == "key" && sy[0].Tuslar["0,7"].Yazi == "LOGO" && sy[0].Tuslar["0,7"].Resim == 5
+                        && sy[0].Tuslar["1,5"].Gecis == "merge", "Stream Deck yedeğinden vMix tuşları okunur");
+                }
                 var ts = VmixMotor.Coz("<vmix><inputs><input key=\"a-1\" number=\"1\" type=\"Image\" title=\"Logo.png\"/><input key=\"b-2\" number=\"2\" type=\"VideoCall\" title=\"Deniz Call 4135686839\" callPassword=\"4135686839\" volume=\"6.25\" gainDb=\"3\" muted=\"True\"/><input key=\"c-3\" number=\"3\" type=\"Image\" title=\"Aynı\"/><input key=\"d-4\" number=\"4\" type=\"Image\" title=\"Aynı\"/></inputs><overlays><overlay number=\"7\">1</overlay></overlays><preview>2</preview><active>1</active><transitions><transition number=\"2\" effect=\"Zoom\" duration=\"300\"/></transitions><audio><master volume=\"100\" muted=\"False\"/></audio></vmix>");
                 kontrol(ts.D["giris:b-2"].Yuzde == 50 && ts.D["giris:b-2"].Gain == 3 && ts.D["giris:b-2"].Sessiz && ts.D["giris:b-2"].Onizlemede && ts.D["giris:a-1"].Yayinda && ts.D["giris:a-1"].Yuzde == -1 && ts.D["giris:a-1"].Katman.Contains("7") && ts.D["master"].Yuzde == 100, "vMix durumu okunur");
                 bool tbir; kontrol(VmixMotor.Bul(ts, "eski", "Deniz Call 111222333", false, out tbir) == "giris:b-2" && VmixMotor.Bul(ts, "eski", "Aynı", false, out tbir) == null && tbir, "Giriş yeniden eklenince isminden bulunur, aynı isimde iki giriş varsa seçilmez");
@@ -6410,8 +6530,9 @@ namespace Technoscope
                 if (CanliAnahtar(kv.Key)) continue;
                 string v;
                 if (simdi.TryGetValue(kv.Key, out v) && v != kv.Value) return true;
+                if (v == null && kv.Key.StartsWith(Depo.TusOnEki)) return true;   // tuş silindi
             }
-            return false;
+            return simdi.Keys.Any(k => k.StartsWith(Depo.TusOnEki) && !hazirTaban.ContainsKey(k));
         }
         // Yükleme / kaydetme anındaki ayarlar (programın düzelttiği değerler yanlış alarm vermesin diye hazır ayarın kendisi değil)
         Dictionary<string, string> hazirTaban;
@@ -6441,6 +6562,7 @@ namespace Technoscope
             Doldur();
             yukluHazir = h.Ad; TabanAl();
             HazirlariYenile(h.Ad);
+            TuslarYenilendi();
             sonIcerde = once;
             IsimlikKontrol(sor);
             Kaydet();
@@ -6809,7 +6931,10 @@ namespace Technoscope
             btnPenAyar.Click += (o, e) => TusAyarAc();
             var izgara = new TusIzgara { Al = () => A.Tus, Ayar = true, Location = new Point(14, 58), Size = new Size(530, 318) };
             var lblVmix = new Label { Location = new Point(14, 382), Size = new Size(520, 40), Tag = "sabit" };
-            p.Controls.AddRange(new Control[] { btnAc, btnPenAyar, izgara, lblVmix });
+            var btnYedek = new Button { Text = Dil.T("Yedekten al…", "From backup…", "Aus Sicherung…"), Location = new Point(374, 14), Size = new Size(170, 34), FlatStyle = FlatStyle.System };
+            btnYedek.Click += (o, e) => TusYedekAl();
+            ipucu.SetToolTip(btnYedek, Dil.T("Virtual Stream Deck yedeğinden vMix tuşlarını alır", "Imports the vMix buttons from a Virtual Stream Deck backup", "Übernimmt die vMix-Tasten aus einer Virtual-Stream-Deck-Sicherung"));
+            p.Controls.AddRange(new Control[] { btnAc, btnPenAyar, btnYedek, izgara, lblVmix });
 
             // Seçili tuş
             const int x1 = 560, x2 = 690, w2 = 254;
@@ -6980,7 +7105,65 @@ namespace Technoscope
         }
         DateTime sonHata;
 
-        void TusDegisti() { VmixMotor.Surum++; Kaydet(); }
+        void TusDegisti() { VmixMotor.Surum++; Kaydet(); GuncelleBoya(); }
+
+        // Tuşların tamamı değişti (hazır ayar yüklendi ya da yedekten alındı): sekmeyi ve pencereyi yeniden yaz
+        void TuslarYenilendi()
+        {
+            VmixMotor.Surum++;
+            if (tusSayfaYaz != null) tusSayfaYaz(true);
+            if (tusPencere != null) tusPencere.Yenile();
+        }
+
+        // Virtual Stream Deck / Stream Deck yedeğindeki vMix tuşlarını tuş penceresine alır
+        void TusYedekAl()
+        {
+            using (var d = new OpenFileDialog
+            {
+                Title = Dil.T("Stream Deck yedeğini seçin", "Choose the Stream Deck backup", "Stream-Deck-Sicherung wählen"),
+                Filter = "Stream Deck|*.streamDeckProfilesBackup;*.streamDeckProfile|" + Dil.T("Tüm dosyalar", "All files", "Alle Dateien") + "|*.*"
+            })
+            {
+                if (d.ShowDialog(this) != DialogResult.OK) return;
+                List<StreamDeckYedek.Sayfa> sayfalar;
+                try { using (var f = File.OpenRead(d.FileName)) sayfalar = StreamDeckYedek.Oku(f); }
+                catch (Exception ex) { MessageBox.Show(this, Dil.T("Dosya okunamadı: ", "Could not read the file: ", "Datei konnte nicht gelesen werden: ") + ex.Message, Baslik, MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+                if (sayfalar.Count == 0)
+                {
+                    MessageBox.Show(this, Dil.T("Bu yedekte aktarılabilecek vMix tuşu yok.\n\nYalnızca Kamil vMix Panel eklentisinin Preview, Program ve Fonksiyon tuşları aktarılır. Resmî vMix eklentisinin tuş ayarları yedeğin içinde bulunmaz.",
+                        "This backup has no vMix buttons that can be imported.\n\nOnly the Preview, Program and Function buttons of the Kamil vMix Panel plugin can be imported. The settings of the official vMix plugin's buttons are not in the backup.",
+                        "Diese Sicherung enthält keine importierbaren vMix-Tasten.\n\nNur die Preview-, Program- und Funktionstasten des Plugins „Kamil vMix Panel“ werden übernommen. Die Einstellungen des offiziellen vMix-Plugins stehen nicht in der Sicherung."), Baslik);
+                    return;
+                }
+                var s = sayfalar[0];
+                if (sayfalar.Count > 1) { s = TusSayfaSec(sayfalar); if (s == null) return; }
+                if (A.Tus.T.Values.Any(t => t.Tur != "") && MessageBox.Show(this, Dil.T("Penceredeki tuşlar silinip yedektekiler gelsin mi?", "Replace the buttons in the window with the ones from the backup?", "Tasten im Fenster durch die aus der Sicherung ersetzen?"),
+                        Baslik, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+                A.Tus.T.Clear();
+                A.Tus.Sutun = s.Sutun; A.Tus.Satir = s.Satir;
+                foreach (var kv in s.Tuslar) A.Tus.T[kv.Key] = kv.Value;
+                TuslarYenilendi();
+                TusDegisti();
+                lblAltDurum.Text = s.Tuslar.Count + Dil.T(" vMix tuşu alındı", " vMix buttons imported", " vMix-Tasten übernommen") + (s.Atlanan > 0 ? Dil.T(" · aktarılamayan tuş: ", " · buttons not imported: ", " · nicht übernommen: ") + s.Atlanan : "");
+            }
+        }
+
+        // Yedekte vMix tuşu olan birden çok sayfa varsa hangisinin alınacağını sorar
+        StreamDeckYedek.Sayfa TusSayfaSec(List<StreamDeckYedek.Sayfa> l)
+        {
+            using (var f = new Form { Text = Dil.T("Hangi sayfa?", "Which page?", "Welche Seite?"), ClientSize = new Size(420, 250), StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, AutoScaleMode = AutoScaleMode.Dpi })
+            {
+                var lb = new ListBox { Location = new Point(12, 12), Size = new Size(396, 186), IntegralHeight = false };
+                foreach (var s in l) lb.Items.Add(s.Aygit + " · " + s.Sutun + "×" + s.Satir + " · " + s.Tuslar.Count + Dil.T(" vMix tuşu", " vMix buttons", " vMix-Tasten") + " · " + s.Ornek);
+                lb.SelectedIndex = 0;
+                var tamam = new Button { Text = Dil.T("Al", "Import", "Übernehmen"), DialogResult = DialogResult.OK, Location = new Point(222, 208), Size = new Size(90, 30) };
+                var vazgec = new Button { Text = Dil.T("Vazgeç", "Cancel", "Abbrechen"), DialogResult = DialogResult.Cancel, Location = new Point(318, 208), Size = new Size(90, 30) };
+                lb.DoubleClick += (o, e) => f.DialogResult = DialogResult.OK;
+                f.Controls.AddRange(new Control[] { lb, tamam, vazgec });
+                f.AcceptButton = tamam; f.CancelButton = vazgec;
+                return f.ShowDialog(this) == DialogResult.OK && lb.SelectedIndex >= 0 ? l[lb.SelectedIndex] : null;
+            }
+        }
 
         // Girişin key'i ya da adı değiştiyse tuşa yazar; hangi girişlerin küçük görüntüsü gerektiğini belirler
         void TusEslestir()

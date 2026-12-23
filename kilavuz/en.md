@@ -153,7 +153,9 @@ Use vMix with on-screen buttons, no Stream Deck needed. Set the buttons up on th
 - **Audio bars:** Master, Bus A–G and the audio of one input. Turn the wheel over a bar or drag it; **Ctrl + wheel** is gain (0–24 dB); click the name to mute / unmute. Wheel steps are set on the tab.
 - **Thumbnails** only work when vMix runs on this computer and add some load to vMix; turn them off or choose 5 seconds if you do not need them.
 - If you delete an input and add it again with the same name, the button finds it. If two inputs share a name, choose one on the tab.
-- **Settings → Web Controller** must be on in vMix; the address is the one on the **vMix** tab. Buttons are not part of presets, but they are included in exports.
+- **Settings → Web Controller** must be on in vMix; the address is the one on the **vMix** tab. Buttons are included in exports.
+- **Presets:** **Update** or **Save as…** also stores the current buttons in the preset; **Load** switches the buttons together with the guests. Window position, size, colours and audio bars stay as they are. A preset without buttons leaves them alone.
+- **From backup…:** imports the Preview, Program and Function buttons of the **Kamil vMix Panel** plugin from a Virtual Stream Deck (or Stream Deck) backup, in the same places; they replace the buttons in the window. Panel, audio and other buttons are not imported. The settings of the official vMix plugin are not in the backup.
 
 ## Remote control: phone, tablet, Stream Deck {#companion}
 

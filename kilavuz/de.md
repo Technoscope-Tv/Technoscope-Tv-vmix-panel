@@ -153,7 +153,9 @@ vMix mit Tasten auf dem Bildschirm bedienen, ohne Stream Deck. Die Tasten werden
 - **Tonregler:** Master, Bus A–G und der Ton eines Eingangs. Mausrad über dem Regler oder ziehen; **Strg + Rad** ist Gain (0–24 dB); Klick auf den Namen schaltet stumm / an. Radschritte im Reiter einstellbar.
 - **Vorschaubilder** gibt es nur, wenn vMix auf diesem Rechner läuft; sie belasten vMix etwas. Bei Bedarf ausschalten oder 5 Sekunden wählen.
 - Wird ein Eingang gelöscht und mit gleichem Namen neu angelegt, findet die Taste ihn wieder. Bei zwei gleichnamigen Eingängen im Reiter wählen.
-- In vMix muss **Settings → Web Controller** an sein; die Adresse steht im Reiter **vMix**. Tasten gehören nicht zu Vorlagen, werden aber mit exportiert.
+- In vMix muss **Settings → Web Controller** an sein; die Adresse steht im Reiter **vMix**. Tasten werden mit exportiert.
+- **Vorlagen:** **Aktualisieren** oder **Speichern unter…** legt auch die aktuellen Tasten in der Vorlage ab; **Laden** wechselt die Tasten zusammen mit den Gästen. Position, Größe, Farben und Tonregler bleiben. Eine Vorlage ohne Tasten lässt sie unverändert.
+- **Aus Sicherung…:** übernimmt die Preview-, Program- und Funktionstasten des Plugins **Kamil vMix Panel** aus einer Virtual-Stream-Deck- (oder Stream-Deck-) Sicherung an denselben Plätzen; sie ersetzen die Tasten im Fenster. Panel-, Ton- und andere Tasten werden nicht übernommen. Die Einstellungen des offiziellen vMix-Plugins stehen nicht in der Sicherung.
 
 ## Fernsteuerung: Handy, Tablet, Stream Deck {#companion}
 

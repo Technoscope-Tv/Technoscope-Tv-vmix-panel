@@ -157,7 +157,9 @@ vMix'i Stream Deck olmadan ekrandaki tuşlarla kullanın. Tuşlar **vMix tuşlar
 - **Ses çubukları:** Master, Bus A–G ve bir girişin sesi. Üstünde tekerleği çevirin ya da çubuğu sürükleyin; **Ctrl + tekerlek** gain (0–24 dB); ada tıklayınca sessiz / açık. Tekerlek adımları sekmeden ayarlanır.
 - **Küçük görüntü** yalnızca vMix bu bilgisayardaysa gelir ve vMix'e biraz yük bindirir; gerekmiyorsa kapatın ya da 5 saniye seçin.
 - Bir girişi silip aynı adla yeniden eklerseniz tuş onu kendiliğinden bulur. Aynı adda iki giriş varsa sekmeden seçin.
-- vMix'te **Settings → Web Controller** açık olmalı; adres **vMix** sekmesindekidir. Tuşlar hazır ayarların içine girmez, dışa aktarma dosyasına girer.
+- vMix'te **Settings → Web Controller** açık olmalı; adres **vMix** sekmesindekidir. Tuşlar dışa aktarma dosyasına da girer.
+- **Hazır ayarlar:** **Güncelle** ya da **Farklı kaydet…** o anki tuşları da hazır ayara yazar; **Yükle** deyince konuklarla birlikte tuşlar da değişir. Pencerenin yeri, boyutu, renkleri ve ses çubukları aynı kalır. Tuş saklamayan hazır ayar tuşlara dokunmaz.
+- **Yedekten al…:** Virtual Stream Deck (ya da Stream Deck) yedeğindeki **Kamil vMix Panel** eklentisinin Preview, Program ve Fonksiyon tuşlarını yerleriyle birlikte pencereye alır; penceredeki tuşların yerine geçer. Panel, ses ve diğer tuşlar aktarılmaz. Resmî vMix eklentisinin tuş ayarları yedekte bulunmaz.
 
 ## Uzaktan kontrol: telefon, tablet, Stream Deck {#companion}
 
