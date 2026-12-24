@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("6.28.0.0")]
-[assembly: AssemblyFileVersion("6.28.0.0")]
+[assembly: AssemblyVersion("6.29.0.0")]
+[assembly: AssemblyFileVersion("6.29.0.0")]
 
 namespace Technoscope
 {
@@ -1736,7 +1736,7 @@ namespace Technoscope
                 int ms = VmixMotor.GecisSuresi(t, s); string sure = ms > 0 ? ms + " ms" : "";
                 if (ikon && TusLogo.Al(t.Ad) != null) { ikon = false; resim = TusLogo.Al(t.Ad); logoResim = true; isim = sure; }   // kendi logosu: adı üstte, süresi altta
                 else if (ikon) { ust = sure; serit = Color.FromArgb(60, 0, 0, 0); }   // hazır ikonun adı altında yazıyor
-                else if (sure != "") ust += " · " + sure;
+                else if (sure != "") { isim = sure; buyuk = false; }   // küçük görüntüde süre altta; üstteki ad küçülmesin
             }
             if (!bos && !Ayar && VmixMotor.Hatali(yer)) { isim = t.Tur == "ptz" ? Dil.T("Cevap yok", "No reply", "Keine Antwort") : Dil.T("Gönderilemedi", "Not sent", "Nicht gesendet"); isimRenk = Color.FromArgb(255, 150, 30); }
             using (var yol = Yuvarlak(r, dis.Width * Kose - h))
