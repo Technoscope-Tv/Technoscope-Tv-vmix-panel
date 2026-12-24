@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("6.24.0.0")]
-[assembly: AssemblyFileVersion("6.24.0.0")]
+[assembly: AssemblyVersion("6.25.0.0")]
+[assembly: AssemblyFileVersion("6.25.0.0")]
 
 namespace Technoscope
 {
@@ -996,6 +996,9 @@ namespace Technoscope
             int ms; return d != null && int.TryParse(d[2], out ms) && ms > 0 ? ms : 1000;
         }
 
+        // vMix'te bir key kanalı ya Preview'de ya yayındadır: yayındayken ön izleme komutu onu yayından alır
+        public static bool KeyYayinda(VmixTus t, Durum s) { return t.Tur == "keyon" && s.D != null && s.D.Values.Any(v => v.Katman.Contains(t.No.ToString())); }
+
         public static void Bas(string yer, VmixTus t)
         {
             if (t.Tur == "ptz")
@@ -1004,6 +1007,7 @@ namespace Technoscope
                 ThreadPool.QueueUserWorkItem(o => { if (!Ptz.Git(adres, no)) HataVer(yer); });
                 return;
             }
+            if (KeyYayinda(t, Son)) return;   // yayındaki key'i ön izleme yayından almasın
             string q = TusSorgusu(t, Son);
             if (q == null) { HataVer(yer); return; }
             Gonder(yer, q);
@@ -1487,6 +1491,7 @@ namespace Technoscope
                 if (v == null && s.D != null) isimRenk = Color.FromArgb(255, 170, 70);
                 ust = t.Tur == "onizle" ? "PREVIEW" : t.Tur == "yayin" ? "PROGRAM" : t.Yazi.Trim() != "" ? t.Yazi.Trim() : "KEY " + t.No + (t.Tur == "keyon" ? " PVW" : "");
                 if (t.Tur == "keyon" && v != null && v.KatmanOn.Contains(t.No.ToString())) { zemin = Color.FromArgb(27, 128, 56); }
+                bool yayinda = VmixMotor.KeyYayinda(t, s); if (yayinda) { isim = Dil.T("YAYINDA", "ON AIR", "ON AIR"); isimRenk = Color.FromArgb(255, 90, 80); }
                 if (t.Tur == "video")
                 {
                     ust = t.Gecis == "oynat" ? Dil.T("OYNAT", "PLAY", "PLAY") : t.Gecis == "basa" ? Dil.T("BAŞA AL", "RESTART", "ANFANG") : Dil.T("DÖNGÜ", "LOOP", "LOOP");
@@ -1497,7 +1502,7 @@ namespace Technoscope
                 // Preview tuşu yalnız yeşil (girişi Preview'deyken), Program tuşu yalnız kırmızı (girişi yayındayken)
                 if (v != null && (t.Tur == "onizle" && v.Onizlemede || t.Tur == "yayin" && v.Yayinda)) { zemin = t.Tur == "yayin" ? Color.FromArgb(200, 36, 30) : Color.FromArgb(27, 128, 56); serit = Color.FromArgb(90, 0, 0, 0); }
                 var kr = v != null && t.Resim > 0 ? VmixMotor.KareAl(b) : null;
-                if (kr != null) { buyuk = t.Tur == "key" || t.Tur == "keyon"; resim = buyuk ? kr.Kirpik : kr.Tam; if (buyuk && resim != null) isim = ""; }   // Key'de resim ne olduğunu zaten gösteriyor
+                if (kr != null) { buyuk = t.Tur == "key" || t.Tur == "keyon"; resim = buyuk ? kr.Kirpik : kr.Tam; if (buyuk && resim != null && !VmixMotor.KeyYayinda(t, s)) isim = ""; }   // Key'de resim ne olduğunu zaten gösteriyor
             }
             else if (!bos && t.Tur == "ptz")
             {
@@ -5026,6 +5031,8 @@ namespace Technoscope
                 var tko = VmixMotor.Coz("<vmix><inputs><input key=\"l-1\" number=\"3\" title=\"Logo\"/></inputs><overlays><overlay number=\"1\" preview=\"True\">3</overlay></overlays></vmix>");
                 var kot = new VmixTus { Tur = "keyon", Gecis = "goster", No = 1, Giris = "l-1" };
                 kontrol(tko.D["giris:l-1"].KatmanOn.Contains("1") && tko.D["giris:l-1"].Katman.Count == 0 && VmixMotor.TusSorgusu(kot, tko) == "?Function=PreviewOverlayInput1&Input=l-1", "Key ön izleme");
+                var kya = VmixMotor.Coz("<vmix><inputs><input key=\"l-1\" number=\"3\" title=\"Logo\"/></inputs><overlays><overlay number=\"1\">3</overlay></overlays></vmix>");
+                kontrol(VmixMotor.KeyYayinda(kot, kya) && !VmixMotor.KeyYayinda(kot, tko), "Yayındaki key'e ön izleme dokunmaz");
                 var tw = new Ayar(); tw.Tus.T["0,0"] = new VmixTus { Tur = "komut", Gecis = "stream" }; tw.Tus.T["0,1"] = new VmixTus { Tur = "video", Gecis = "dongu", Giris = "v-1" };
                 var tx = Depo.Coz(Depo.Satirlar(tw)).Tus;
                 kontrol(tx.Al("0,0").Gecis == "stream" && tx.Al("0,1").Tur == "video" && tx.Al("0,1").Gecis == "dongu", "Yeni tuş türleri kaydedilip okunur");
