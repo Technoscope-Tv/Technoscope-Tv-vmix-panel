@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("6.31.0.0")]
-[assembly: AssemblyFileVersion("6.31.0.0")]
+[assembly: AssemblyVersion("6.32.0.0")]
+[assembly: AssemblyFileVersion("6.32.0.0")]
 
 namespace Technoscope
 {
@@ -699,8 +699,16 @@ namespace Technoscope
                 int i = Array.IndexOf(Kulakliklar, uuid.Substring(KulaklikOnEk.Length));
                 return i < 0 ? null : new VmixTus { Tur = "vm", Gecis = "dugme", No = i + 1, Yazi = KulaklikAdlari[i] };
             }
-            if (uuid.StartsWith(PanelOnEk) && VmixMotor.Ekler.Any(g => g[0] == "panel" && g[1] == uuid.Substring(PanelOnEk.Length)))
-                return new VmixTus { Tur = "panel", Gecis = uuid.Substring(PanelOnEk.Length) };
+            if (uuid.StartsWith(PanelOnEk))
+            {
+                var id = uuid.Substring(PanelOnEk.Length).Replace(".", "");   // abone.oynat → aboneoynat
+                if (PanelTus.Kimlikler.Contains(id))
+                {
+                    var pt = new VmixTus { Tur = "panel", Gecis = id }; int no;
+                    if (id == "isimlik" || id == "hazir") pt.Giris = (int.TryParse(Json.Yazi(ayar, "no") ?? "", out no) && no > 0 ? no : 1).ToString();
+                    return pt;
+                }
+            }
             if (!uuid.StartsWith(OnEk)) return null;
             string tur = uuid.Substring(OnEk.Length), gecis = Json.Yazi(ayar, "gecis") ?? "";
             if (tur == "cut" || tur == "fade" || tur == "stinger" || tur == "merge") { gecis = tur; tur = "islev"; }   // eklentinin eski tuşları
@@ -834,7 +842,10 @@ namespace Technoscope
             // panelin kendi düğmeleri (vMix gerekmez)
             new[] { "efekt", "cal", "" },
             new[] { "vm", "dugme", "" },
-            new[] { "panel", "kart", "" }, new[] { "panel", "kayan", "" }, new[] { "panel", "canli", "" }, new[] { "panel", "ust", "" }, new[] { "panel", "yer", "" }, new[] { "panel", "saat", "" }
+            new[] { "panel", "kart", "" },
+            new[] { "panel", "isimlik", "" }, new[] { "panel", "aboneoynat", "" }, new[] { "panel", "aboneses", "" }, new[] { "panel", "abonedongu", "" },
+            new[] { "panel", "hazir", "" }, new[] { "panel", "hazironceki", "" }, new[] { "panel", "hazirsonraki", "" }, new[] { "panel", "haziruygula", "" },
+            new[] { "panel", "kayanyavas", "" }, new[] { "panel", "kayanhizli", "" }, new[] { "panel", "bosyeronceki", "" }, new[] { "panel", "bosyersonraki", "" }, new[] { "panel", "kayan", "" }, new[] { "panel", "canli", "" }, new[] { "panel", "ust", "" }, new[] { "panel", "yer", "" }, new[] { "panel", "saat", "" }
         };
         public static string EkAdi(string id)
         {
@@ -1078,7 +1089,7 @@ namespace Technoscope
 
         public static void Bas(string yer, VmixTus t)
         {
-            if (t.Tur == "panel") { if (!PanelTus.Bas(t.Gecis)) HataVer(yer); Surum++; return; }
+            if (t.Tur == "panel") { if (!PanelTus.Bas(t)) HataVer(yer); Surum++; return; }
             if (t.Tur == "vm")
             {
                 // Seçim: aynı tuş penceresindeki diğer seçim düğmeleri söner. Aç-kapat: her basışta durum değişir.
@@ -1106,7 +1117,7 @@ namespace Technoscope
         }
 
         // Kayıt / stream yalnız basılı tutunca başlar ve durur (yanlışlıkla basılmasın)
-        public static bool BasiliIster(VmixTus t) { return t.Tur == "komut" && (t.Gecis == "kayit" || t.Gecis == "stream"); }
+        public static bool BasiliIster(VmixTus t) { return t.Tur == "komut" && (t.Gecis == "kayit" || t.Gecis == "stream") || PanelTus.Tutulur(t); }
         public static bool Durdurulur(VmixTus t, Durum s) { return t.Tur == "komut" && (t.Gecis == "kayit" && s.Kayit || t.Gecis == "stream" && StreamAcik(t, s)); }
         public static string DurdurSorgusu(VmixTus t) { return t.Gecis == "kayit" ? "?Function=StopRecording" : "?Function=StopStreaming" + StreamEki(t); }
         // Stream tuşu: Giris "1"…"5" ise yalnız o stream, boşsa hepsi (API'de numara 0'dan başlar)
@@ -1416,32 +1427,85 @@ namespace Technoscope
     // Panelin kendi düğmeleri: soru kartı, kayan yazı, CANLI, üst yazı, yer, saat
     static class PanelTus
     {
-        public static string Ad(string id)
+        // id, kısa ad (tuşta), uzun ad (listede)
+        static readonly string[][] Liste =
         {
-            return id == "kart" ? Dil.T("SORU", "QUESTION", "FRAGE") : id == "kayan" ? Dil.T("KAYAN", "TICKER", "LAUFBAND")
-                : id == "canli" ? Dil.T("CANLI", "LIVE", "LIVE") : id == "ust" ? Dil.T("ÜST YAZI", "TOP TEXT", "OBEN") : id == "yer" ? Dil.T("YER", "PLACE", "ORT")
-                : id == "saat" ? Dil.T("SAAT", "CLOCK", "UHR") : null;
-        }
-        public static string UzunAd(string id)
+            new[] { "kart", "SORU", "QUESTION", "FRAGE", "Soru kartı göster / kaldır", "Question card show / remove", "Fragekarte zeigen / entfernen" },
+            new[] { "kayan", "KAYAN", "TICKER", "LAUFBAND", "Kayan yazı aç / kapat", "Ticker on / off", "Laufschrift ein / aus" },
+            new[] { "canli", "CANLI", "LIVE", "LIVE", "CANLI rozeti aç / kapat", "LIVE badge on / off", "LIVE-Badge ein / aus" },
+            new[] { "ust", "ÜST YAZI", "TOP TEXT", "OBEN", "Üst yazı aç / kapat", "Top text on / off", "Text oben ein / aus" },
+            new[] { "yer", "YER", "PLACE", "ORT", "Yer yazısı aç / kapat", "Place text on / off", "Ortstext ein / aus" },
+            new[] { "saat", "SAAT", "CLOCK", "UHR", "Saat aç / kapat", "Clock on / off", "Uhr ein / aus" },
+            new[] { "isimlik", "İSİMLİK", "NAME TAG", "NAME", "Konuk isimliği aç / kapat", "Guest name on / off", "Gastname ein / aus" },
+            new[] { "aboneoynat", "ABONE", "SUBSCRIBE", "ABO", "Abone videosunu oynat", "Play subscribe video", "Abo-Video abspielen" },
+            new[] { "aboneses", "ABONE SES", "SUB. SOUND", "ABO-TON", "Abone videosu sesi aç / kapat", "Subscribe video sound on / off", "Abo-Video Ton ein / aus" },
+            new[] { "abonedongu", "DÖNGÜ", "LOOP", "SCHLEIFE", "Abone videosu döngü aç / kapat", "Subscribe video loop on / off", "Abo-Video Schleife ein / aus" },
+            new[] { "hazir", "HAZIR AYAR", "PRESET", "VORLAGE", "Hazır ayar yükle (basılı tut)", "Load preset (hold)", "Vorlage laden (halten)" },
+            new[] { "hazironceki", "◀ HAZIR", "◀ PRESET", "◀ VORL.", "Önceki hazır ayarı seç", "Select previous preset", "Vorherige Vorlage wählen" },
+            new[] { "hazirsonraki", "HAZIR ▶", "PRESET ▶", "VORL. ▶", "Sonraki hazır ayarı seç", "Select next preset", "Nächste Vorlage wählen" },
+            new[] { "haziruygula", "YÜKLE", "LOAD", "LADEN", "Seçili hazır ayarı yükle (basılı tut)", "Load selected preset (hold)", "Gewählte Vorlage laden (halten)" },
+            new[] { "kayanyavas", "YAVAŞ", "SLOWER", "LANGSAMER", "Kayan yazı yavaşlasın", "Ticker slower", "Laufschrift langsamer" },
+            new[] { "kayanhizli", "HIZLI", "FASTER", "SCHNELLER", "Kayan yazı hızlansın", "Ticker faster", "Laufschrift schneller" },
+            new[] { "bosyeronceki", "◀ BOŞ YER", "◀ SPACE", "◀ PLATZ", "Boş yerde önceki içerik", "Empty space: previous", "Freier Platz: zurück" },
+            new[] { "bosyersonraki", "BOŞ YER ▶", "SPACE ▶", "PLATZ ▶", "Boş yerde sonraki içerik", "Empty space: next", "Freier Platz: weiter" },
+        };
+        public static IEnumerable<string> Kimlikler { get { return Liste.Select(x => x[0]); } }
+        public static string Ad(string id) { var x = Liste.FirstOrDefault(y => y[0] == id); return x == null ? null : Dil.T(x[1], x[2], x[3]); }
+        public static string UzunAd(string id) { var x = Liste.FirstOrDefault(y => y[0] == id); return x == null ? id : Dil.T(x[4], x[5], x[6]); }
+
+        // Tuşta yazacak ad (kendi adı yazılmamışsa)
+        public static string Etiket(VmixTus t)
         {
-            return id == "kart" ? Dil.T("Soru kartı göster / kaldır", "Question card show / remove", "Fragekarte zeigen / entfernen")
-                : id == "kayan" ? Dil.T("Kayan yazı aç / kapat", "Ticker on / off", "Laufschrift ein / aus")
-                : id == "canli" ? Dil.T("CANLI rozeti aç / kapat", "LIVE badge on / off", "LIVE-Badge ein / aus")
-                : id == "ust" ? Dil.T("Üst yazı aç / kapat", "Top text on / off", "Text oben ein / aus")
-                : id == "yer" ? Dil.T("Yer yazısı aç / kapat", "Place text on / off", "Ortstext ein / aus")
-                : Dil.T("Saat aç / kapat", "Clock on / off", "Uhr ein / aus");
+            if (t.Gecis == "isimlik") return t.Giris == "" ? Dil.T("İSİMLİKLER", "NAME TAGS", "NAMEN") : Ad(t.Gecis) + " " + t.Giris;
+            if (t.Gecis == "hazir" && t.Giris != "") { var f = AnaForm.Etkin; var h = f == null ? null : Depo.HazirBul(f.Ayarlar.Hazirlar, t.Giris); return h != null ? h.Ad : Ad(t.Gecis) + " " + t.Giris; }
+            return Ad(t.Gecis);
         }
-        public static bool Acik(string id)
+        public static bool Tutulur(VmixTus t) { return t.Tur == "panel" && (t.Gecis == "hazir" || t.Gecis == "haziruygula"); }
+
+        // Tuşun rengi: 1 açık (kırmızı), 0 kapalı (yeşil), -1 durumu yok (siyah)
+        public static int Durum(VmixTus t)
+        {
+            var f = AnaForm.Etkin; if (f == null) return -1;
+            var a = f.Ayarlar; var id = t.Gecis; int n;
+            bool acik;
+            if (id == "kart") acik = f.KartAcik();
+            else if (id == "kayan") acik = a.KayanGoster;
+            else if (id == "canli") acik = a.CanliGoster;
+            else if (id == "ust") acik = a.UstGoster;
+            else if (id == "yer") acik = a.YerGoster;
+            else if (id == "saat") acik = a.SaatGoster;
+            else if (id == "aboneses") acik = a.AboneSes;
+            else if (id == "abonedongu") acik = a.AboneDongu;
+            else if (id == "isimlik") acik = int.TryParse(t.Giris, out n) && n >= 1 && n <= Ayar.EnFazla ? a.K[n - 1].Goster : a.K.Take(a.Sayi).Any(k => k.Goster);
+            else if (id == "hazir") return f.HazirYuklu(t.Giris) ? 1 : -1;
+            else return -1;
+            return acik ? 1 : 0;
+        }
+
+        static string Komutu(VmixTus t, AnaForm f)
+        {
+            switch (t.Gecis)
+            {
+                case "kart": return f.KartAcik() ? "kart/kaldir" : "kart/goster";
+                case "isimlik": return "isimlik/" + (t.Giris == "" ? "hepsi" : t.Giris) + "/degistir";
+                case "aboneoynat": return "abone/ver";
+                case "aboneses": return "abone/ses/degistir";
+                case "abonedongu": return "abone/dongu/degistir";
+                case "hazironceki": return "hazir/onceki";
+                case "hazirsonraki": return "hazir/sonraki";
+                case "haziruygula": return "hazir/uygula";
+                case "kayanyavas": return "kayan/yavas";
+                case "kayanhizli": return "kayan/hizli";
+                case "bosyeronceki": return "bosyer/onceki";
+                case "bosyersonraki": return "bosyer/sonraki";
+                default: return t.Gecis + "/degistir";
+            }
+        }
+        public static bool Bas(VmixTus t)
         {
             var f = AnaForm.Etkin; if (f == null) return false;
-            var a = f.Ayarlar;
-            return id == "kart" ? f.KartAcik() : id == "kayan" ? a.KayanGoster : id == "canli" ? a.CanliGoster : id == "ust" ? a.UstGoster : id == "yer" ? a.YerGoster : a.SaatGoster;
-        }
-        public static bool Bas(string id)
-        {
-            var f = AnaForm.Etkin; if (f == null) return false;
-            var q = new Dictionary<string, string>();
-            return f.Komut(id == "kart" ? (f.KartAcik() ? "kart/kaldir" : "kart/goster") : id + "/degistir", q) == "OK";
+            if (t.Gecis == "hazir") return f.Komut("hazir", new Dictionary<string, string> { { "ad", t.Giris } }) == "OK";
+            return f.Komut(Komutu(t, f), new Dictionary<string, string>()) == "OK";
         }
 
         public static void Ikon(Graphics g, string id, RectangleF r, float k)
@@ -1449,7 +1513,33 @@ namespace Technoscope
             float x = r.X + r.Width / 2, y = r.Y + 56 * k;
             using (var p = new Pen(Color.White, Math.Max(1f, 5 * k))) using (var f = new SolidBrush(Color.White)) using (var of = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
             {
-                if (id == "kart")
+                if (id == "isimlik")
+                {
+                    using (var yol = TusIzgara.Yuvarlak(new RectangleF(x - 34 * k, y - 24 * k, 68 * k, 48 * k), 7 * k)) g.DrawPath(p, yol);
+                    g.FillEllipse(f, x - 23 * k, y - 11 * k, 14 * k, 14 * k); g.DrawArc(p, x - 27 * k, y + 6 * k, 22 * k, 20 * k, 200, 140);
+                    g.DrawLine(p, x + 3 * k, y - 6 * k, x + 24 * k, y - 6 * k); g.DrawLine(p, x + 3 * k, y + 9 * k, x + 24 * k, y + 9 * k);
+                }
+                else if (id == "aboneoynat")
+                {
+                    using (var yol = TusIzgara.Yuvarlak(new RectangleF(x - 36 * k, y - 25 * k, 72 * k, 50 * k), 12 * k)) g.DrawPath(p, yol);
+                    g.FillPolygon(f, new[] { new PointF(x - 9 * k, y - 13 * k), new PointF(x + 16 * k, y), new PointF(x - 9 * k, y + 13 * k) });
+                }
+                else if (id == "aboneses") Efekt.Ikon(g, r, k);
+                else if (id == "abonedongu")
+                {
+                    g.DrawArc(p, x - 27 * k, y - 27 * k, 54 * k, 54 * k, -20, 300);
+                    g.FillPolygon(f, new[] { new PointF(x + 14 * k, y - 34 * k), new PointF(x + 34 * k, y - 12 * k), new PointF(x + 6 * k, y - 9 * k) });
+                }
+                else if (id == "hazir" || id == "haziruygula")
+                {
+                    for (int i = 0; i < 3; i++) using (var yol = TusIzgara.Yuvarlak(new RectangleF(x - 32 * k, y + (-28 + i * 20) * k, 64 * k, 14 * k), 4 * k)) g.DrawPath(p, yol);
+                }
+                else if (id == "kayanyavas" || id == "kayanhizli" || id.StartsWith("bosyer") || id == "hazironceki" || id == "hazirsonraki")
+                {
+                    float yon = id == "kayanyavas" || id.EndsWith("onceki") ? -1 : 1;
+                    foreach (var d in new[] { -14f, 12f }) g.DrawLines(p, new[] { new PointF(x + (d - yon * 9) * k, y - 22 * k), new PointF(x + (d + yon * 9) * k, y), new PointF(x + (d - yon * 9) * k, y + 22 * k) });
+                }
+                else if (id == "kart")
                 {
                     using (var yol = TusIzgara.Yuvarlak(new RectangleF(x - 34 * k, y - 26 * k, 68 * k, 52 * k), 7 * k)) g.DrawPath(p, yol);
                     using (var yf = new Font("Arial", 34 * k, FontStyle.Bold, GraphicsUnit.Pixel)) g.DrawString("?", yf, f, new RectangleF(x - 34 * k, y - 24 * k, 68 * k, 52 * k), of);
@@ -1895,8 +1985,9 @@ namespace Technoscope
             }
             else if (!bos && t.Tur == "panel")
             {
-                isim = t.Yazi.Trim() != "" ? t.Yazi.Trim() : PanelTus.Ad(t.Gecis) ?? "";
-                zemin = PanelTus.Acik(t.Gecis) ? Color.FromArgb(200, 36, 30) : Color.FromArgb(27, 128, 56);
+                isim = t.Yazi.Trim() != "" ? t.Yazi.Trim() : PanelTus.Etiket(t);
+                int d = PanelTus.Durum(t);
+                if (d >= 0) zemin = d == 1 ? Color.FromArgb(200, 36, 30) : Color.FromArgb(27, 128, 56);
             }
             else if (!bos && t.Tur == "komut")
             {
@@ -5482,6 +5573,10 @@ namespace Technoscope
                 var vmA = new Ayar(); vmA.Tus.T["0,0"] = new VmixTus { Tur = "vm", Gecis = "dugme", No = 12, Sure = 1, Yazi = "AirPods" };
                 var vmB = Depo.Coz(Depo.Satirlar(vmA)).Tus.Al("0,0");
                 kontrol(vmB != null && vmB.Tur == "vm" && vmB.No == 12 && vmB.Sure == 1 && vmB.Yazi == "AirPods", "Voicemeeter tuşu kaydedilir");
+                var pnA = new Ayar(); pnA.Tus.T["0,0"] = new VmixTus { Tur = "panel", Gecis = "hazir", Giris = "Pazar akşamı" }; pnA.Tus.T["0,1"] = new VmixTus { Tur = "panel", Gecis = "aboneoynat" };
+                var pnB = Depo.Coz(Depo.Satirlar(pnA)).Tus;
+                kontrol(pnB.Al("0,0").Giris == "Pazar akşamı" && pnB.Al("0,1").Gecis == "aboneoynat" && VmixMotor.BasiliIster(pnB.Al("0,0")) && !VmixMotor.BasiliIster(pnB.Al("0,1"))
+                    && PanelTus.Kimlikler.All(k => VmixMotor.Ekler.Any(g => g[0] == "panel" && g[1] == k)) && VmixMotor.Ekler.Select(g => g[1]).Distinct().Count() == VmixMotor.Ekler.Length, "Panel tuşları: hazır ayar basılı tutulur, kimlikler tek");
                 var tw = new Ayar(); tw.Tus.T["0,0"] = new VmixTus { Tur = "komut", Gecis = "stream" }; tw.Tus.T["0,1"] = new VmixTus { Tur = "video", Gecis = "dongu", Giris = "v-1" };
                 var tx = Depo.Coz(Depo.Satirlar(tw)).Tus;
                 kontrol(tx.Al("0,0").Gecis == "stream" && tx.Al("0,1").Tur == "video" && tx.Al("0,1").Gecis == "dongu", "Yeni tuş türleri kaydedilip okunur");
@@ -7379,6 +7474,8 @@ namespace Technoscope
 
         Hazir SeciliHazir() { int i = cmbHazir.SelectedIndex; return i >= 0 && i < A.Hazirlar.Count ? A.Hazirlar[i] : null; }
 
+        internal bool HazirYuklu(string ad) { var h = Depo.HazirBul(A.Hazirlar, ad); return h != null && h.Ad == yukluHazir; }
+
         // v4.2: seçili hazır ayar yüklü olandan farklıysa "Yükle" turuncu yanar (Stream Deck'te de: hazirBekliyor)
         Button btnHazirYukle;
         string yukluHazir;
@@ -7979,6 +8076,15 @@ namespace Technoscope
                     cmbCikis.SelectedIndex = Math.Max(0, cmbCikis.Items.IndexOf(A.Tus.EfektCikis));
                     nudEfektSes.Value = A.Tus.EfektSes;
                 }
+                // Panel: isimlikte hangi konuk, hazır ayarda hangisi
+                if (t.Tur == "panel" && (t.Gecis == "isimlik" || t.Gecis == "hazir"))
+                {
+                    bool isimlik = t.Gecis == "isimlik";
+                    etiketler[3].Text = isimlik ? Dil.T("Konuk", "Guest", "Gast") : Dil.T("Hazır ayar", "Preset", "Vorlage");
+                    cmbNo.Visible = cmbNo.Enabled = true; cmbNo.Items.Clear();
+                    if (isimlik) { cmbNo.Items.Add(Dil.T("Hepsi", "All", "Alle")); for (int i = 1; i <= Ayar.EnFazla; i++) cmbNo.Items.Add(i.ToString()); int n; cmbNo.SelectedIndex = int.TryParse(t.Giris, out n) && n >= 1 && n <= Ayar.EnFazla ? n : 0; }
+                    else { foreach (var h in A.Hazirlar) cmbNo.Items.Add(h.Ad); var sh = Depo.HazirBul(A.Hazirlar, t.Giris); cmbNo.SelectedIndex = sh == null ? -1 : A.Hazirlar.IndexOf(sh); }
+                }
                 // Voicemeeter düğmesinde: kaçıncı düğme ve davranışı
                 bool vm = t.Tur == "vm";
                 nudDugme.Visible = cmbDavranis.Visible = vm;
@@ -8018,7 +8124,9 @@ namespace Technoscope
             cmbGiris.SelectedIndexChanged += (o, e) => { var s = cmbGiris.SelectedItem as TusSecim; if (s != null) degistir(t => { t.Giris = s.Key; t.Ad = s.Ad; }); };
             cmbNo.SelectedIndexChanged += (o, e) => degistir(t =>
             {
-                if (t.Tur == "komut" && t.Gecis == "stream") t.Giris = cmbNo.SelectedIndex > 0 ? cmbNo.SelectedIndex.ToString() : "";
+                if (t.Tur == "panel" && t.Gecis == "isimlik") t.Giris = cmbNo.SelectedIndex > 0 ? cmbNo.SelectedIndex.ToString() : "";
+                else if (t.Tur == "panel" && t.Gecis == "hazir") t.Giris = cmbNo.SelectedIndex >= 0 ? (string)cmbNo.SelectedItem : "";
+                else if (t.Tur == "komut" && t.Gecis == "stream") t.Giris = cmbNo.SelectedIndex > 0 ? cmbNo.SelectedIndex.ToString() : "";
                 else t.No = cmbNo.SelectedIndex + 1;
             });
             cmbGecis.SelectedIndexChanged += (o, e) => degistir(t =>
