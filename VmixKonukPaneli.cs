@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("6.5.0.0")]
-[assembly: AssemblyFileVersion("6.5.0.0")]
+[assembly: AssemblyVersion("6.6.0.0")]
+[assembly: AssemblyFileVersion("6.6.0.0")]
 
 namespace Technoscope
 {
@@ -658,12 +658,14 @@ namespace Technoscope
         public const int EnCokSutun = 50, EnCokSatir = 50;
         public static readonly string[] Kanallar = { "master", "a", "b", "c", "d", "e", "f", "g" };
         public int Sutun = 8, Satir = 6, SesAdim = 5, GainAdim = 1;
-        public bool Ustte = true, GirisSes;
+        public bool Ustte = true;
+        public class GirisSesi { public string Key = "", Ad = ""; }
+        public List<GirisSesi> Girisler = new List<GirisSesi>();   // v6.6: ses çubuğu gösterilen girişler
         // Ayrı pencerenin görünüşü ve davranışı (Virtual Stream Deck'teki gibi)
         public int TusBoy = 104, KenarKalin = 1, Opaklik = 100;
         public bool Cerceve = true, Imlecte, BosGizle, AyrilincaGizle, KullanincaGizle;
         public string CerceveRenk = "#1E1E1E", KenarRenk = "#BFBFBF", Kisayol = "";
-        public string Konum = "", GirisSesKey = "", GirisSesAd = "";   // Konum: ayrı pencerenin yeri "x,y"
+        public string Konum = "";   // Konum: ayrı pencerenin yeri "x,y"
         public HashSet<string> Ses = new HashSet<string>();   // tuşların altında gösterilen ses çubukları
         public Dictionary<string, VmixTus> T = new Dictionary<string, VmixTus>();   // "satır,sütun" → tuş; sütun / satır azalınca gizlenen tuş silinmez
 
@@ -678,8 +680,9 @@ namespace Technoscope
                 "T|sutun|" + Sutun, "T|satir|" + Satir, "T|ustte|" + (Ustte ? 1 : 0), "T|konum|" + Konum,
                 "T|tusBoy|" + TusBoy, "T|cerceve|" + (Cerceve ? 1 : 0), "T|cerceveRenk|" + CerceveRenk, "T|kenarRenk|" + KenarRenk, "T|kenarKalin|" + KenarKalin, "T|opaklik|" + Opaklik, "T|kisayol|" + Kisayol,
                 "T|imlecte|" + (Imlecte ? 1 : 0), "T|bosGizle|" + (BosGizle ? 1 : 0), "T|ayrilincaGizle|" + (AyrilincaGizle ? 1 : 0), "T|kullanincaGizle|" + (KullanincaGizle ? 1 : 0), "T|sesAdim|" + SesAdim, "T|gainAdim|" + GainAdim,
-                "T|ses|" + string.Join(",", Kanallar.Where(k => Ses.Contains(k))), "T|girisSes|" + (GirisSes ? 1 : 0) + "|" + tek(GirisSesKey) + "|" + tek(GirisSesAd)
+                "T|ses|" + string.Join(",", Kanallar.Where(k => Ses.Contains(k)))
             };
+            for (int i = 0; i < Girisler.Count; i++) l.Add("T|giris" + i + "|" + tek(Girisler[i].Key) + "|" + tek(Girisler[i].Ad));
             foreach (var kv in T.Where(x => x.Value.Tur != "").OrderBy(x => x.Key))
             {
                 l.Add("T|k" + kv.Key + "|" + string.Join("|", kv.Value.Tur, kv.Value.No, kv.Value.Gecis, kv.Value.Sure, kv.Value.Resim, tek(kv.Value.Giris), tek(kv.Value.Ad)));
@@ -709,7 +712,8 @@ namespace Technoscope
             else if (ad == "sesAdim" && sayi) SesAdim = Math.Max(1, Math.Min(25, n));
             else if (ad == "gainAdim" && sayi) GainAdim = Math.Max(1, Math.Min(12, n));
             else if (ad == "ses") Ses = new HashSet<string>(deger.Split(',').Where(k => Kanallar.Contains(k)));
-            else if (ad == "girisSes") { var p = deger.Split(new[] { '|' }, 3); if (p.Length == 3) { GirisSes = p[0] == "1"; GirisSesKey = p[1]; GirisSesAd = p[2]; } }
+            else if (ad == "girisSes") { var p = deger.Split(new[] { '|' }, 3); if (p.Length == 3 && p[0] == "1") Girisler.Add(new GirisSesi { Key = p[1], Ad = p[2] }); }   // v6.5 ve öncesi: tek giriş
+            else if (Regex.IsMatch(ad, @"^giris\d+$")) { var p = deger.Split(new[] { '|' }, 2); if (p.Length == 2) Girisler.Add(new GirisSesi { Key = p[0], Ad = p[1] }); }
             else if (Regex.IsMatch(ad, @"^y\d+,\d+$")) { var t = Al(ad.Substring(1)); if (t != null) t.Yazi = deger; }   // tuşun kendi satırından sonra gelir
             else if (Regex.IsMatch(ad, @"^k\d+,\d+$"))
             {
@@ -1332,10 +1336,10 @@ namespace Technoscope
         {
             var a = Al(); var s = VmixMotor.Son;
             var l = TusAyar.Kanallar.Where(k => a.Ses.Contains(k)).Select(k => new[] { k, k == "master" ? "Master" : "Bus " + k.ToUpperInvariant() }).ToList();
-            if (a.GirisSes)
+            foreach (var g in a.Girisler)
             {
-                bool birden; string k = VmixMotor.Bul(s, a.GirisSesKey, a.GirisSesAd, true, out birden);
-                l.Add(new[] { k ?? "", k != null ? VmixMotor.Sade(s.D[k].Ad, s.D[k].CagriNo) : a.GirisSesAd != "" ? VmixMotor.Sade(a.GirisSesAd, null) : Dil.T("Giriş seçin", "Choose input", "Eingang wählen") });
+                bool birden; string k = VmixMotor.Bul(s, g.Key, g.Ad, true, out birden);
+                l.Add(new[] { k ?? "", k != null ? VmixMotor.Sade(s.D[k].Ad, s.D[k].CagriNo) : VmixMotor.Sade(g.Ad, null) });
             }
             return l;
         }
@@ -4573,11 +4577,11 @@ namespace Technoscope
                 kontrol(Depo.IceAktar(new[] { "N|baslik|x" }, logoK) == null && Depo.IceAktar(new string[0], logoK) == null, "Yabancı dosya içe aktarılmaz");
 
                 // ---- v6.3: vMix tuşları ----
-                var ta = new Ayar(); ta.Tus.Sutun = 5; ta.Tus.TusBoy = 72; ta.Tus.Kisayol = "Ctrl+Shift+Q"; ta.Tus.BosGizle = true; ta.Tus.GirisSes = true; ta.Tus.GirisSesKey = "g-1"; ta.Tus.GirisSesAd = "Mikrofon | 1"; ta.Tus.Ses = new HashSet<string> { "master", "c" };
+                var ta = new Ayar(); ta.Tus.Sutun = 5; ta.Tus.TusBoy = 72; ta.Tus.Kisayol = "Ctrl+Shift+Q"; ta.Tus.BosGizle = true; ta.Tus.Girisler.Add(new TusAyar.GirisSesi { Key = "g-1", Ad = "Mikrofon | 1" }); ta.Tus.Girisler.Add(new TusAyar.GirisSesi { Key = "g-2", Ad = "AKG" }); ta.Tus.Ses = new HashSet<string> { "master", "c" };
                 ta.Tus.T["2,4"] = new VmixTus { Tur = "key", No = 7, Giris = "a-1", Ad = "Logo | sol.png", Yazi = "Reklam | 1", Resim = 5 }; ta.Tus.T["0,1"] = new VmixTus { Tur = "islev", Gecis = "fade", Sure = 750, Resim = 0 };
                 var tb = Depo.Coz(Depo.Satirlar(ta)).Tus; var tk = tb.Al("2,4"); var tf = tb.Al("0,1");
                 int tm, tv; kontrol(TusPencereAyar.KisayolCoz(tb.Kisayol, out tm, out tv) && tm == 6 && tv == (int)Keys.Q && !TusPencereAyar.KisayolCoz("", out tm, out tv) && tb.TusBoy == 72 && tb.BosGizle, "Tuş penceresi ayarları ve kısayol");
-                kontrol(tb.Sutun == 5 && tb.GirisSesAd == "Mikrofon | 1" && tb.Ses.SetEquals(ta.Tus.Ses) && tk != null && tk.No == 7 && tk.Ad == "Logo | sol.png" && tk.Yazi == "Reklam | 1" && tf.Yazi == "" && tk.Resim == 5 && tf != null && tf.Sure == 750, "vMix tuşları kaydedilip okunur");
+                kontrol(tb.Sutun == 5 && tb.Girisler.Count == 2 && tb.Girisler[0].Ad == "Mikrofon | 1" && tb.Girisler[1].Key == "g-2" && tb.Ses.SetEquals(ta.Tus.Ses) && tk != null && tk.No == 7 && tk.Ad == "Logo | sol.png" && tk.Yazi == "Reklam | 1" && tf.Yazi == "" && tk.Resim == 5 && tf != null && tf.Sure == 750, "vMix tuşları kaydedilip okunur");
                 var th = Depo.HazirOlustur(ta, "x");
                 var tg = new Ayar(); tg.Tus.TusBoy = 90; tg.Tus.T["5,5"] = new VmixTus { Tur = "onizle" };
                 Depo.HazirUygula(tg, Depo.Coz(Depo.Satirlar(new Ayar { Hazirlar = { th } })).Hazirlar[0]);
@@ -6977,14 +6981,17 @@ namespace Technoscope
                 c.CheckedChanged += (o, e) => { if (yaziyor) return; if (c.Checked) A.Tus.Ses.Add(k); else A.Tus.Ses.Remove(k); TusDegisti(); };
                 p.Controls.Add(c);
             }
-            var chkGirisSes = new CheckBox { Text = Dil.T("Giriş sesi", "Input audio", "Eingangston"), Location = new Point(x1, 331), AutoSize = true };
-            var cmbGirisSes = new ComboBox { Location = new Point(x2, 328), Size = new Size(w2, 26), DropDownStyle = ComboBoxStyle.DropDownList };
+            p.Controls.Add(new Label { Text = Dil.T("Giriş sesleri", "Input audio", "Eingangston"), Location = new Point(x1, 333), AutoSize = true });
+            var btnGirisSes = new Button { Location = new Point(x2, 327), Size = new Size(w2, 28), FlatStyle = FlatStyle.System };
+            Action girisSesYaz = () => btnGirisSes.Text = A.Tus.Girisler.Count == 0 ? Dil.T("Giriş seç…", "Choose inputs…", "Eingänge wählen…")
+                : A.Tus.Girisler.Count == 1 ? VmixMotor.Sade(A.Tus.Girisler[0].Ad, null) : A.Tus.Girisler.Count + Dil.T(" giriş seçili…", " inputs selected…", " Eingänge gewählt…");
+            btnGirisSes.Click += (o, e) => { if (GirisSesSec()) { girisSesYaz(); TusDegisti(); } };
             p.Controls.Add(new Label { Text = Dil.T("Tekerlek adımı:  ses %", "Wheel step:  volume %", "Radschritt:  Ton %"), Location = new Point(x1, 367), AutoSize = true });
             var nudSesAdim = new NumericUpDown { Location = new Point(724, 364), Size = new Size(48, 26), Minimum = 1, Maximum = 25, Value = 5 };
             p.Controls.Add(new Label { Text = "gain dB", Location = new Point(792, 367), AutoSize = true });
             var nudGainAdim = new NumericUpDown { Location = new Point(850, 364), Size = new Size(48, 26), Minimum = 1, Maximum = 12, Value = 1 };
             p.Controls.Add(Gri(Dil.T("Tekerlek: ses · Ctrl + tekerlek: gain · Ada tıkla: sessiz / aç", "Wheel: volume · Ctrl + wheel: gain · Click name: mute", "Rad: Ton · Strg + Rad: Gain · Name anklicken: stumm"), x1, 398, 390, 34));
-            p.Controls.AddRange(new Control[] { chkGirisSes, cmbGirisSes, nudSesAdim, nudGainAdim });
+            p.Controls.AddRange(new Control[] { btnGirisSes, nudSesAdim, nudGainAdim });
             ipucu.SetToolTip(cmbResim, Dil.T("Görüntüler yalnızca vMix bu bilgisayardaysa gelir. Fonksiyon tuşunda Preview'deki giriş görünür.", "Pictures only work when vMix runs on this computer. A Function button shows the input in Preview.", "Bilder nur, wenn vMix auf diesem Rechner läuft. Eine Funktionstaste zeigt den Eingang in Preview."));
 
             // vMix'teki girişleri listeye yazar; seçili giriş vMix'te yoksa en üstte adıyla durur
@@ -7049,13 +7056,6 @@ namespace Technoscope
             });
             nudSure2.ValueChanged += (o, e) => degistir(t => t.Sure = (int)nudSure2.Value);
             cmbResim.SelectedIndexChanged += (o, e) => degistir(t => t.Resim = sureler[cmbResim.SelectedIndex]);
-            chkGirisSes.CheckedChanged += (o, e) => { if (!yaziyor) { A.Tus.GirisSes = chkGirisSes.Checked; TusDegisti(); } };
-            cmbGirisSes.DropDown += (o, e) => girisYaz(cmbGirisSes, A.Tus.GirisSesKey, A.Tus.GirisSesAd, true);
-            cmbGirisSes.SelectedIndexChanged += (o, e) =>
-            {
-                var s = cmbGirisSes.SelectedItem as TusSecim; if (yaziyor || s == null) return;
-                A.Tus.GirisSesKey = s.Key; A.Tus.GirisSesAd = s.Ad; if (!chkGirisSes.Checked) chkGirisSes.Checked = true; else TusDegisti();
-            };
             nudSesAdim.ValueChanged += (o, e) => { if (!yaziyor) { A.Tus.SesAdim = (int)nudSesAdim.Value; TusDegisti(); } };
             nudGainAdim.ValueChanged += (o, e) => { if (!yaziyor) { A.Tus.GainAdim = (int)nudGainAdim.Value; TusDegisti(); } };
 
@@ -7068,14 +7068,15 @@ namespace Technoscope
                     yaziyor = true;
                     nudSesAdim.Value = A.Tus.SesAdim; nudGainAdim.Value = A.Tus.GainAdim;
                     for (int i = 0; i < chkSes.Length; i++) chkSes[i].Checked = A.Tus.Ses.Contains(TusAyar.Kanallar[i]);
-                    chkGirisSes.Checked = A.Tus.GirisSes; yaziyor = false;
+                    yaziyor = false;
                     izgara.Secili = "0,0"; girisler = null;
                     KisayolKur();
                 }
                 var sy = izgara.Secili.Split(','); if (int.Parse(sy[0]) >= A.Tus.Satir || int.Parse(sy[1]) >= A.Tus.Sutun) { izgara.Secili = "0,0"; secimYaz(); }
                 // Girişler değiştiyse listeleri tazele; açık listeye dokunma
                 string imza = s.D == null ? "" : string.Join("\n", s.D.Where(g => g.Key.StartsWith("giris:")).Select(g => g.Key + g.Value.No + g.Value.Ad));
-                if (imza != girisler && !cmbGiris.DroppedDown && !cmbGirisSes.DroppedDown) { girisler = imza; secimYaz(); girisYaz(cmbGirisSes, A.Tus.GirisSesKey, A.Tus.GirisSesAd, true); }
+                if (imza != girisler && !cmbGiris.DroppedDown) { girisler = imza; secimYaz(); }
+                girisSesYaz();
                 lblVmix.Text = s.Uyari == "" ? "● " + Dil.T("vMix'e bağlı", "Connected to vMix", "Mit vMix verbunden") : VmixMotor.UyariMetni(s.Uyari);
                 lblVmix.ForeColor = s.Uyari == "" ? Tema.Yesil : s.Uyari == "bekle" ? Tema.Ikincil : Turuncu;
                 izgara.Invalidate();
@@ -7120,6 +7121,40 @@ namespace Technoscope
             VmixMotor.Surum++;
             if (tusSayfaYaz != null) tusSayfaYaz(true);
             if (tusPencere != null) tusPencere.Yenile();
+        }
+
+        // Sesi gösterilecek girişleri işaretleyerek seçtirir; vMix'te şu an olmayan seçili giriş de listede kalır
+        bool GirisSesSec()
+        {
+            var s = VmixMotor.Son;
+            var liste = new List<TusAyar.GirisSesi>(); var yazilar = new List<string>(); var secili = new HashSet<int>();
+            var kalan = A.Tus.Girisler.ToList();
+            if (s.D != null)
+                foreach (var kv in s.D.Where(g => g.Key.StartsWith("giris:") && g.Value.Yuzde >= 0))
+                {
+                    var eski = kalan.FirstOrDefault(g => "giris:" + g.Key == kv.Key);
+                    if (eski != null) { kalan.Remove(eski); secili.Add(liste.Count); }
+                    liste.Add(new TusAyar.GirisSesi { Key = kv.Key.Substring(6), Ad = kv.Value.Ad });
+                    yazilar.Add(kv.Value.No + "  ·  " + VmixMotor.Sade(kv.Value.Ad, kv.Value.CagriNo));
+                }
+            foreach (var g in kalan)
+            {
+                secili.Add(liste.Count); liste.Add(g);
+                yazilar.Add(VmixMotor.Sade(g.Ad, null) + (s.D == null ? "" : Dil.T("  (vMix'te yok)", "  (not in vMix)", "  (nicht in vMix)")));
+            }
+            if (liste.Count == 0) { MessageBox.Show(this, Dil.T("Giriş listesi için vMix açık ve bağlı olmalı.", "vMix must be open and connected to list the inputs.", "Für die Eingangsliste muss vMix laufen und verbunden sein."), Baslik); return false; }
+            using (var f = new Form { Text = Dil.T("Giriş sesleri", "Input audio", "Eingangston"), ClientSize = new Size(360, 340), StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, AutoScaleMode = AutoScaleMode.Dpi })
+            {
+                var lb = new CheckedListBox { Location = new Point(12, 12), Size = new Size(336, 272), CheckOnClick = true, IntegralHeight = false };
+                for (int i = 0; i < liste.Count; i++) lb.Items.Add(yazilar[i], secili.Contains(i));
+                var tamam = new Button { Text = Dil.T("Tamam", "OK", "OK"), DialogResult = DialogResult.OK, Location = new Point(162, 296), Size = new Size(90, 30) };
+                var vazgec = new Button { Text = Dil.T("Vazgeç", "Cancel", "Abbrechen"), DialogResult = DialogResult.Cancel, Location = new Point(258, 296), Size = new Size(90, 30) };
+                f.Controls.AddRange(new Control[] { lb, tamam, vazgec });
+                f.AcceptButton = tamam; f.CancelButton = vazgec;
+                if (f.ShowDialog(this) != DialogResult.OK) return false;
+                A.Tus.Girisler = lb.CheckedIndices.Cast<int>().Select(i => liste[i]).ToList();
+                return true;
+            }
         }
 
         // Virtual Stream Deck / Stream Deck yedeğindeki vMix tuşlarını tuş penceresine alır
@@ -7190,10 +7225,10 @@ namespace Technoscope
                     }
                     int v; if (t.Resim > 0 && s.D[k].Goruntu) ist[k] = ist.TryGetValue(k, out v) ? Math.Min(v, t.Resim) : t.Resim;
                 }
-            if (A.Tus.GirisSes)
+            foreach (var g in A.Tus.Girisler)
             {
-                string k = VmixMotor.Bul(s, A.Tus.GirisSesKey, A.Tus.GirisSesAd, true, out birden);
-                if (k != null) { string ad = yeniAd(k, A.Tus.GirisSesAd); if (k.Substring(6) != A.Tus.GirisSesKey || ad != A.Tus.GirisSesAd) { A.Tus.GirisSesKey = k.Substring(6); A.Tus.GirisSesAd = ad; yazildi = true; } }
+                string k = VmixMotor.Bul(s, g.Key, g.Ad, true, out birden);
+                if (k != null) { string ad = yeniAd(k, g.Ad); if (k.Substring(6) != g.Key || ad != g.Ad) { g.Key = k.Substring(6); g.Ad = ad; yazildi = true; } }
             }
             VmixMotor.Istenen = ist;
             if (yazildi) Kaydet();
