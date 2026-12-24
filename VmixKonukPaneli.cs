@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("6.30.0.0")]
-[assembly: AssemblyFileVersion("6.30.0.0")]
+[assembly: AssemblyVersion("6.31.0.0")]
+[assembly: AssemblyFileVersion("6.31.0.0")]
 
 namespace Technoscope
 {
@@ -584,11 +584,16 @@ namespace Technoscope
     // Elgato yedeği / profil dosyası (zip): sayfaların manifest.json'larından Kamil vMix Panel eklentisinin tuşlarını okur
     static class StreamDeckYedek
     {
-        const string OnEk = "com.kamil.vmixpanel.vmix.";
+        const string OnEk = "com.kamil.vmixpanel.vmix.", PanelOnEk = "com.kamil.vmixpanel.", KulaklikOnEk = "com.kamil.kulaklik.", Efektler = "com.elgato.streamdeck.soundboard.playaudio";
+        const string Zipte = "zip:";   // tuş resmi henüz yedeğin içinde
+        static readonly string[] Kulakliklar = { "tascam", "airpods", "castor", "realtek", "px8" };   // Voicemeeter'daki düğme sırası
+        static readonly string[] KulaklikAdlari = { "Castor Pro", "AirPods", "AKG", "Realtek", "PX8" };
         public class Sayfa
         {
             public string Aygit = "", Ornek = "";
             public int Sutun = 1, Satir = 1, Atlanan;
+            public int EfektSes = -1;            // ses efektlerinin en sık düzeyi; -1: efekt yok
+            public string EfektCikisKimlik = "";
             public Dictionary<string, VmixTus> Tuslar = new Dictionary<string, VmixTus>();
         }
 
@@ -618,22 +623,84 @@ namespace Technoscope
                         s.Sutun = Math.Max(s.Sutun, sutun + 1); s.Satir = Math.Max(s.Satir, satir + 1);
                         var t = Tus(Json.Yazi(e.Value, "UUID") ?? "", Json.Al(e.Value, "Settings"));
                         if (t == null) s.Atlanan++; else s.Tuslar[TusAyar.Yer(satir, sutun)] = t;
+                        // Tuşun kendi resmi varsa logo olarak gelsin
+                        if (t != null && t.Tur == "efekt")   // kulaklık tuşlarının resmini eklenti çiziyor, yedekteki eski kalıyor
+                        {
+                            var durumlar = Json.Dizi(e.Value, "States"); var resim = durumlar.Count > 0 ? Json.Yazi(durumlar[0], "Image") : null;
+                            if (!string.IsNullOrEmpty(resim)) t.Ad = Zipte + kv.Key.Substring(0, kv.Key.LastIndexOf('/') + 1) + resim;
+                        }
                     }
                     if (s.Tuslar.Count == 0) continue;
+                    var sesler = eylemler.Values.Where(x => Json.Yazi(x, "UUID") == Efektler).Select(x => Json.Al(x, "Settings")).ToList();
+                    if (sesler.Count > 0)
+                    {
+                        int n; s.EfektSes = sesler.Select(x => int.TryParse(Json.Yazi(x, "volume") ?? "", out n) ? Math.Max(0, Math.Min(100, n)) : 100).GroupBy(x => x).OrderByDescending(g => g.Count()).First().Key;
+                        s.EfektCikisKimlik = sesler.Select(x => Json.Yazi(x, "outputType") ?? "").GroupBy(x => x).OrderByDescending(g => g.Count()).First().Key;
+                    }
                     // Aygıt adı profilin kendi manifest'inde: …/X.sdProfile/Profiles/<sayfa>/manifest.json → …/X.sdProfile/manifest.json
                     int i = kv.Key.LastIndexOf("Profiles/", StringComparison.OrdinalIgnoreCase);
                     object profil;
                     string model = i >= 0 && dosyalar.TryGetValue(kv.Key.Substring(0, i) + "manifest.json", out profil) ? Json.Yazi(profil, "Device.Model") ?? "" : "";
                     s.Aygit = model == "UI Stream Deck" ? "Virtual Stream Deck" : "Stream Deck";
-                    s.Ornek = string.Join(", ", s.Tuslar.Values.Select(t => t.Yazi != "" ? t.Yazi : t.Ad).Where(x => x != "").Distinct().Take(3));
+                    s.Ornek = string.Join(", ", s.Tuslar.Values.Select(t => t.Yazi != "" ? t.Yazi : t.Tur == "efekt" || t.Tur == "vm" ? "" : t.Ad).Where(x => x != "").Distinct().Take(3));
                     sonuc.Add(s);
                 }
             }
             return sonuc.OrderByDescending(s => s.Aygit == "Virtual Stream Deck").ThenByDescending(s => s.Tuslar.Count).ToList();
         }
 
+        // Seçilen sayfanın tuş resimlerini yedekten çıkarıp logo klasörüne koyar
+        public static void Resimler(Stream kaynak, Sayfa s)
+        {
+            using (var zip = new ZipArchive(kaynak, ZipArchiveMode.Read, true))
+                foreach (var t in s.Tuslar.Values.Where(x => x.Ad.StartsWith(Zipte)))
+                {
+                    var ad = t.Ad.Substring(Zipte.Length); t.Ad = "";
+                    var girdi = zip.Entries.FirstOrDefault(x => x.FullName.Replace('\\', '/') == ad);
+                    if (girdi == null) continue;
+                    var gecici = Path.Combine(Path.GetTempPath(), Path.GetFileName(ad));
+                    try
+                    {
+                        using (var k = girdi.Open()) using (var h = File.Create(gecici)) k.CopyTo(h);
+                        t.Ad = TusLogo.Kopyala(gecici);
+                    }
+                    catch { }
+                    finally { try { File.Delete(gecici); } catch { } }
+                }
+        }
+
+        // "{0.0.0.00000000}.{kimlik}" → Windows'taki cihaz adı ("Hoparlör (Aygıt)")
+        public static string CikisAdi(string kimlik)
+        {
+            var m = Regex.Match(kimlik, @"\.(\{[0-9a-fA-F-]+\})$");
+            if (!m.Success || Path.DirectorySeparatorChar != '\\') return "";
+            try
+            {
+                using (var kok = Microsoft.Win32.RegistryKey.OpenBaseKey(Microsoft.Win32.RegistryHive.LocalMachine, Microsoft.Win32.RegistryView.Registry64))
+                using (var a = kok.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\Render\" + m.Groups[1].Value + @"\Properties"))
+                {
+                    if (a == null) return "";
+                    var ad = a.GetValue("{a45c254e-df1c-4efd-8020-67d146a850e0},2") as string; var aygit = a.GetValue("{b3f8fa53-0004-438e-9003-51a46e139bfc},6") as string;
+                    return ad == null ? "" : aygit == null ? ad : ad + " (" + aygit + ")";
+                }
+            }
+            catch { return ""; }
+        }
+
         static VmixTus Tus(string uuid, object ayar)
         {
+            if (uuid == Efektler)
+            {
+                var yol = Json.Yazi(ayar, "path") ?? "";
+                return yol == "" ? null : new VmixTus { Tur = "efekt", Gecis = "cal", Giris = Path.DirectorySeparatorChar == '\\' ? yol.Replace('/', '\\') : yol };
+            }
+            if (uuid.StartsWith(KulaklikOnEk))
+            {
+                int i = Array.IndexOf(Kulakliklar, uuid.Substring(KulaklikOnEk.Length));
+                return i < 0 ? null : new VmixTus { Tur = "vm", Gecis = "dugme", No = i + 1, Yazi = KulaklikAdlari[i] };
+            }
+            if (uuid.StartsWith(PanelOnEk) && VmixMotor.Ekler.Any(g => g[0] == "panel" && g[1] == uuid.Substring(PanelOnEk.Length)))
+                return new VmixTus { Tur = "panel", Gecis = uuid.Substring(PanelOnEk.Length) };
             if (!uuid.StartsWith(OnEk)) return null;
             string tur = uuid.Substring(OnEk.Length), gecis = Json.Yazi(ayar, "gecis") ?? "";
             if (tur == "cut" || tur == "fade" || tur == "stinger" || tur == "merge") { gecis = tur; tur = "islev"; }   // eklentinin eski tuşları
@@ -1781,7 +1848,7 @@ namespace Technoscope
             if (bos && !Ayar && a.BosGizle) return;
             var dis = r; float h = Math.Max(1f, r.Width * Halka); r.Inflate(-h, -h);   // halka tuşun içinde
             float k = r.Width / 144f; Color serit = Color.FromArgb(90, 90, 96), kirmizi = Color.FromArgb(214, 32, 24);
-            string ust = "", isim = ""; Color isimRenk = Color.White; Image resim = null; bool ikon = false, buyuk = false, logoResim = false;
+            string ust = "", isim = ""; Color isimRenk = Color.White; Image resim = null; bool ikon = false, buyuk = false, logoResim = false; Image kapak = null;
             Color zemin = Color.Black;
             if (!bos && t.GirisIster)
             {
@@ -1816,6 +1883,8 @@ namespace Technoscope
                 isim = t.Yazi.Trim() != "" ? t.Yazi.Trim() : t.Giris == "" ? Dil.T("Ses seç", "Choose sound", "Ton wählen") : Path.GetFileNameWithoutExtension(t.Giris);
                 if (Efekt.Caliyor(t.Giris)) zemin = Color.FromArgb(200, 36, 30);
                 if (t.Giris == "") isimRenk = Color.FromArgb(255, 170, 70);
+                // Kendi resmi olan ve ad yazılmamış efekt tuşu: resim tuşun tamamını kaplar (yazısı zaten resimde)
+                if (t.Yazi.Trim() == "" && t.Giris != "" && t.Ad != "" && !t.Ad.StartsWith("@") && TusLogo.Al(t.Ad) != null) { kapak = TusLogo.Al(t.Ad); isim = ""; }
             }
             else if (!bos && t.Tur == "vm")
             {
@@ -1859,7 +1928,12 @@ namespace Technoscope
                 if (!bos)
                 {
                     var eski = g.Save(); g.SetClip(yol, System.Drawing.Drawing2D.CombineMode.Intersect);
-                    if (t.Tur == "ptz")
+                    if (kapak != null)
+                    {
+                        g.DrawImage(kapak, r);
+                        if (Efekt.Caliyor(t.Giris)) using (var p = new Pen(Color.FromArgb(255, 214, 0), 16 * k)) g.DrawPath(p, yol);   // çalıyor
+                    }
+                    else if (t.Tur == "ptz")
                         using (var f = new Font("Arial", 56 * k, FontStyle.Bold, GraphicsUnit.Pixel)) using (var of2 = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
                             g.DrawString(t.No.ToString(), f, Brushes.White, new RectangleF(r.X, r.Y + 28 * k, r.Width, 82 * k), of2);
                     else if ((t.Tur == "komut" || t.Tur == "panel" || t.Tur == "efekt" || t.Tur == "vm") && TusLogo.Al(t.Ad) != null)
@@ -5355,11 +5429,14 @@ namespace Technoscope
                             "\"1,0\":{\"UUID\":\"com.kamil.vmixpanel.vmix.onizle\",\"Settings\":{\"giris\":\"a-1\",\"girisAd\":\"Deniz\"}}," +
                             "\"7,0\":{\"UUID\":\"com.kamil.vmixpanel.vmix.islev\",\"Settings\":{\"gecis\":\"key\",\"giris\":\"l-1\",\"girisAd\":\"Logo.png\",\"yazi\":\"LOGO\",\"resim\":5}}," +
                             "\"5,1\":{\"UUID\":\"com.kamil.vmixpanel.vmix.islev\",\"Settings\":{\"gecis\":\"merge\"}}," +
+                            "\"0,2\":{\"UUID\":\"com.kamil.vmixpanel.kayan\",\"Settings\":{}}," +
+                            "\"1,2\":{\"UUID\":\"com.kamil.kulaklik.airpods\",\"Settings\":{}}," +
+                            "\"2,2\":{\"UUID\":\"com.elgato.streamdeck.soundboard.playaudio\",\"Settings\":{\"path\":\"D:/x/Gulme.mp3\",\"volume\":60}}," +
                             "\"0,5\":{\"UUID\":\"com.elgato.streamdeck.page.next\",\"Settings\":{}}}}]}");
                     }
                     ms.Position = 0;
                     var sy = StreamDeckYedek.Oku(ms);
-                    kontrol(sy.Count == 1 && sy[0].Aygit == "Virtual Stream Deck" && sy[0].Sutun == 8 && sy[0].Satir == 6 && sy[0].Atlanan == 1 && sy[0].Tuslar.Count == 3
+                    kontrol(sy.Count == 1 && sy[0].Aygit == "Virtual Stream Deck" && sy[0].Sutun == 8 && sy[0].Satir == 6 && sy[0].Atlanan == 1 && sy[0].Tuslar.Count == 6 && sy[0].EfektSes == 60 && sy[0].Tuslar.Values.Any(x => x.Tur == "panel" && x.Gecis == "kayan") && sy[0].Tuslar.Values.Any(x => x.Tur == "vm" && x.No == 2) && sy[0].Tuslar.Values.Any(x => x.Tur == "efekt" && x.Giris.EndsWith("Gulme.mp3"))
                         && sy[0].Tuslar["0,1"].Tur == "onizle" && sy[0].Tuslar["0,1"].Ad == "Deniz" && sy[0].Tuslar["0,7"].Tur == "key" && sy[0].Tuslar["0,7"].Yazi == "LOGO" && sy[0].Tuslar["0,7"].Resim == 5
                         && sy[0].Tuslar["1,5"].Gecis == "merge", "Stream Deck yedeğinden vMix tuşları okunur");
                 }
@@ -8101,21 +8178,28 @@ namespace Technoscope
                 catch (Exception ex) { MessageBox.Show(this, Dil.T("Dosya okunamadı: ", "Could not read the file: ", "Datei konnte nicht gelesen werden: ") + ex.Message, Baslik, MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
                 if (sayfalar.Count == 0)
                 {
-                    MessageBox.Show(this, Dil.T("Bu yedekte aktarılabilecek vMix tuşu yok.\n\nYalnızca Kamil vMix Panel eklentisinin Preview, Program ve Fonksiyon tuşları aktarılır. Resmî vMix eklentisinin tuş ayarları yedeğin içinde bulunmaz.",
-                        "This backup has no vMix buttons that can be imported.\n\nOnly the Preview, Program and Function buttons of the Kamil vMix Panel plugin can be imported. The settings of the official vMix plugin's buttons are not in the backup.",
-                        "Diese Sicherung enthält keine importierbaren vMix-Tasten.\n\nNur die Preview-, Program- und Funktionstasten des Plugins „Kamil vMix Panel“ werden übernommen. Die Einstellungen des offiziellen vMix-Plugins stehen nicht in der Sicherung."), Baslik);
+                    MessageBox.Show(this, Dil.T("Bu yedekte aktarılabilecek tuş yok.\n\nKamil vMix Panel eklentisinin tuşları, Stream Deck ses efekti (Play Audio) tuşları ve kulaklık tuşları aktarılır. Resmî vMix eklentisinin tuş ayarları yedeğin içinde bulunmaz.",
+                        "This backup has no buttons that can be imported.\n\nButtons of the Kamil vMix Panel plugin, Stream Deck Play Audio buttons and headphone buttons can be imported. The settings of the official vMix plugin's buttons are not in the backup.",
+                        "Diese Sicherung enthält keine importierbaren Tasten.\n\nÜbernommen werden die Tasten des Plugins „Kamil vMix Panel“, Stream-Deck-Audiotasten (Play Audio) und Kopfhörertasten. Die Einstellungen des offiziellen vMix-Plugins stehen nicht in der Sicherung."), Baslik);
                     return;
                 }
                 var s = sayfalar[0];
                 if (sayfalar.Count > 1) { s = TusSayfaSec(sayfalar); if (s == null) return; }
                 if (A.Tus.T.Values.Any(t => t.Tur != "") && MessageBox.Show(this, Dil.T("Penceredeki tuşlar silinip yedektekiler gelsin mi?", "Replace the buttons in the window with the ones from the backup?", "Tasten im Fenster durch die aus der Sicherung ersetzen?"),
                         Baslik, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+                try { using (var f = File.OpenRead(d.FileName)) StreamDeckYedek.Resimler(f, s); } catch { }
+                if (s.EfektSes >= 0)
+                {
+                    A.Tus.EfektSes = s.EfektSes;
+                    var cikis = StreamDeckYedek.CikisAdi(s.EfektCikisKimlik);
+                    if (cikis != "" && Efekt.CikisAdlari().Contains(cikis)) A.Tus.EfektCikis = cikis;
+                }
                 A.Tus.T.Clear();
                 A.Tus.Sutun = s.Sutun; A.Tus.Satir = s.Satir;
                 foreach (var kv in s.Tuslar) A.Tus.T[kv.Key] = kv.Value;
                 TuslarYenilendi();
                 TusDegisti();
-                lblAltDurum.Text = s.Tuslar.Count + Dil.T(" vMix tuşu alındı", " vMix buttons imported", " vMix-Tasten übernommen") + (s.Atlanan > 0 ? Dil.T(" · aktarılamayan tuş: ", " · buttons not imported: ", " · nicht übernommen: ") + s.Atlanan : "");
+                lblAltDurum.Text = s.Tuslar.Count + Dil.T(" tuş alındı", " buttons imported", " Tasten übernommen") + (s.Atlanan > 0 ? Dil.T(" · aktarılamayan tuş: ", " · buttons not imported: ", " · nicht übernommen: ") + s.Atlanan : "");
             }
         }
 
@@ -8125,7 +8209,7 @@ namespace Technoscope
             using (var f = new Form { Text = Dil.T("Hangi sayfa?", "Which page?", "Welche Seite?"), ClientSize = new Size(420, 250), StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, AutoScaleMode = AutoScaleMode.Dpi })
             {
                 var lb = new ListBox { Location = new Point(12, 12), Size = new Size(396, 186), IntegralHeight = false };
-                foreach (var s in l) lb.Items.Add(s.Aygit + " · " + s.Sutun + "×" + s.Satir + " · " + s.Tuslar.Count + Dil.T(" vMix tuşu", " vMix buttons", " vMix-Tasten") + " · " + s.Ornek);
+                foreach (var s in l) lb.Items.Add(s.Aygit + " · " + s.Sutun + "×" + s.Satir + " · " + s.Tuslar.Count + Dil.T(" tuş", " buttons", " Tasten") + " · " + s.Ornek);
                 lb.SelectedIndex = 0;
                 var tamam = new Button { Text = Dil.T("Al", "Import", "Übernehmen"), DialogResult = DialogResult.OK, Location = new Point(222, 208), Size = new Size(90, 30) };
                 var vazgec = new Button { Text = Dil.T("Vazgeç", "Cancel", "Abbrechen"), DialogResult = DialogResult.Cancel, Location = new Point(318, 208), Size = new Size(90, 30) };
