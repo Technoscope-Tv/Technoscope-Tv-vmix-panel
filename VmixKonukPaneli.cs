@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("6.22.0.0")]
-[assembly: AssemblyFileVersion("6.22.0.0")]
+[assembly: AssemblyVersion("6.23.0.0")]
+[assembly: AssemblyFileVersion("6.23.0.0")]
 
 namespace Technoscope
 {
@@ -745,7 +745,7 @@ namespace Technoscope
         public class Durum
         {
             public Dictionary<string, Seviye> D;     // "master", "a"…"g", "giris:<key>"; null = vMix'e ulaşılamıyor
-            public List<string[]> Gecis = new List<string[]>();   // vMix'teki geçiş düğmeleri: numara, efekt
+            public List<string[]> Gecis = new List<string[]>();   // vMix'teki geçiş düğmeleri: numara, efekt, süre
             public string Uyari = "bekle";           // "" iyi; bekle, web, kapali, yanit, ag
             public bool[] Kanallar = new bool[5];   // stream 1…5 açık mı
             public bool Kayit, Stream, TamEkran;
@@ -873,7 +873,7 @@ namespace Technoscope
             }
             foreach (System.Xml.XmlNode n in x.SelectNodes("/vmix/transitions/transition"))
             {
-                var e = n as System.Xml.XmlElement; if (e != null) s.Gecis.Add(new[] { e.GetAttribute("number"), e.GetAttribute("effect") });
+                var e = n as System.Xml.XmlElement; if (e != null) s.Gecis.Add(new[] { e.GetAttribute("number"), e.GetAttribute("effect"), e.GetAttribute("duration") });
             }
             return s;
         }
@@ -981,6 +981,16 @@ namespace Technoscope
                 if (d != null) return "?Function=Transition" + d[0];
             }
             return "?Function=" + f + "&Duration=" + (t.Sure == 0 ? 1000 : t.Sure);
+        }
+
+        // Geçiş tuşunun süresi (ms): elle verilen, yoksa vMix'teki aynı geçiş düğmesininki, o da yoksa 1000. 0: süresi olmayan tuş / bilinmiyor
+        public static int GecisSuresi(VmixTus t, Durum s)
+        {
+            if (t.Tur != "islev" || t.Gecis == "cut" || t.Gecis == "stinger") return 0;
+            if (t.Sure > 0) return t.Sure;
+            if (s.D == null) return 0;
+            var d = s.Gecis.FirstOrDefault(g => string.Equals(g[1], GecisFonksiyon(t.Gecis), StringComparison.OrdinalIgnoreCase));
+            int ms; return d != null && int.TryParse(d[2], out ms) && ms > 0 ? ms : 1000;
         }
 
         public static void Bas(string yer, VmixTus t)
@@ -1362,7 +1372,17 @@ namespace Technoscope
 
         // Ayar sekmesinde sürükle-bırak: boş yere taşır, dolu tuşla yer değiştirir
         string surukle = ""; Point suruBas;
-        public Action Tasindi;
+        public Action Tasindi, SureDegisti;
+        // Açık tuş penceresinde geçiş tuşunun üstünde tekerlek: süre ±100 ms
+        public void Tekerlek(Point p, int delta)
+        {
+            string y = Neresi(p); if (y == "" || delta == 0 || Ayar) return;
+            var t = Al().Al(y); if (t == null) return;
+            int ms = VmixMotor.GecisSuresi(t, VmixMotor.Son); if (ms == 0 && (t.Tur != "islev" || t.Gecis == "cut" || t.Gecis == "stinger")) return;
+            if (ms == 0) ms = 1000;
+            t.Sure = Math.Max(100, Math.Min(60000, ms + (delta > 0 ? 100 : -100))); Tazele();
+            if (SureDegisti != null) SureDegisti();
+        }
         public void Tasi(string kaynak, string hedef)
         {
             var T = Al().T;
@@ -1454,7 +1474,7 @@ namespace Technoscope
             if (bos && !Ayar && a.BosGizle) return;
             var dis = r; float h = Math.Max(1f, r.Width * Halka); r.Inflate(-h, -h);   // halka tuşun içinde
             float k = r.Width / 144f; Color serit = Color.FromArgb(90, 90, 96), kirmizi = Color.FromArgb(214, 32, 24);
-            string ust = "", isim = ""; Color isimRenk = Color.White; Image resim = null; bool ikon = false, buyuk = false;
+            string ust = "", isim = ""; Color isimRenk = Color.White; Image resim = null; bool ikon = false, buyuk = false, logoResim = false;
             Color zemin = Color.Black;
             if (!bos && t.GirisIster)
             {
@@ -1499,7 +1519,11 @@ namespace Technoscope
                 ust = t.Gecis == "stinger" ? "STINGER " + Math.Min(4, t.No) : VmixMotor.GecisAdi(t.Gecis).ToUpperInvariant().Replace("VERTICAL", "V.").Replace("REVERSE", "REV");
                 string b = t.Resim > 0 ? OnizlemeKanali(s) : null; var kr = b == null ? null : VmixMotor.KareAl(b);
                 if (kr != null) { buyuk = true; resim = kr.Kucuk ? kr.Kirpik : kr.Tam; }
-                ikon = resim == null; if (ikon) ust = "";
+                ikon = resim == null;
+                int ms = VmixMotor.GecisSuresi(t, s); string sure = ms > 0 ? ms + " ms" : "";
+                if (ikon && TusLogo.Al(t.Ad) != null) { ikon = false; resim = TusLogo.Al(t.Ad); logoResim = true; isim = sure; }   // kendi logosu: adı üstte, süresi altta
+                else if (ikon) { ust = sure; serit = Color.FromArgb(60, 0, 0, 0); }   // hazır ikonun adı altında yazıyor
+                else if (sure != "") ust += " · " + sure;
             }
             if (!bos && !Ayar && VmixMotor.Hatali(yer)) { isim = t.Tur == "ptz" ? Dil.T("Cevap yok", "No reply", "Keine Antwort") : Dil.T("Gönderilemedi", "Not sent", "Nicht gesendet"); isimRenk = Color.FromArgb(255, 150, 30); }
             using (var yol = Yuvarlak(r, dis.Width * Kose - h))
@@ -1521,6 +1545,11 @@ namespace Technoscope
                     }
                     else if (t.Tur == "komut") KomutIkonu(g, t.Gecis, t.Gecis == "kayit" ? s.Kayit : t.Gecis == "stream" ? VmixMotor.StreamAcik(t, s) : s.TamEkran, zemin == Color.Black ? Color.Empty : Color.White, r, k);
                     else if (ikon) IkonCiz(g, t, r);
+                    else if (logoResim)
+                    {
+                        var alan = new RectangleF(r.X + 14 * k, r.Y + 34 * k, r.Width - 28 * k, 74 * k); float o3 = Math.Min(alan.Width / resim.Width, alan.Height / resim.Height);
+                        g.DrawImage(resim, alan.X + (alan.Width - resim.Width * o3) / 2, alan.Y + (alan.Height - resim.Height * o3) / 2, resim.Width * o3, resim.Height * o3);
+                    }
                     else if (resim != null)
                     {
                         var alan = new RectangleF(r.X, r.Y + 26 * k, r.Width, (buyuk ? 118 : 81) * k); float pay = buyuk && t.Tur == "key" ? 4 * k : 0; alan.Inflate(-pay, -pay);
@@ -1704,6 +1733,7 @@ namespace Technoscope
         // v6.7: sağ üstte simge durumuna küçült ve tam ekran düğmeleri
         bool buyuk; Point eskiYer; Rectangle kucultAlan, buyutAlan, kapatAlan; int uzerinde;   // 1 = küçült, 2 = tam ekran, 3 = kapat
 
+        public Action SureDegisti;
         public TusPencere(Func<TusAyar> al, Action kaydet, Action ayarlar, Action tuslar)
         {
             this.al = al; this.kaydet = kaydet;
@@ -1717,6 +1747,7 @@ namespace Technoscope
             menu.Items.Add(Dil.T("Pencereyi kapat", "Close window", "Fenster schließen"), null, (s, e) => Hide());
             ContextMenuStrip = menu; Disposed += (s, e) => { menu.Dispose(); izgara.Dispose(); ses.Dispose(); if (resim != null) resim.Dispose(); };
             izgara.Kullanildi = () => { if (al().KullanincaGizle) BeginInvoke((Action)Hide); };
+            izgara.SureDegisti = () => { kaydet(); if (SureDegisti != null) SureDegisti(); };
             Yenile(); KonumOku();
         }
 
@@ -1778,7 +1809,11 @@ namespace Technoscope
         }
         protected override void OnMouseUp(MouseEventArgs e) { base.OnMouseUp(e); izgara.FareBirak(); ses.FareBirak(); if (tut.HasValue) { tut = null; KonumYaz(); } }
         protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); izgara.FareCik(); if (uzerinde != 0) { uzerinde = 0; Yansit(); } }
-        protected override void OnMouseWheel(MouseEventArgs e) { base.OnMouseWheel(e); ses.Tekerlek(Kaydir(e, ses).Location, e.Delta); }
+        protected override void OnMouseWheel(MouseEventArgs e)
+        {
+            base.OnMouseWheel(e);
+            if (ses.Bounds.Contains(e.Location)) ses.Tekerlek(Kaydir(e, ses).Location, e.Delta); else izgara.Tekerlek(Kaydir(e, izgara).Location, e.Delta);
+        }
 
         void TamEkran()
         {
@@ -4981,6 +5016,9 @@ namespace Technoscope
                     iz.Tasi("0,0", "0,1"); bool degisti = tsur.Tus.T["0,1"].Gecis == "stream" && tsur.Tus.T["0,0"].Gecis == "kayit";
                     iz.Tasi("0,1", "1,1"); kontrol(degisti && tsur.Tus.T["1,1"].Ad == "@youtube" && !tsur.Tus.T.ContainsKey("0,1"), "Tuş sürüklenerek taşınır, dolu tuşla yer değiştirir");
                 }
+                var tsure = VmixMotor.Coz("<vmix><transitions><transition number=\"2\" effect=\"Wipe\" duration=\"700\"/></transitions></vmix>");
+                kontrol(VmixMotor.GecisSuresi(new VmixTus { Tur = "islev", Gecis = "wipe" }, tsure) == 700 && VmixMotor.GecisSuresi(new VmixTus { Tur = "islev", Gecis = "wipe", Sure = 300 }, tsure) == 300
+                    && VmixMotor.GecisSuresi(new VmixTus { Tur = "islev", Gecis = "fade" }, tsure) == 1000 && VmixMotor.GecisSuresi(new VmixTus { Tur = "islev", Gecis = "cut" }, tsure) == 0, "Geçiş tuşunun süresi");
                 var tw = new Ayar(); tw.Tus.T["0,0"] = new VmixTus { Tur = "komut", Gecis = "stream" }; tw.Tus.T["0,1"] = new VmixTus { Tur = "video", Gecis = "dongu", Giris = "v-1" };
                 var tx = Depo.Coz(Depo.Satirlar(tw)).Tus;
                 kontrol(tx.Al("0,0").Gecis == "stream" && tx.Al("0,1").Tur == "video" && tx.Al("0,1").Gecis == "dongu", "Yeni tuş türleri kaydedilip okunur");
@@ -7342,7 +7380,7 @@ namespace Technoscope
             Func<string, bool> fonk = tur => tur == "key" || tur == "islev" || tur == "komut" || tur == "video" || tur == "ptz";   // "Fonksiyon" altında toplananlar
             etiket(2, Dil.T("Giriş", "Input", "Eingang")); var cmbGiris = kutu(2);
             etiket(3, Dil.T("Key / Stinger no", "Key / Stinger no.", "Key-/Stinger-Nr.")); var cmbNo = kutu(3);
-            etiket(4, Dil.T("Tuşta yazan isim", "Name on button", "Name auf der Taste"));
+            string adIsim = Dil.T("Tuşta yazan isim", "Name on button", "Name auf der Taste"); etiket(4, adIsim);
             var txtYazi = new TextBox { Location = new Point(x2, 41 + 4 * 28), Size = new Size(w2, 26), MaxLength = 30 }; p.Controls.Add(txtYazi);
             ipucu.SetToolTip(txtYazi, Dil.T("Key, Kayıt ve Stream tuşunda yazar (Logo, YouTube Stream…). Boş bırakırsanız KEY 1 ya da AÇIK / KAPALI yazar.", "Shown on Key, Record and Stream buttons (Logo, YouTube Stream…). Leave empty for KEY 1 or ON / OFF.", "Steht auf Key-, Aufnahme- und Stream-Tasten (Logo, YouTube Stream…). Leer lassen für KEY 1 bzw. AN / AUS."));
             etiket(5, Dil.T("Süre (ms)", "Duration (ms)", "Dauer (ms)"));
@@ -7350,7 +7388,7 @@ namespace Technoscope
             var lblSure = Gri(Dil.T("0 = vMix'teki süre", "0 = as set in vMix", "0 = wie in vMix"), x2 + 90, 45 + 5 * 28);
             p.Controls.Add(nudSure2); p.Controls.Add(lblSure);
             var cmbLogo = new ComboBox { Location = new Point(x2, 41 + 5 * 28), Size = new Size(w2, 26), DropDownStyle = ComboBoxStyle.DropDownList, Visible = false, MaxDropDownItems = 12 };
-            cmbLogo.Items.Add(Dil.T("Yok", "None", "Keines"));
+            cmbLogo.Items.Add(Dil.T("Varsayılan", "Default", "Standard"));
             foreach (var h in TusLogo.Hazir) cmbLogo.Items.Add(h[1]);
             cmbLogo.Items.Add(Dil.T("Kendi resmim…", "My own picture…", "Eigenes Bild…"));
             p.Controls.Add(cmbLogo);
@@ -7446,8 +7484,10 @@ namespace Technoscope
                 else if (t.Tur != "ptz") girisYaz(cmbGiris, t.Giris, t.Ad, false);
                 ptzYaz(t);
                 if (t.Tur != "ptz") etiketler[3].Text = stream ? "Stream" : adlar[0][1];
-                bool komut = t.Tur == "komut";   // bu tuşlarda süre satırı logo satırıdır
-                cmbLogo.Visible = komut;
+                bool komut = t.Tur == "komut", gecis = t.Tur == "islev";   // komut tuşunda logo süre satırında, geçiş tuşunda ad satırında durur
+                cmbLogo.Top = 41 + (gecis ? 4 : 5) * 28; txtYazi.Visible = !gecis;
+                etiketler[4].Text = gecis ? "Logo" : adIsim;
+                cmbLogo.Visible = komut || gecis;
                 int hazir = Array.FindIndex(TusLogo.Hazir, h => h[0] == t.Ad);
                 cmbLogo.SelectedIndex = hazir >= 0 ? hazir + 1 : TusLogo.Al(t.Ad) != null ? cmbLogo.Items.Count - 1 : 0;
                 if (komut) nudSure2.Visible = lblSure.Visible = false;
@@ -7467,6 +7507,7 @@ namespace Technoscope
                 if (yeni == "islev" || yeni == "komut" || yeni == "ptz") t.Resim = 0; else if (t.Tur == "islev" || t.Tur == "komut" || t.Tur == "ptz" || t.Tur == "") t.Resim = 2;
                 if (yeni == "ptz") { t.No = 1; string son = A.Tus.T.Values.Where(x => x.Tur == "ptz").Select(x => x.Giris).LastOrDefault() ?? ""; t.Giris = son; t.Ad = ""; }   // son kullanılan kamera hazır gelsin
                 else if (t.Tur == "ptz") { t.No = 1; t.Giris = ""; }   // geçiş tuşunda görüntü isteğe bağlı
+                if (yeni != "komut" && yeni != "islev" && TusLogo.Al(t.Ad) != null) t.Ad = "";
                 t.Tur = yeni;
             };
             cmbTur.SelectedIndexChanged += (o, e) => degistir(t =>
@@ -7697,6 +7738,7 @@ namespace Technoscope
             {
                 tusPencere = new TusPencere(() => A.Tus, Kaydet, TusAyarAc, () => { if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Activate(); SekmeSec(8); });
                 tusPencere.Icon = Icon;
+                tusPencere.SureDegisti = () => tusSayfaYaz(false);
                 tusPencere.FormClosed += (o, e) => tusPencere = null;
             }
             tusPencere.Ac(imlecte);
