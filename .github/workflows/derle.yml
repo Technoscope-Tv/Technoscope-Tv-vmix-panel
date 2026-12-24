@@ -78,7 +78,7 @@ jobs:
             $p = Start-Process -FilePath ".\$env:EXE" -ArgumentList "--ekran","ekran\yorumlar-$d.png",$d,"acik","5" -Wait -PassThru
             "yorumlar-$d.png: $($p.ExitCode)"
           }
-          foreach ($s in @(@("video","1","-1"),@("video4","1","5"),@("video5","1","6"),@("yayin","2","-1"),@("gorunum-logo","3","1"),@("logo","4","-1"),@("kontrol","7","-1"),@("tuslar","8","-1"),@("tus-penceresi","8","1"))) {
+          foreach ($s in @(@("video","1","-1"),@("video4","1","5"),@("video5","1","6"),@("yayin","2","-1"),@("gorunum-logo","3","1"),@("logo","4","-1"),@("kontrol","7","-1"))) {
             $p = Start-Process -FilePath ".\$env:EXE" -ArgumentList "--ekran","ekran\$($s[0])-tr.png","tr","acik",$s[1],$s[2] -Wait -PassThru
             "$($s[0])-tr.png: $($p.ExitCode)"
           }

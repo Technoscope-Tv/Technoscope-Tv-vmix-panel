@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("6.43.0.0")]
-[assembly: AssemblyFileVersion("6.43.0.0")]
+[assembly: AssemblyVersion("6.44.0.0")]
+[assembly: AssemblyFileVersion("6.44.0.0")]
 
 namespace Technoscope
 {
@@ -6218,7 +6218,6 @@ namespace Technoscope
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Tema.Yukle(AnaForm.AyarDosyasi);
-            TusAcik = Tema.TusAcikti;
             Guncelleme.EskiyiSil();
             // Beklenmeyen hata: sessizce kapanmak yerine ne olduğunu göster
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
@@ -7074,8 +7073,9 @@ namespace Technoscope
             YorumlarSayfasi(sayfalar[5]);
             KontrolSayfasi(sayfalar[7]);
             TusSayfasi(sayfalar[8]);
+            // v6.44: Kontrol paneli Technoscope Deck programına taşındı; sekme gizli, kayıtlı tuşlar ayar dosyasında korunur
             // v5.4: "Soru kartı" sekmesi kalktı (kart YouTube yorumları sekmesinde); v6.3'te "vMix tuşları" eklendi: 8 sekme
-            sekmeler[6].Visible = false;
+            sekmeler[6].Visible = false; sekmeler[8].Visible = false;
             for (int i = 0, g = 0; i < sekmeler.Count; i++) { if (i == 6) continue; /* Visible form açılmadan hep false */ sekmeler[i].Location = new Point(12 + g * 120, 126); sekmeler[i].Size = new Size(117, 34); g++; }
 
             // ---- Gönder ----
@@ -7273,6 +7273,7 @@ namespace Technoscope
         void SekmeSec(int i)
         {
             if (i == 6) i = 5;   // v5.4: soru kartı YouTube yorumları sekmesinde
+            if (i == 8) i = 0;   // v6.44: kontrol paneli artık Technoscope Deck'te
             sekme = Math.Max(0, Math.Min(sayfalar.Count - 1, i));
             for (int k = 0; k < sayfalar.Count; k++) sayfalar[k].Visible = k == sekme;
             if (sekme == 7) KompDurumYaz();
@@ -9990,6 +9991,7 @@ namespace Technoscope
         void KisayolBirak() { try { if (IsHandleCreated) UnregisterHotKey(Handle, KisayolNo); } catch { } }
         void KisayolKur()
         {
+            if (!Demo) return;   // v6.44: tuş penceresi kaldırıldı, genel kısayol kaydedilmez (Deck'inkiyle çakışmasın)
             int mod, tus; kisayolHata = ""; if (Demo) return;
             KisayolBirak(); if (!TusPencereAyar.KisayolCoz(A.Tus.Kisayol, out mod, out tus)) return;
             try { if (!RegisterHotKey(Handle, KisayolNo, mod | 0x4000, tus)) kisayolHata = Dil.T("Bu kısayolu başka bir program kullanıyor", "Another program uses this hotkey", "Ein anderes Programm nutzt dieses Kürzel"); } catch { }
