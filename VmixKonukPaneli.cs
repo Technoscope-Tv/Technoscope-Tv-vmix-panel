@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("6.20.0.0")]
-[assembly: AssemblyFileVersion("6.20.0.0")]
+[assembly: AssemblyVersion("6.21.0.0")]
+[assembly: AssemblyFileVersion("6.21.0.0")]
 
 namespace Technoscope
 {
@@ -1345,7 +1345,7 @@ namespace Technoscope
         {
             if (e.Button != MouseButtons.Left) return;
             string y = Neresi(e.Location); if (y == "") return;
-            if (Ayar) { Secili = y; Tazele(); if (SecimDegisti != null) SecimDegisti(); return; }
+            if (Ayar) { Secili = y; surukle = Al().Al(y) != null && Al().Al(y).Tur != "" ? y : ""; suruBas = e.Location; Tazele(); if (SecimDegisti != null) SecimDegisti(); return; }
             var t = Al().Al(y); if (t == null || t.Tur == "") return;
             basili = y; kisaYer = "";
             if (VmixMotor.BasiliIster(t)) { TutmaBasla(y, t); Tazele(); return; }
@@ -1353,7 +1353,27 @@ namespace Technoscope
             if (!AnaForm.Demo) VmixMotor.Bas(y, t);
             if (Kullanildi != null) Kullanildi();
         }
-        protected override void OnMouseUp(MouseEventArgs e) { base.OnMouseUp(e); FareBirak(); }
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            base.OnMouseUp(e);
+            if (e.Button == MouseButtons.Left && surukle != "") { Tasi(surukle, Neresi(e.Location)); surukle = ""; Cursor = Cursors.Hand; }
+            FareBirak();
+        }
+
+        // Ayar sekmesinde sürükle-bırak: boş yere taşır, dolu tuşla yer değiştirir
+        string surukle = ""; Point suruBas;
+        public Action Tasindi;
+        public void Tasi(string kaynak, string hedef)
+        {
+            var T = Al().T;
+            if (hedef == "" || hedef == kaynak || !T.ContainsKey(kaynak)) return;
+            VmixTus a = T[kaynak], b; bool dolu = T.TryGetValue(hedef, out b) && b.Tur != "";
+            T[hedef] = a; if (dolu) T[kaynak] = b; else T.Remove(kaynak);
+            Secili = hedef; Tazele();
+            if (SecimDegisti != null) SecimDegisti();
+            if (Tasindi != null) Tasindi();
+        }
+
         public void FareBirak()
         {
             if (tutYer != "") { kisaYer = tutYer; kisaBitis = DateTime.UtcNow.AddSeconds(1.5); TutmaBitir(); Sonra(1600); }
@@ -1388,7 +1408,7 @@ namespace Technoscope
             z.Start();
         }
         protected override void OnMouseMove(MouseEventArgs e) { base.OnMouseMove(e); FareOynat(e); }
-        public void FareOynat(MouseEventArgs e) { string y = Neresi(e.Location); Cursor = y == "" ? (Ayar ? Cursors.Default : Cursors.SizeAll) : Cursors.Hand; if (y != uzerinde) { uzerinde = y; Tazele(); } }
+        public void FareOynat(MouseEventArgs e) { string y = Neresi(e.Location); Cursor = surukle != "" && (Math.Abs(e.X - suruBas.X) > 6 || Math.Abs(e.Y - suruBas.Y) > 6) ? Cursors.SizeAll : y == "" ? (Ayar ? Cursors.Default : Cursors.SizeAll) : Cursors.Hand; if (y != uzerinde) { uzerinde = y; Tazele(); } }
         protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); FareCik(); }
         public void FareCik() { if (uzerinde != "") { uzerinde = ""; Tazele(); } }
 
@@ -1449,7 +1469,7 @@ namespace Technoscope
                     if (t.Gecis == "oynat" && v != null && v.Sure > 0) { long kalan = Math.Max(0, v.Sure - v.Konum) / 1000; isim = "-" + (kalan / 60).ToString("00") + ":" + (kalan % 60).ToString("00"); if (v.Oynuyor) ust = Dil.T("DURAKLAT", "PAUSE", "PAUSE"); }
                 }
                 serit = t.Tur == "video" ? (v != null && (t.Gecis == "oynat" && v.Oynuyor || t.Gecis == "dongu" && v.Dongu) ? Color.FromArgb(27, 138, 56) : serit)
-                    : t.Tur == "onizle" ? Color.FromArgb(27, 138, 56) : t.Tur == "yayin" || (v != null && v.Katman.Contains(t.No.ToString())) ? kirmizi : serit;
+                    : t.Tur == "key" && v != null && v.Katman.Contains(t.No.ToString()) ? kirmizi : serit;   // Preview / Program seçili değilken gri
                 // Preview / Program tuşu: girişi yayındaysa tuş kırmızı, Preview'deyse yeşil
                 if ((t.Tur == "onizle" || t.Tur == "yayin") && v != null && (v.Yayinda || v.Onizlemede)) { zemin = v.Yayinda ? Color.FromArgb(200, 36, 30) : Color.FromArgb(27, 128, 56); serit = Color.FromArgb(90, 0, 0, 0); }
                 var kr = v != null && t.Resim > 0 ? VmixMotor.KareAl(b) : null;
@@ -4955,6 +4975,12 @@ namespace Technoscope
                 var ptzB = Depo.Coz(Depo.Satirlar(ptzA)).Tus.Al("0,0");
                 kontrol(ptzB.Tur == "ptz" && ptzB.No == 25 && ptzB.Giris == "10.0.0.7;1259;1" && ptzB.Yazi == "Geniş", "PTZ tuşu kaydedilip okunur");
 
+                var tsur = new Ayar(); tsur.Tus.T["0,0"] = new VmixTus { Tur = "komut", Gecis = "stream", Ad = "@youtube" }; tsur.Tus.T["0,1"] = new VmixTus { Tur = "komut", Gecis = "kayit" };
+                using (var iz = new TusIzgara { Al = () => tsur.Tus })
+                {
+                    iz.Tasi("0,0", "0,1"); bool degisti = tsur.Tus.T["0,1"].Gecis == "stream" && tsur.Tus.T["0,0"].Gecis == "kayit";
+                    iz.Tasi("0,1", "1,1"); kontrol(degisti && tsur.Tus.T["1,1"].Ad == "@youtube" && !tsur.Tus.T.ContainsKey("0,1"), "Tuş sürüklenerek taşınır, dolu tuşla yer değiştirir");
+                }
                 var tw = new Ayar(); tw.Tus.T["0,0"] = new VmixTus { Tur = "komut", Gecis = "stream" }; tw.Tus.T["0,1"] = new VmixTus { Tur = "video", Gecis = "dongu", Giris = "v-1" };
                 var tx = Depo.Coz(Depo.Satirlar(tw)).Tus;
                 kontrol(tx.Al("0,0").Gecis == "stream" && tx.Al("0,1").Tur == "video" && tx.Al("0,1").Gecis == "dongu", "Yeni tuş türleri kaydedilip okunur");
@@ -7435,6 +7461,7 @@ namespace Technoscope
                 f(t); secimYaz(); TusDegisti();
             };
             izgara.SecimDegisti = secimYaz;
+            izgara.Tasindi = TusDegisti;
             Action<VmixTus, string> turYaz = (t, yeni) =>
             {
                 if (yeni == "islev" || yeni == "komut" || yeni == "ptz") t.Resim = 0; else if (t.Tur == "islev" || t.Tur == "komut" || t.Tur == "ptz" || t.Tur == "") t.Resim = 2;
