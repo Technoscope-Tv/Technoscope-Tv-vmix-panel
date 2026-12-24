@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("6.16.0.0")]
-[assembly: AssemblyFileVersion("6.16.0.0")]
+[assembly: AssemblyVersion("6.17.0.0")]
+[assembly: AssemblyFileVersion("6.17.0.0")]
 
 namespace Technoscope
 {
@@ -1446,7 +1446,8 @@ namespace Technoscope
             {
                 bool on = t.Gecis == "kayit" ? s.Kayit : t.Gecis == "stream" ? VmixMotor.StreamAcik(t, s) : s.TamEkran;
                 ust = t.Gecis == "kayit" ? Dil.T("KAYIT", "RECORD", "AUFNAHME") : t.Gecis == "stream" ? "STREAM" + (VmixMotor.StreamNo(t) > 0 ? " " + VmixMotor.StreamNo(t) : "") : Dil.T("TAM EKRAN", "FULLSCREEN", "VOLLBILD");
-                isim = t.Yazi.Trim() != "" ? t.Yazi.Trim() : s.D == null ? "" : on ? Dil.T("AÇIK", "ON", "AN") : Dil.T("KAPALI", "OFF", "AUS");
+                if (t.Yazi.Trim() != "") ust = t.Yazi.Trim();   // verilen ad üst şeritte, altta durum
+                isim = s.D == null ? "" : on ? Dil.T("AÇIK", "ON", "AN") : Dil.T("KAPALI", "OFF", "AUS");
                 serit = on ? kirmizi : serit;
                 // Yayın gidiyor ama kayıt kapalı: kayıt tuşu yanıp sönerek uyarır
                 if (t.Gecis == "kayit" && s.Stream && !s.Kayit && !Ayar) { isim = Dil.T("KAYIT YOK", "NOT REC", "KEINE AUFN."); isimRenk = Color.FromArgb(255, 170, 40); if (DateTime.UtcNow.Ticks / TimeSpan.TicksPerSecond % 2 == 0) serit = Color.FromArgb(214, 120, 0); }
