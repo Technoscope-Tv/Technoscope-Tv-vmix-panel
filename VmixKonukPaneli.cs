@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("6.44.0.0")]
-[assembly: AssemblyFileVersion("6.44.0.0")]
+[assembly: AssemblyVersion("6.45.0.0")]
+[assembly: AssemblyFileVersion("6.45.0.0")]
 
 namespace Technoscope
 {
@@ -7074,9 +7074,9 @@ namespace Technoscope
             KontrolSayfasi(sayfalar[7]);
             TusSayfasi(sayfalar[8]);
             // v6.44: Kontrol paneli Technoscope Deck programına taşındı; sekme gizli, kayıtlı tuşlar ayar dosyasında korunur
-            // v5.4: "Soru kartı" sekmesi kalktı (kart YouTube yorumları sekmesinde); v6.3'te "vMix tuşları" eklendi: 8 sekme
+            // v5.4: "Soru kartı" sekmesi kalktı (kart YouTube yorumları sekmesinde); v6.44'te kontrol paneli kalktı: 7 sekme tüm genişliğe yayılır
             sekmeler[6].Visible = false; sekmeler[8].Visible = false;
-            for (int i = 0, g = 0; i < sekmeler.Count; i++) { if (i == 6) continue; /* Visible form açılmadan hep false */ sekmeler[i].Location = new Point(12 + g * 120, 126); sekmeler[i].Size = new Size(117, 34); g++; }
+            for (int i = 0, g = 0; i < sekmeler.Count; i++) { if (i == 6 || i == 8) continue; /* Visible form açılmadan hep false */ sekmeler[i].Location = new Point(12 + g * 137, 126); sekmeler[i].Size = new Size(134, 34); g++; }
 
             // ---- Gönder ----
             btnGonder = new Button { Text = Dil.T("▶  Yayına gönder   (F5)", "▶  Send to air   (F5)", "▶  Auf Sendung   (F5)"), Location = new Point(12, 602), Size = new Size(280, 44), FlatStyle = FlatStyle.Flat, BackColor = Mavi, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 11.5f), Tag = "sabit", Cursor = Cursors.Hand };
