@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("6.8.0.0")]
-[assembly: AssemblyFileVersion("6.8.0.0")]
+[assembly: AssemblyVersion("6.9.0.0")]
+[assembly: AssemblyFileVersion("6.9.0.0")]
 
 namespace Technoscope
 {
@@ -1344,7 +1344,18 @@ namespace Technoscope
             return l;
         }
 
-        int AdBoyu { get { return Math.Min(Width / 3, Font.Height * 6); } }
+        // v6.9: ad alanı en uzun ada göre genişler, çubuk o kadar kısalır (çubuğa en az genişliğin dörtte biri kalır)
+        int AdBoyu
+        {
+            get
+            {
+                int enAz = Math.Min(Width / 3, Font.Height * 6), enCok = Math.Max(enAz, Width - DegerBoyu - Width / 4);
+                float en = 0;
+                using (var g = Graphics.FromHwnd(IntPtr.Zero))
+                    foreach (var x in Satirlar()) en = Math.Max(en, g.MeasureString(x[1], Font).Width);
+                return Math.Max(enAz, Math.Min(enCok, (int)Math.Ceiling(en) + 12));
+            }
+        }
         int DegerBoyu { get { return Font.Height * 6; } }
         Rectangle Cubuk(int i) { int h = SatirBoyu; return new Rectangle(AdBoyu, i * h + h / 4, Math.Max(20, Width - AdBoyu - DegerBoyu), h / 2); }
         string[] Neresi(int y) { var l = Satirlar(); int i = y / SatirBoyu; return y >= 0 && i < l.Count && l[i][0] != "" ? l[i] : null; }
