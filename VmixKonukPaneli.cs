@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("6.13.0.0")]
-[assembly: AssemblyFileVersion("6.13.0.0")]
+[assembly: AssemblyVersion("6.14.0.0")]
+[assembly: AssemblyFileVersion("6.14.0.0")]
 
 namespace Technoscope
 {
@@ -755,7 +755,7 @@ namespace Technoscope
         // v6.12: geçiş dışındaki tuşlar: tür, ayardaki değer, vMix fonksiyonu
         public static readonly string[][] Ekler =
         {
-            new[] { "komut", "kayit", "StartStopRecording" }, new[] { "komut", "stream", "StartStopStreaming" }, new[] { "komut", "tamekran", "Fullscreen" },
+            new[] { "komut", "kayit", "StartRecording" }, new[] { "komut", "stream", "StartStreaming" }, new[] { "komut", "tamekran", "Fullscreen" },
             new[] { "video", "oynat", "PlayPause" }, new[] { "video", "basa", "Restart" }, new[] { "video", "dongu", "Loop" },
             new[] { "ptz", "git", "" }   // vMix'e değil kameraya gider
         };
@@ -989,6 +989,11 @@ namespace Technoscope
             if (q == null) { HataVer(yer); return; }
             Gonder(yer, q);
         }
+
+        // Kayıt / stream durdurma yalnız basılı tutunca: tek tık her zaman "başlat" yollar, yanlışlıkla durduramaz
+        public static bool Durdurulur(VmixTus t, Durum s) { return t.Tur == "komut" && (t.Gecis == "kayit" && s.Kayit || t.Gecis == "stream" && s.Stream); }
+        public static string DurdurSorgusu(VmixTus t) { return t.Gecis == "kayit" ? "?Function=StopRecording" : "?Function=StopStreaming"; }
+        public static void Durdur(string yer, VmixTus t) { Gonder(yer, DurdurSorgusu(t)); }
 
         public static void Sustur(string kanal)
         {
@@ -1289,12 +1294,45 @@ namespace Technoscope
             string y = Neresi(e.Location); if (y == "") return;
             if (Ayar) { Secili = y; Tazele(); if (SecimDegisti != null) SecimDegisti(); return; }
             var t = Al().Al(y); if (t == null || t.Tur == "") return;
-            basili = y; Tazele();
+            basili = y; kisaYer = "";
+            if (VmixMotor.Durdurulur(t, VmixMotor.Son)) { TutmaBasla(y, t); Tazele(); return; }
+            Tazele();
             if (!AnaForm.Demo) VmixMotor.Bas(y, t);
             if (Kullanildi != null) Kullanildi();
         }
         protected override void OnMouseUp(MouseEventArgs e) { base.OnMouseUp(e); FareBirak(); }
-        public void FareBirak() { if (basili != "") { basili = ""; Tazele(); } }
+        public void FareBirak()
+        {
+            if (tutYer != "") { kisaYer = tutYer; kisaBitis = DateTime.UtcNow.AddSeconds(1.5); TutmaBitir(); Sonra(1600); }
+            if (basili != "") { basili = ""; Tazele(); }
+        }
+
+        const int TutmaMs = 1000;
+        string tutYer = "", kisaYer = ""; DateTime tutBas, kisaBitis; System.Windows.Forms.Timer tutZaman;
+        void TutmaBasla(string y, VmixTus t)
+        {
+            TutmaBitir(); tutYer = y; tutBas = DateTime.UtcNow;
+            tutZaman = new System.Windows.Forms.Timer { Interval = 40 };
+            tutZaman.Tick += (o, e) =>
+            {
+                if ((Control.MouseButtons & MouseButtons.Left) == 0) { FareBirak(); return; }   // bırakma olayı kaçtıysa durdurma
+                if ((DateTime.UtcNow - tutBas).TotalMilliseconds >= TutmaMs)
+                {
+                    TutmaBitir(); basili = "";
+                    if (!AnaForm.Demo) VmixMotor.Durdur(y, t);
+                    if (Kullanildi != null) Kullanildi();
+                }
+                Tazele();
+            };
+            tutZaman.Start();
+        }
+        void TutmaBitir() { tutYer = ""; if (tutZaman != null) { tutZaman.Dispose(); tutZaman = null; } }
+        void Sonra(int ms)
+        {
+            var z = new System.Windows.Forms.Timer { Interval = ms };
+            z.Tick += (o, e) => { z.Dispose(); if (!IsDisposed) Tazele(); };
+            z.Start();
+        }
         protected override void OnMouseMove(MouseEventArgs e) { base.OnMouseMove(e); FareOynat(e); }
         public void FareOynat(MouseEventArgs e) { string y = Neresi(e.Location); Cursor = y == "" ? (Ayar ? Cursors.Default : Cursors.SizeAll) : Cursors.Hand; if (y != uzerinde) { uzerinde = y; Tazele(); } }
         protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); FareCik(); }
@@ -1415,6 +1453,15 @@ namespace Technoscope
                             AralikliYaz(g, isim, f, z, new RectangleF(r.X + 4 * k, r.Y + 112 * k, r.Width - 8 * k, 35 * k), 1.6f * k, of);
                     }
                     if (s.D == null && t.Tur != "ptz") using (var f = new SolidBrush(Color.FromArgb(130, 0, 0, 0))) g.FillRectangle(f, r);
+                    // basılı tutarken alttan dolan şerit; erken bırakınca uyarı
+                    if (!Ayar && (tutYer == yer || kisaYer == yer && DateTime.UtcNow < kisaBitis))
+                    {
+                        using (var f = new SolidBrush(Color.FromArgb(235, 20, 20, 20))) g.FillRectangle(f, r.X, r.Y + 112 * k, r.Width, r.Height - 112 * k);
+                        if (tutYer == yer) using (var f = new SolidBrush(Color.FromArgb(232, 48, 40)))
+                            g.FillRectangle(f, r.X, r.Y + 112 * k, r.Width * (float)Math.Min(1, (DateTime.UtcNow - tutBas).TotalMilliseconds / TutmaMs), r.Height - 112 * k);
+                        using (var f = new Font("Arial", 19 * k, FontStyle.Bold, GraphicsUnit.Pixel)) using (var of2 = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                            g.DrawString(Dil.T("BASILI TUT", "HOLD", "HALTEN"), f, Brushes.White, new RectangleF(r.X, r.Y + 112 * k, r.Width, 35 * k), of2);
+                    }
                     if (basili == yer) using (var f = new SolidBrush(Color.FromArgb(90, 0, 0, 0))) g.FillRectangle(f, r);
                     else if (uzerinde == yer) using (var f = new SolidBrush(Color.FromArgb(28, 255, 255, 255))) g.FillRectangle(f, r);
                     g.Restore(eski);
@@ -4812,7 +4859,7 @@ namespace Technoscope
                 }
                 var tn = VmixMotor.Coz("<vmix><recording>False</recording><streaming>True</streaming><fullscreen>True</fullscreen><inputs><input key=\"v-1\" number=\"1\" type=\"Video\" title=\"a.mp4\" state=\"Running\" position=\"5000\" duration=\"65000\" loop=\"True\"/></inputs></vmix>");
                 kontrol(!tn.Kayit && tn.Stream && tn.TamEkran && tn.D["giris:v-1"].Oynuyor && tn.D["giris:v-1"].Dongu && tn.D["giris:v-1"].Sure == 65000 && tn.D["giris:v-1"].Konum == 5000
-                    && VmixMotor.TusSorgusu(new VmixTus { Tur = "komut", Gecis = "kayit" }, tn) == "?Function=StartStopRecording" && VmixMotor.TusSorgusu(new VmixTus { Tur = "komut", Gecis = "tamekran" }, tn) == "?Function=Fullscreen"
+                    && VmixMotor.TusSorgusu(new VmixTus { Tur = "komut", Gecis = "kayit" }, tn) == "?Function=StartRecording" && VmixMotor.TusSorgusu(new VmixTus { Tur = "komut", Gecis = "tamekran" }, tn) == "?Function=Fullscreen"
                     && VmixMotor.TusSorgusu(new VmixTus { Tur = "video", Gecis = "oynat", Giris = "v-1" }, tn) == "?Function=PlayPause&Input=v-1", "Kayıt, stream, tam ekran ve video tuşları");
                 using (var kam = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0)))
                 {
