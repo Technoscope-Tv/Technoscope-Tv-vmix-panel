@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("6.18.0.0")]
-[assembly: AssemblyFileVersion("6.18.0.0")]
+[assembly: AssemblyVersion("6.19.0.0")]
+[assembly: AssemblyFileVersion("6.19.0.0")]
 
 namespace Technoscope
 {
@@ -1435,6 +1435,7 @@ namespace Technoscope
             var dis = r; float h = Math.Max(1f, r.Width * Halka); r.Inflate(-h, -h);   // halka tuşun içinde
             float k = r.Width / 144f; Color serit = Color.FromArgb(90, 90, 96), kirmizi = Color.FromArgb(214, 32, 24);
             string ust = "", isim = ""; Color isimRenk = Color.White; Image resim = null; bool ikon = false, buyuk = false;
+            Color zemin = Color.Black;
             if (!bos && t.GirisIster)
             {
                 bool birden; string b = VmixMotor.Bul(s, t.Giris, t.Ad, false, out birden); var v = b == null ? null : s.D[b];
@@ -1466,8 +1467,10 @@ namespace Technoscope
                 if (t.Yazi.Trim() != "") ust = t.Yazi.Trim();   // verilen ad üst şeritte, altta durum
                 isim = s.D == null ? "" : on ? Dil.T("AÇIK", "ON", "AN") : Dil.T("KAPALI", "OFF", "AUS");
                 serit = on ? kirmizi : serit;
-                // Yayın gidiyor ama kayıt kapalı: kayıt tuşu yanıp sönerek uyarır
-                if (t.Gecis == "kayit" && s.Stream && !s.Kayit && !Ayar) { isim = Dil.T("KAYIT YOK", "NOT REC", "KEINE AUFN."); isimRenk = Color.FromArgb(255, 170, 40); if (DateTime.UtcNow.Ticks / TimeSpan.TicksPerSecond % 2 == 0) serit = Color.FromArgb(214, 120, 0); }
+                // Kayıt ve stream tuşu baştan sona renklenir: açıkken kırmızı, kapalıyken yeşil
+                if (t.Gecis != "tamekran" && s.D != null) { zemin = on ? Color.FromArgb(200, 36, 30) : Color.FromArgb(27, 128, 56); serit = Color.FromArgb(90, 0, 0, 0); }
+                // Yayın gidiyor ama kayıt kapalı: kayıt tuşu turuncu yanıp sönerek uyarır
+                if (t.Gecis == "kayit" && s.Stream && !s.Kayit && !Ayar) { isim = Dil.T("KAYIT YOK", "NOT REC", "KEINE AUFN."); if (DateTime.UtcNow.Ticks / TimeSpan.TicksPerSecond % 2 == 0) zemin = Color.FromArgb(214, 120, 0); }
             }
             else if (!bos)
             {
@@ -1479,7 +1482,7 @@ namespace Technoscope
             if (!bos && !Ayar && VmixMotor.Hatali(yer)) { isim = t.Tur == "ptz" ? Dil.T("Cevap yok", "No reply", "Keine Antwort") : Dil.T("Gönderilemedi", "Not sent", "Nicht gesendet"); isimRenk = Color.FromArgb(255, 150, 30); }
             using (var yol = Yuvarlak(r, dis.Width * Kose - h))
             {
-                using (var f = new SolidBrush(Color.Black)) g.FillPath(f, yol);
+                using (var f = new SolidBrush(zemin)) g.FillPath(f, yol);
                 if (!bos)
                 {
                     var eski = g.Save(); g.SetClip(yol, System.Drawing.Drawing2D.CombineMode.Intersect);
@@ -1490,9 +1493,11 @@ namespace Technoscope
                     {
                         var logo = TusLogo.Al(t.Ad); var alan = new RectangleF(r.X + 14 * k, r.Y + 34 * k, r.Width - 28 * k, 74 * k);
                         float o2 = Math.Min(alan.Width / logo.Width, alan.Height / logo.Height);
-                        g.DrawImage(logo, alan.X + (alan.Width - logo.Width * o2) / 2, alan.Y + (alan.Height - logo.Height * o2) / 2, logo.Width * o2, logo.Height * o2);
+                        var yer2 = new RectangleF(alan.X + (alan.Width - logo.Width * o2) / 2, alan.Y + (alan.Height - logo.Height * o2) / 2, logo.Width * o2, logo.Height * o2);
+                        if (zemin != Color.Black && t.Ad.StartsWith("@")) BeyazCiz(g, logo, yer2);   // hazır logo renkli zeminde beyaz
+                        else g.DrawImage(logo, yer2);
                     }
-                    else if (t.Tur == "komut") KomutIkonu(g, t.Gecis, t.Gecis == "kayit" ? s.Kayit : t.Gecis == "stream" ? VmixMotor.StreamAcik(t, s) : s.TamEkran, r, k);
+                    else if (t.Tur == "komut") KomutIkonu(g, t.Gecis, t.Gecis == "kayit" ? s.Kayit : t.Gecis == "stream" ? VmixMotor.StreamAcik(t, s) : s.TamEkran, zemin == Color.Black ? Color.Empty : Color.White, r, k);
                     else if (ikon) IkonCiz(g, t, r);
                     else if (resim != null)
                     {
@@ -1533,9 +1538,19 @@ namespace Technoscope
         }
 
         // Kayıt: daire; stream: yayın dalgaları; tam ekran: köşeler. Açıkken kırmızı
-        static void KomutIkonu(Graphics g, string id, bool acik, RectangleF r, float k)
+        static void BeyazCiz(Graphics g, Bitmap b, RectangleF yer)
         {
-            var renk = acik ? Color.FromArgb(232, 48, 40) : Color.FromArgb(150, 150, 156);
+            var m = new System.Drawing.Imaging.ColorMatrix(new[] { new float[] { 0, 0, 0, 0, 0 }, new float[] { 0, 0, 0, 0, 0 }, new float[] { 0, 0, 0, 0, 0 }, new float[] { 0, 0, 0, 1, 0 }, new float[] { 1, 1, 1, 0, 1 } });
+            using (var a = new System.Drawing.Imaging.ImageAttributes())
+            {
+                a.SetColorMatrix(m);
+                g.DrawImage(b, new[] { new PointF(yer.X, yer.Y), new PointF(yer.Right, yer.Y), new PointF(yer.X, yer.Bottom) }, new RectangleF(0, 0, b.Width, b.Height), GraphicsUnit.Pixel, a);
+            }
+        }
+
+        static void KomutIkonu(Graphics g, string id, bool acik, Color zorla, RectangleF r, float k)
+        {
+            var renk = !zorla.IsEmpty ? zorla : acik ? Color.FromArgb(232, 48, 40) : Color.FromArgb(150, 150, 156);
             float x = r.X + r.Width / 2, y = r.Y + 68 * k, b = 28 * k;
             using (var p = new Pen(renk, Math.Max(1f, 6 * k))) using (var f = new SolidBrush(renk))
             {
