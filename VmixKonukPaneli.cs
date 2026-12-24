@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("6.19.0.0")]
-[assembly: AssemblyFileVersion("6.19.0.0")]
+[assembly: AssemblyVersion("6.20.0.0")]
+[assembly: AssemblyFileVersion("6.20.0.0")]
 
 namespace Technoscope
 {
@@ -1450,6 +1450,8 @@ namespace Technoscope
                 }
                 serit = t.Tur == "video" ? (v != null && (t.Gecis == "oynat" && v.Oynuyor || t.Gecis == "dongu" && v.Dongu) ? Color.FromArgb(27, 138, 56) : serit)
                     : t.Tur == "onizle" ? Color.FromArgb(27, 138, 56) : t.Tur == "yayin" || (v != null && v.Katman.Contains(t.No.ToString())) ? kirmizi : serit;
+                // Preview / Program tuşu: girişi yayındaysa tuş kırmızı, Preview'deyse yeşil
+                if ((t.Tur == "onizle" || t.Tur == "yayin") && v != null && (v.Yayinda || v.Onizlemede)) { zemin = v.Yayinda ? Color.FromArgb(200, 36, 30) : Color.FromArgb(27, 128, 56); serit = Color.FromArgb(90, 0, 0, 0); }
                 var kr = v != null && t.Resim > 0 ? VmixMotor.KareAl(b) : null;
                 if (kr != null) { buyuk = t.Tur == "key"; resim = buyuk ? kr.Kirpik : kr.Tam; if (buyuk && resim != null) isim = ""; }   // Key'de resim ne olduğunu zaten gösteriyor
             }
