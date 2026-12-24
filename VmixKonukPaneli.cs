@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("6.17.0.0")]
-[assembly: AssemblyFileVersion("6.17.0.0")]
+[assembly: AssemblyVersion("6.18.0.0")]
+[assembly: AssemblyFileVersion("6.18.0.0")]
 
 namespace Technoscope
 {
@@ -1267,10 +1267,27 @@ namespace Technoscope
     static class TusLogo
     {
         static readonly Dictionary<string, Bitmap> onbellek = new Dictionary<string, Bitmap>();
+        // Hazır logolar: ikon/platformlar.png içinde yan yana (Simple Icons, CC0). Ayarda "@youtube" gibi durur.
+        public static readonly string[][] Hazir =
+        {
+            new[] { "@youtube", "YouTube" }, new[] { "@facebook", "Facebook" }, new[] { "@instagram", "Instagram" }, new[] { "@twitch", "Twitch" },
+            new[] { "@tiktok", "TikTok" }, new[] { "@x", "X (Twitter)" }, new[] { "@kick", "Kick" }, new[] { "@vimeo", "Vimeo" }
+        };
+        static Bitmap Gomulu(int i)
+        {
+            try
+            {
+                using (var akis = Assembly.GetExecutingAssembly().GetManifestResourceStream("platformlar.png"))
+                using (var serit = new Bitmap(akis)) return serit.Clone(new Rectangle(i * serit.Height, 0, serit.Height, serit.Height), serit.PixelFormat);
+            }
+            catch { return null; }
+        }
         public static Bitmap Al(string yol)
         {
             if (string.IsNullOrEmpty(yol)) return null;
             Bitmap b; if (onbellek.TryGetValue(yol, out b)) return b;
+            int sira = Array.FindIndex(Hazir, h => h[0] == yol);
+            if (sira >= 0) return onbellek[yol] = Gomulu(sira);
             try { if (Path.IsPathRooted(yol) && File.Exists(yol)) using (var ms = new MemoryStream(File.ReadAllBytes(yol))) using (var im = Image.FromStream(ms)) b = new Bitmap(im); }
             catch { b = null; }
             return onbellek[yol] = b;
@@ -7289,9 +7306,11 @@ namespace Technoscope
             var nudSure2 = new NumericUpDown { Location = new Point(x2, 41 + 5 * 28), Size = new Size(80, 26), Minimum = 0, Maximum = 60000, Increment = 100 };
             var lblSure = Gri(Dil.T("0 = vMix'teki süre", "0 = as set in vMix", "0 = wie in vMix"), x2 + 90, 45 + 5 * 28);
             p.Controls.Add(nudSure2); p.Controls.Add(lblSure);
-            var btnLogo = new Button { Location = new Point(x2, 40 + 5 * 28), Size = new Size(110, 27), Text = Dil.T("Logo seç…", "Choose logo…", "Logo wählen…"), FlatStyle = FlatStyle.System, Visible = false };
-            var btnLogoSil = new Button { Location = new Point(x2 + 116, 40 + 5 * 28), Size = new Size(80, 27), Text = Dil.T("Kaldır", "Remove", "Entfernen"), FlatStyle = FlatStyle.System, Visible = false };
-            p.Controls.Add(btnLogo); p.Controls.Add(btnLogoSil);
+            var cmbLogo = new ComboBox { Location = new Point(x2, 41 + 5 * 28), Size = new Size(w2, 26), DropDownStyle = ComboBoxStyle.DropDownList, Visible = false, MaxDropDownItems = 12 };
+            cmbLogo.Items.Add(Dil.T("Yok", "None", "Keines"));
+            foreach (var h in TusLogo.Hazir) cmbLogo.Items.Add(h[1]);
+            cmbLogo.Items.Add(Dil.T("Kendi resmim…", "My own picture…", "Eigenes Bild…"));
+            p.Controls.Add(cmbLogo);
             etiket(6, Dil.T("Küçük görüntü", "Thumbnail", "Vorschaubild")); var cmbResim = kutu(6);
             int[] sureler = { 0, 1, 2, 5 };
             cmbResim.Items.AddRange(new object[] { Dil.T("Kapalı", "Off", "Aus"), Dil.T("1 saniyede bir", "Every second", "Jede Sekunde"), Dil.T("2 saniyede bir", "Every 2 seconds", "Alle 2 Sekunden"), Dil.T("5 saniyede bir", "Every 5 seconds", "Alle 5 Sekunden") });
@@ -7385,7 +7404,9 @@ namespace Technoscope
                 ptzYaz(t);
                 if (t.Tur != "ptz") etiketler[3].Text = stream ? "Stream" : adlar[0][1];
                 bool komut = t.Tur == "komut";   // bu tuşlarda süre satırı logo satırıdır
-                btnLogo.Visible = btnLogoSil.Visible = komut; btnLogoSil.Enabled = komut && t.Ad != "";
+                cmbLogo.Visible = komut;
+                int hazir = Array.FindIndex(TusLogo.Hazir, h => h[0] == t.Ad);
+                cmbLogo.SelectedIndex = hazir >= 0 ? hazir + 1 : TusLogo.Al(t.Ad) != null ? cmbLogo.Items.Count - 1 : 0;
                 if (komut) nudSure2.Visible = lblSure.Visible = false;
                 if (t.Tur != "ptz") etiketler[5].Text = komut ? "Logo" : adlar[0][2];
                 yaziyor = false;
@@ -7425,16 +7446,18 @@ namespace Technoscope
             });
             nudSure2.ValueChanged += (o, e) => degistir(t => t.Sure = (int)nudSure2.Value);
             cmbResim.SelectedIndexChanged += (o, e) => degistir(t => t.Resim = sureler[cmbResim.SelectedIndex]);
-            btnLogo.Click += (o, e) =>
+            cmbLogo.SelectionChangeCommitted += (o, e) =>
             {
-                using (var d = new OpenFileDialog { Title = btnLogo.Text, Filter = Dil.T("Resim", "Image", "Bild") + "|*.png;*.jpg;*.jpeg;*.gif;*.bmp" })
+                int i = cmbLogo.SelectedIndex;
+                if (i < cmbLogo.Items.Count - 1) { degistir(t => t.Ad = i == 0 ? "" : TusLogo.Hazir[i - 1][0]); return; }
+                using (var d = new OpenFileDialog { Filter = Dil.T("Resim", "Image", "Bild") + "|*.png;*.jpg;*.jpeg;*.gif;*.bmp" })
                 {
-                    if (d.ShowDialog(this) != DialogResult.OK) return;
-                    try { string yol = TusLogo.Kopyala(d.FileName); degistir(t => t.Ad = yol); }
-                    catch (Exception ex) { MessageBox.Show(this, ex.Message, "Logo", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+                    if (d.ShowDialog(this) == DialogResult.OK)
+                        try { string yol = TusLogo.Kopyala(d.FileName); degistir(t => t.Ad = yol); return; }
+                        catch (Exception ex) { MessageBox.Show(this, ex.Message, "Logo", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
                 }
+                secimYaz();   // vazgeçildi: liste eski haline döner
             };
-            btnLogoSil.Click += (o, e) => degistir(t => t.Ad = "");
             // PTZ alanları yazarken yeniden doldurulmaz (imleç kaymasın)
             Action ptzKaydet = () =>
             {
