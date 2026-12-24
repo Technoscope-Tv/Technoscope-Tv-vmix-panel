@@ -144,7 +144,7 @@ Ein zweiter Grafikausgang, damit Gäste in kleinen Fenstern sprechen, während e
 
 ## Steuerpanel {#tuslar}
 
-vMix mit Tasten auf dem Bildschirm bedienen, ohne Stream Deck. Die Tasten werden im Reiter **Steuerpanel** eingerichtet und arbeiten in einem eigenen Fenster (**Tastenfenster öffnen**).
+vMix mit Tasten auf dem Bildschirm bedienen, ohne Stream Deck. Die Tasten werden im Reiter **Steuerpanel** eingerichtet und arbeiten in einem eigenen Fenster (**Tastenfenster öffnen**). Ist dieses Fenster beim Schließen des Programms offen, öffnet es sich beim nächsten Start wieder.
 
 - **Fenster:** sieht aus wie das Virtual Stream Deck von Elgato. An den Zwischenräumen der Tasten auf jeden Monitor ziehen; die Position wird gemerkt. Mit den Knöpfen oben rechts minimieren (Wiederherstellen über die Taskleiste) auf Vollbild schalten oder mit **×** schließen. Rechtsklick auf einen Zwischenraum öffnet das Menü. Es schließt zusammen mit dem Panel.
 - **Fenstereinstellungen…:** Anzahl der Spalten und Zeilen (bis 50), Tastengröße, Rahmenfarbe, Randfarbe (Farbcode zum Kopieren und Einfügen) und -stärke, Deckkraft, immer oben, Tastenkürzel zum Ein- / Ausblenden, leere Tasten ausblenden, beim Verlassen oder nach Tastendruck ausblenden. Nutzt ein anderes Programm das Kürzel schon, ein anderes wählen.

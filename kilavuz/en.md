@@ -144,7 +144,7 @@ A second graphic output for guests talking in small windows while a video plays 
 
 ## Control panel {#tuslar}
 
-Use vMix with on-screen buttons, no Stream Deck needed. Set the buttons up on the **Control panel** tab; they work in a separate window opened with **Open button window**.
+Use vMix with on-screen buttons, no Stream Deck needed. Set the buttons up on the **Control panel** tab; they work in a separate window opened with **Open button window**. If this window is open when the program closes, it opens again at the next start.
 
 - **Window:** looks like Elgato's Virtual Stream Deck. Drag it by the gaps between the buttons to any monitor; its place is remembered. The buttons at the top right minimise it (restore it from the taskbar) make it full screen or close it with **×**. Right-click a gap for the menu. It closes together with the panel.
 - **Window settings…:** number of columns and rows (up to 50), key size, frame colour, border colour (you can copy and paste the colour code) and thickness, opacity, always on top, show / hide hotkey, hide unused keys, hide on leave or on use. If another program already uses the hotkey, choose a different one.

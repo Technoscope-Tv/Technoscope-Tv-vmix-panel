@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("6.38.0.0")]
-[assembly: AssemblyFileVersion("6.38.0.0")]
+[assembly: AssemblyVersion("6.39.0.0")]
+[assembly: AssemblyFileVersion("6.39.0.0")]
 
 namespace Technoscope
 {
@@ -89,6 +89,7 @@ namespace Technoscope
                     foreach (var s in File.ReadAllLines(dosya, Encoding.UTF8))
                     {
                         if (s.StartsWith("AYAR|tema|")) Koyu = s.Substring(10) == "koyu";
+                        if (s == "AYAR|tuspencere|1") TusAcikti = true;
                         int o; if (s.StartsWith("AYAR|olcek|") && int.TryParse(s.Substring(11), out o)) Olcek = Math.Max(70, Math.Min(300, o));
                     }
             }
@@ -98,6 +99,7 @@ namespace Technoscope
         public static string AyarSatiri() { return "AYAR|tema|" + (Koyu ? "koyu" : "acik"); }
         // v5.1: ana pencerenin boyutu (%; kenardan çekince her şey orantılı büyür / küçülür)
         public static int Olcek = 100;
+        public static bool TusAcikti;   // program kapanırken tuş penceresi açıktı
 
         // Başlıktaki ☾ / ☀ düğmesi
         public static Button Dugmesi(Point konum, Action degisti)
@@ -3727,7 +3729,7 @@ namespace Technoscope
 
         public static void Kaydet(string dosya, Ayar a)
         {
-            var l = new List<string> { "AYAR|dil|" + Dil.Kodlar[Dil.K], Tema.AyarSatiri(), "AYAR|olcek|" + Tema.Olcek };
+            var l = new List<string> { "AYAR|dil|" + Dil.Kodlar[Dil.K], Tema.AyarSatiri(), "AYAR|olcek|" + Tema.Olcek, "AYAR|tuspencere|" + (Tema.TusAcikti ? 1 : 0) };
             l.AddRange(Satirlar(a));
             Directory.CreateDirectory(Path.GetDirectoryName(dosya));
             File.WriteAllLines(dosya, l.ToArray(), Encoding.UTF8);
@@ -5956,6 +5958,7 @@ namespace Technoscope
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Tema.Yukle(AnaForm.AyarDosyasi);
+            TusAcik = Tema.TusAcikti;
             Guncelleme.EskiyiSil();
             // Beklenmeyen hata: sessizce kapanmak yerine ne olduğunu göster
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
@@ -6917,6 +6920,7 @@ namespace Technoscope
             SizeChanged += (o, e) => { if (WindowState != sonDurum) { sonDurum = WindowState; OlcekGuncelle(); } };
             FormClosing += (o, e) =>
             {
+                Tema.TusAcikti = tusPencere != null && tusPencere.Visible;
                 Topla(); Kaydet();
                 Program.SonSekme = sekme;
                 if (degisti && !Demo && !Program.Yeniden)

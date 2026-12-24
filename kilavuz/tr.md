@@ -148,7 +148,7 @@ Video oynarken konukların küçük pencerelerde konuşması için ikinci bir gr
 
 ## Kontrol paneli {#tuslar}
 
-vMix'i Stream Deck olmadan ekrandaki tuşlarla kullanın. Tuşlar **Kontrol paneli** sekmesinde ayarlanır, **Tuş penceresini aç** ile açılan ayrı pencerede çalışır.
+vMix'i Stream Deck olmadan ekrandaki tuşlarla kullanın. Tuşlar **Kontrol paneli** sekmesinde ayarlanır, **Tuş penceresini aç** ile açılan ayrı pencerede çalışır. Program kapanırken bu pencere açıksa, sonraki açılışta o da açılır.
 
 - **Pencere:** Elgato'nun Virtual Stream Deck'i gibi görünür. Tuşların arasındaki boşluktan tutup istediğiniz monitöre taşıyın; yeri hatırlanır. Sağ üstteki düğmelerle simge durumuna küçültün (görev çubuğundan geri açılır) tam ekran yapın ya da **×** ile kapatın. Boşluğa sağ tıklayınca menü açılır. Panel kapanınca bu pencere de kapanır.
 - **Pencere ayarları…:** sütun ve satır sayısı (50'ye kadar), tuş boyutu, çerçeve rengi, kenar rengi (renk kodunu kopyalayıp yapıştırabilirsiniz) ve kalınlığı, opaklık, hep üstte, aç / gizle kısayolu, boş tuşları gizleme, fare çıkınca ya da tuşa basınca gizleme. Kısayolu başka bir program kullanıyorsa farklı bir tuş seçin.
