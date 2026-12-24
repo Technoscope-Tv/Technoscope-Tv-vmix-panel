@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("6.42.0.0")]
-[assembly: AssemblyFileVersion("6.42.0.0")]
+[assembly: AssemblyVersion("6.43.0.0")]
+[assembly: AssemblyFileVersion("6.43.0.0")]
 
 namespace Technoscope
 {
@@ -7987,7 +7987,7 @@ namespace Technoscope
             Func<string, bool> gecerli = islem => islem == "goster" || islem == "gizle" || islem == "degistir";
             if (yol == "") return KontrolPaneli();
             if (yol == "komutlar") return KontrolSayfasi();
-            if (yol == "durum") { VmixTazele(); return DurumJson(A, KartAcik(), GecisDurumu()); }
+            if (yol == "durum") { VmixTazele(); return DurumJson(A, KartAcik(), GecisDurumu(), yukluHazir); }
             // ---- Stream Deck döner düğmeleri: hazır ayar, kayan yazı hızı, soru kartı, boş yer ----
             if (p.Length == 2 && p[0] == "hazir" && (p[1] == "sonraki" || p[1] == "onceki" || p[1] == "uygula"))
             {
@@ -8135,7 +8135,7 @@ namespace Technoscope
         }
 
         // Kontrol panelinin her saniye okuduğu durum (Companion'ın eski "durum" alanları da korunur)
-        internal static string DurumJson(Ayar a, bool kartAcik, int gecis = 0)
+        internal static string DurumJson(Ayar a, bool kartAcik, int gecis = 0, string yuklu = null)
         {
             string vk = VmixApi.Kok(a.VmixAdres);
             var sb = new StringBuilder("{\"surum\":").Append(Cikti.Js(Cikti.SablonSurum)).Append(",\"gecis\":").Append(gecis)
@@ -8146,6 +8146,7 @@ namespace Technoscope
                 .Append(",\"gundemEtiketi\":").Append(Cikti.Js(a.GundemEtiketi)).Append(",\"baslik\":").Append(Cikti.Js(a.Baslik)).Append(",\"yer\":").Append(Cikti.Js(a.Yer))
                 .Append(",\"ust\":").Append(Cikti.Js(a.UstEtiket)).Append(",\"canliEtiketi\":").Append(Cikti.Js(a.CanliEtiketi))
                 .Append(",\"ustGoster\":").Append(a.UstGoster ? "true" : "false").Append(",\"yerGoster\":").Append(a.YerGoster ? "true" : "false").Append(",\"abone\":").Append(string.IsNullOrEmpty(a.AboneVideo) ? "false" : "true").Append(",\"aboneDongu\":").Append(a.AboneDongu ? "true" : "false").Append(",\"saat\":").Append(a.SaatGoster ? "true" : "false")
+                .Append(",\"aboneSes\":").Append(a.AboneSes ? "true" : "false").Append(",\"yukluHazir\":").Append(Cikti.Js(yuklu ?? ""))
                 .Append(",\"kartSure\":").Append(a.KartSure)
                 .Append(",\"konuklar\":[");
             for (int i = 0; i < a.Sayi; i++)
