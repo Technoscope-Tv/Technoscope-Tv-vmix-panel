@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("6.40.0.0")]
-[assembly: AssemblyFileVersion("6.40.0.0")]
+[assembly: AssemblyVersion("6.41.0.0")]
+[assembly: AssemblyFileVersion("6.41.0.0")]
 
 namespace Technoscope
 {
@@ -2040,6 +2040,36 @@ namespace Technoscope
     }
 
     // ================= Sistem tuşları: Stream Deck'in kendi eylemleri (program, dosya, site, kısayol, metin, medya) =================
+    // Kontrol paneli sekmesindeki sayfa numaraları (tuş penceresinin sol üstündekiler gibi)
+    class SayfaNumaralari : Control
+    {
+        int adet = 1, secik;
+        public Action<int> Secildi;
+        public SayfaNumaralari() { SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true); TabStop = false; }
+        public void Goster(int sayi, int acik) { adet = Math.Max(1, sayi); secik = acik; Invalidate(); }
+        Rectangle Alan(int i)
+        {
+            int ara = Math.Max(2, Height / 9), en = Math.Min(Height + 4, (Width - (adet - 1) * ara) / adet);
+            return new Rectangle(i * (en + ara), 0, en, Height);
+        }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            e.Graphics.Clear(Parent == null ? BackColor : Parent.BackColor);
+            for (int i = 0; i < adet; i++)
+            {
+                var r = Alan(i);
+                using (var f = new SolidBrush(i == secik ? Color.FromArgb(46, 110, 220) : Color.FromArgb(70, 74, 82))) e.Graphics.FillRectangle(f, r);
+                using (var f = new Font("Arial", Math.Max(7f, Math.Min(r.Height, r.Width) * 0.5f), FontStyle.Bold, GraphicsUnit.Pixel)) using (var o = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap })
+                    e.Graphics.DrawString((i + 1).ToString(), f, Brushes.White, (RectangleF)r, o);
+            }
+        }
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            for (int i = 0; i < adet; i++) if (Alan(i).Contains(e.Location)) { if (Secildi != null) Secildi(i); return; }
+        }
+    }
+
     // Öndeki pencereyi yerleştirme (Elgato "Window Mover" karşılığı)
     static class PencereYeri
     {
@@ -9169,10 +9199,12 @@ namespace Technoscope
             btnPenAyar.Click += (o, e) => TusAyarAc();
             var izgara = new TusIzgara { Al = () => A.Tus, Ayar = true, Location = new Point(14, 90), Size = new Size(530, 286) };
             var lblSayfa = new Label { Text = Dil.T("Sayfa", "Page", "Seite"), Location = new Point(14, 61), AutoSize = true };
-            var cmbSayfa = new ComboBox { Location = new Point(70, 57), Size = new Size(114, 26), DropDownStyle = ComboBoxStyle.DropDownList };
-            var btnSayfaEkle = new Button { Text = Dil.T("+ Sayfa ekle", "+ Add page", "+ Seite"), Location = new Point(194, 55), Size = new Size(170, 30), FlatStyle = FlatStyle.System };
-            var btnSayfaSil = new Button { Text = Dil.T("Bu sayfayı sil", "Delete this page", "Seite löschen"), Location = new Point(374, 55), Size = new Size(170, 30), FlatStyle = FlatStyle.System };
-            p.Controls.AddRange(new Control[] { lblSayfa, cmbSayfa, btnSayfaEkle, btnSayfaSil });
+            var sayfaSirasi = new SayfaNumaralari { Location = new Point(56, 57), Size = new Size(340, 27), Cursor = Cursors.Hand, Tag = "sabit" };
+            var btnSayfaEkle = new Button { Text = "+", Location = new Point(400, 55), Size = new Size(34, 30), FlatStyle = FlatStyle.System };
+            var btnSayfaSil = new Button { Text = Dil.T("Sayfayı sil", "Delete page", "Seite löschen"), Location = new Point(440, 55), Size = new Size(104, 30), FlatStyle = FlatStyle.System };
+            sayfaSirasi.Secildi = no => { if (A.Tus.Sayfa == no) return; A.Tus.Sayfa = no; TuslarYenilendi(); TusDegisti(); };
+            ipucu.SetToolTip(btnSayfaEkle, Dil.T("Sayfa ekle", "Add page", "Seite hinzufügen"));
+            p.Controls.AddRange(new Control[] { lblSayfa, sayfaSirasi, btnSayfaEkle, btnSayfaSil });
             var lblVmix = new Label { Location = new Point(14, 382), Size = new Size(268, 40), Tag = "sabit" };
             var btnYedek = new Button { Text = Dil.T("Stream Deck'ten al…", "From Stream Deck…", "Aus Stream Deck…"), Location = new Point(374, 14), Size = new Size(170, 34), FlatStyle = FlatStyle.System };
             btnYedek.Click += (o, e) => TusYedekAl();
@@ -9182,16 +9214,12 @@ namespace Technoscope
             btnPaketYukle.Click += (o, e) => PaketYukle();
             ipucu.SetToolTip(btnPaketAl, Dil.T("Bütün sayfalar, resimler, ses efektleri ve açılan belgeler tek dosyaya", "All pages, pictures, sound effects and opened documents in one file", "Alle Seiten, Bilder, Soundeffekte und Dokumente in einer Datei"));
             p.Controls.AddRange(new Control[] { btnPaketAl, btnPaketYukle });
-            bool sayfaYaziliyor = false;
             sayfaListesiYaz = () =>
             {
-                sayfaYaziliyor = true;
-                if (cmbSayfa.Items.Count != A.Tus.Sayfalar.Count) { cmbSayfa.Items.Clear(); for (int i = 1; i <= A.Tus.Sayfalar.Count; i++) cmbSayfa.Items.Add(Dil.T("Sayfa ", "Page ", "Seite ") + i); }
-                cmbSayfa.SelectedIndex = Math.Max(0, Math.Min(A.Tus.Sayfalar.Count - 1, A.Tus.Sayfa));
+                int c = A.Tus.Sayfalar.Count;
+                sayfaSirasi.Goster(c, A.Tus.Sayfa);
                 btnSayfaSil.Enabled = A.Tus.Sayfalar.Count > 1; btnSayfaEkle.Enabled = A.Tus.Sayfalar.Count < TusAyar.EnCokSayfa;
-                sayfaYaziliyor = false;
             };
-            cmbSayfa.SelectedIndexChanged += (o, e) => { if (sayfaYaziliyor) return; A.Tus.Sayfa = cmbSayfa.SelectedIndex; TuslarYenilendi(); TusDegisti(); };
             btnSayfaEkle.Click += (o, e) => { A.Tus.SayfaSayisi(A.Tus.Sayfalar.Count + 1); A.Tus.Sayfa = A.Tus.Sayfalar.Count - 1; TuslarYenilendi(); TusDegisti(); };
             btnSayfaSil.Click += (o, e) =>
             {
