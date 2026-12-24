@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("6.7.0.0")]
-[assembly: AssemblyFileVersion("6.7.0.0")]
+[assembly: AssemblyVersion("6.8.0.0")]
+[assembly: AssemblyFileVersion("6.8.0.0")]
 
 namespace Technoscope
 {
@@ -1405,7 +1405,7 @@ namespace Technoscope
         Point? tut; bool icerdeydi; string uyari = ""; Bitmap resim; float olcek = 1; byte opak = 255;
         static readonly bool Katmanli = Environment.OSVersion.Platform == PlatformID.Win32NT;
         // v6.7: sağ üstte simge durumuna küçült ve tam ekran düğmeleri
-        bool buyuk; Point eskiYer; Rectangle kucultAlan, buyutAlan; int uzerinde;   // 1 = küçült, 2 = tam ekran
+        bool buyuk; Point eskiYer; Rectangle kucultAlan, buyutAlan, kapatAlan; int uzerinde;   // 1 = küçült, 2 = tam ekran, 3 = kapat
 
         public TusPencere(Func<TusAyar> al, Action kaydet, Action ayarlar, Action tuslar)
         {
@@ -1463,6 +1463,7 @@ namespace Technoscope
             base.OnMouseDown(e); if (e.Button != MouseButtons.Left) return;
             if (kucultAlan.Contains(e.Location)) { uzerinde = 0; WindowState = FormWindowState.Minimized; return; }
             if (buyutAlan.Contains(e.Location)) { TamEkran(); return; }
+            if (kapatAlan.Contains(e.Location)) { uzerinde = 0; Hide(); return; }
             if (ses.Bounds.Contains(e.Location)) ses.FareBas(Kaydir(e, ses));
             else if (izgara.Neresi(Kaydir(e, izgara).Location) != "") izgara.FareBas(Kaydir(e, izgara));
             else if (!buyuk) tut = new Point(Cursor.Position.X - Left, Cursor.Position.Y - Top);
@@ -1471,7 +1472,7 @@ namespace Technoscope
         {
             base.OnMouseMove(e);
             if (tut.HasValue) { Location = new Point(Cursor.Position.X - tut.Value.X, Cursor.Position.Y - tut.Value.Y); return; }
-            int u = kucultAlan.Contains(e.Location) ? 1 : buyutAlan.Contains(e.Location) ? 2 : 0;
+            int u = kucultAlan.Contains(e.Location) ? 1 : buyutAlan.Contains(e.Location) ? 2 : kapatAlan.Contains(e.Location) ? 3 : 0;
             if (u != uzerinde) { uzerinde = u; Yansit(); }
             if (u != 0 && !ses.Suruklenen) { izgara.FareCik(); Cursor = Cursors.Hand; return; }
             bool s = ses.Suruklenen || ses.Bounds.Contains(e.Location);
@@ -1513,7 +1514,8 @@ namespace Technoscope
             if (Size != boyut) Size = boyut;
             int ib = (int)Math.Round(Math.Max(12 * olcek, Math.Min(boy * TusIzgara.Kenar * 0.75f, 22 * olcek)));
             int ust = Math.Max(2, ((int)(boy * TusIzgara.Kenar) - ib) / 2), sag = Width - (int)(16 * olcek) - ib;
-            buyutAlan = new Rectangle(sag, ust, ib, ib); kucultAlan = new Rectangle(sag - ib - (int)(8 * olcek), ust, ib, ib);
+            int ara = ib + (int)(8 * olcek);
+            kapatAlan = new Rectangle(sag, ust, ib, ib); buyutAlan = new Rectangle(sag - ara, ust, ib, ib); kucultAlan = new Rectangle(sag - 2 * ara, ust, ib, ib);
             Yansit();
         }
 
@@ -1531,6 +1533,7 @@ namespace Technoscope
             izgara.Ciz(g);
             DugmeCiz(g, kucultAlan, 1, !a.Cerceve || zemin.GetBrightness() < 0.5f);
             DugmeCiz(g, buyutAlan, 2, !a.Cerceve || zemin.GetBrightness() < 0.5f);
+            DugmeCiz(g, kapatAlan, 3, !a.Cerceve || zemin.GetBrightness() < 0.5f);
             if (ses.Height > 0) { var d = g.Save(); g.TranslateTransform(ses.Left, ses.Top); ses.Ciz(g, a.Cerceve ? zemin : Color.Black); g.Restore(d); }
             if (uyari == "") return;
             float uh = Font.Height * 2 + 10; var r = new RectangleF(10 * olcek, (izgara.Height - uh) / 2, Width - 20 * olcek, uh);
@@ -1547,6 +1550,7 @@ namespace Technoscope
             using (var p = new Pen(koyu ? Color.FromArgb(225, 228, 232) : Color.FromArgb(50, 56, 66), Math.Max(1.4f, 1.6f * olcek)))
             {
                 if (no == 1) g.DrawLine(p, x1, y2, x2, y2);
+                else if (no == 3) { g.DrawLine(p, x1, y1, x2, y2); g.DrawLine(p, x1, y2, x2, y1); }
                 else if (!buyuk) g.DrawRectangle(p, x1, y1, x2 - x1, y2 - y1);
                 else { float k = (x2 - x1) * 0.28f; g.DrawRectangle(p, x1, y1 + k, x2 - x1 - k, y2 - y1 - k); g.DrawLines(p, new[] { new PointF(x1 + k, y1 + k), new PointF(x1 + k, y1), new PointF(x2, y1), new PointF(x2, y2 - k), new PointF(x2 - k, y2 - k) }); }
             }
