@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("6.15.0.0")]
-[assembly: AssemblyFileVersion("6.15.0.0")]
+[assembly: AssemblyVersion("6.16.0.0")]
+[assembly: AssemblyFileVersion("6.16.0.0")]
 
 namespace Technoscope
 {
@@ -996,7 +996,8 @@ namespace Technoscope
             Gonder(yer, q);
         }
 
-        // Kayıt / stream durdurma yalnız basılı tutunca: tek tık her zaman "başlat" yollar, yanlışlıkla durduramaz
+        // Kayıt / stream yalnız basılı tutunca başlar ve durur (yanlışlıkla basılmasın)
+        public static bool BasiliIster(VmixTus t) { return t.Tur == "komut" && (t.Gecis == "kayit" || t.Gecis == "stream"); }
         public static bool Durdurulur(VmixTus t, Durum s) { return t.Tur == "komut" && (t.Gecis == "kayit" && s.Kayit || t.Gecis == "stream" && StreamAcik(t, s)); }
         public static string DurdurSorgusu(VmixTus t) { return t.Gecis == "kayit" ? "?Function=StopRecording" : "?Function=StopStreaming" + StreamEki(t); }
         // Stream tuşu: Giris "1"…"5" ise yalnız o stream, boşsa hepsi (API'de numara 0'dan başlar)
@@ -1262,6 +1263,30 @@ namespace Technoscope
         }
     }
 
+    // Kayıt / stream / tam ekran tuşuna konan logo (kullanıcının kendi resmi). Yolu tuşun Ad alanında durur.
+    static class TusLogo
+    {
+        static readonly Dictionary<string, Bitmap> onbellek = new Dictionary<string, Bitmap>();
+        public static Bitmap Al(string yol)
+        {
+            if (string.IsNullOrEmpty(yol)) return null;
+            Bitmap b; if (onbellek.TryGetValue(yol, out b)) return b;
+            try { if (Path.IsPathRooted(yol) && File.Exists(yol)) using (var ms = new MemoryStream(File.ReadAllBytes(yol))) using (var im = Image.FromStream(ms)) b = new Bitmap(im); }
+            catch { b = null; }
+            return onbellek[yol] = b;
+        }
+        // Resmi uygulama klasörüne kopyalar (asıl dosya taşınsa da tuş bozulmasın)
+        public static string Kopyala(string kaynak)
+        {
+            string klasor = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Technoscope", "logolar");
+            Directory.CreateDirectory(klasor);
+            var bayt = File.ReadAllBytes(kaynak);
+            string hedef = Path.Combine(klasor, Path.GetFileNameWithoutExtension(kaynak) + "-" + bayt.Length + Path.GetExtension(kaynak));
+            File.WriteAllBytes(hedef, bayt); onbellek.Remove(hedef);
+            return hedef;
+        }
+    }
+
     // Tuşların çizildiği alan. Ayar = true ise tıklama tuşu çalıştırmaz, seçer.
     class TusIzgara : Control
     {
@@ -1306,7 +1331,7 @@ namespace Technoscope
             if (Ayar) { Secili = y; Tazele(); if (SecimDegisti != null) SecimDegisti(); return; }
             var t = Al().Al(y); if (t == null || t.Tur == "") return;
             basili = y; kisaYer = "";
-            if (VmixMotor.Durdurulur(t, VmixMotor.Son)) { TutmaBasla(y, t); Tazele(); return; }
+            if (VmixMotor.BasiliIster(t)) { TutmaBasla(y, t); Tazele(); return; }
             Tazele();
             if (!AnaForm.Demo) VmixMotor.Bas(y, t);
             if (Kullanildi != null) Kullanildi();
@@ -1323,6 +1348,7 @@ namespace Technoscope
         void TutmaBasla(string y, VmixTus t)
         {
             TutmaBitir(); tutYer = y; tutBas = DateTime.UtcNow;
+            bool durdur = VmixMotor.Durdurulur(t, VmixMotor.Son);   // basıldığı andaki durum: tutarken değişse de tersine dönmez
             tutZaman = new System.Windows.Forms.Timer { Interval = 40 };
             tutZaman.Tick += (o, e) =>
             {
@@ -1330,7 +1356,7 @@ namespace Technoscope
                 if ((DateTime.UtcNow - tutBas).TotalMilliseconds >= TutmaMs)
                 {
                     TutmaBitir(); basili = "";
-                    if (!AnaForm.Demo) VmixMotor.Durdur(y, t);
+                    if (!AnaForm.Demo) { if (durdur) VmixMotor.Durdur(y, t); else VmixMotor.Bas(y, t); }
                     if (Kullanildi != null) Kullanildi();
                 }
                 Tazele();
@@ -1420,7 +1446,7 @@ namespace Technoscope
             {
                 bool on = t.Gecis == "kayit" ? s.Kayit : t.Gecis == "stream" ? VmixMotor.StreamAcik(t, s) : s.TamEkran;
                 ust = t.Gecis == "kayit" ? Dil.T("KAYIT", "RECORD", "AUFNAHME") : t.Gecis == "stream" ? "STREAM" + (VmixMotor.StreamNo(t) > 0 ? " " + VmixMotor.StreamNo(t) : "") : Dil.T("TAM EKRAN", "FULLSCREEN", "VOLLBILD");
-                isim = s.D == null ? "" : on ? Dil.T("AÇIK", "ON", "AN") : Dil.T("KAPALI", "OFF", "AUS");
+                isim = t.Yazi.Trim() != "" ? t.Yazi.Trim() : s.D == null ? "" : on ? Dil.T("AÇIK", "ON", "AN") : Dil.T("KAPALI", "OFF", "AUS");
                 serit = on ? kirmizi : serit;
                 // Yayın gidiyor ama kayıt kapalı: kayıt tuşu yanıp sönerek uyarır
                 if (t.Gecis == "kayit" && s.Stream && !s.Kayit && !Ayar) { isim = Dil.T("KAYIT YOK", "NOT REC", "KEINE AUFN."); isimRenk = Color.FromArgb(255, 170, 40); if (DateTime.UtcNow.Ticks / TimeSpan.TicksPerSecond % 2 == 0) serit = Color.FromArgb(214, 120, 0); }
@@ -1442,6 +1468,12 @@ namespace Technoscope
                     if (t.Tur == "ptz")
                         using (var f = new Font("Arial", 56 * k, FontStyle.Bold, GraphicsUnit.Pixel)) using (var of2 = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
                             g.DrawString(t.No.ToString(), f, Brushes.White, new RectangleF(r.X, r.Y + 28 * k, r.Width, 82 * k), of2);
+                    else if (t.Tur == "komut" && TusLogo.Al(t.Ad) != null)
+                    {
+                        var logo = TusLogo.Al(t.Ad); var alan = new RectangleF(r.X + 14 * k, r.Y + 34 * k, r.Width - 28 * k, 74 * k);
+                        float o2 = Math.Min(alan.Width / logo.Width, alan.Height / logo.Height);
+                        g.DrawImage(logo, alan.X + (alan.Width - logo.Width * o2) / 2, alan.Y + (alan.Height - logo.Height * o2) / 2, logo.Width * o2, logo.Height * o2);
+                    }
                     else if (t.Tur == "komut") KomutIkonu(g, t.Gecis, t.Gecis == "kayit" ? s.Kayit : t.Gecis == "stream" ? VmixMotor.StreamAcik(t, s) : s.TamEkran, r, k);
                     else if (ikon) IkonCiz(g, t, r);
                     else if (resim != null)
@@ -7251,11 +7283,14 @@ namespace Technoscope
             etiket(3, Dil.T("Key / Stinger no", "Key / Stinger no.", "Key-/Stinger-Nr.")); var cmbNo = kutu(3);
             etiket(4, Dil.T("Tuşta yazan isim", "Name on button", "Name auf der Taste"));
             var txtYazi = new TextBox { Location = new Point(x2, 41 + 4 * 28), Size = new Size(w2, 26), MaxLength = 30 }; p.Controls.Add(txtYazi);
-            ipucu.SetToolTip(txtYazi, Dil.T("Key tuşunda \"KEY 1\" yerine yazar (Logo, Reklam…). Boş bırakırsanız KEY 1 yazar.", "Shown on a Key button instead of \"KEY 1\" (Logo, Ad…). Leave empty for KEY 1.", "Steht auf einer Key-Taste statt \"KEY 1\" (Logo, Werbung…). Leer lassen für KEY 1."));
+            ipucu.SetToolTip(txtYazi, Dil.T("Key, Kayıt ve Stream tuşunda yazar (Logo, YouTube Stream…). Boş bırakırsanız KEY 1 ya da AÇIK / KAPALI yazar.", "Shown on Key, Record and Stream buttons (Logo, YouTube Stream…). Leave empty for KEY 1 or ON / OFF.", "Steht auf Key-, Aufnahme- und Stream-Tasten (Logo, YouTube Stream…). Leer lassen für KEY 1 bzw. AN / AUS."));
             etiket(5, Dil.T("Süre (ms)", "Duration (ms)", "Dauer (ms)"));
             var nudSure2 = new NumericUpDown { Location = new Point(x2, 41 + 5 * 28), Size = new Size(80, 26), Minimum = 0, Maximum = 60000, Increment = 100 };
             var lblSure = Gri(Dil.T("0 = vMix'teki süre", "0 = as set in vMix", "0 = wie in vMix"), x2 + 90, 45 + 5 * 28);
             p.Controls.Add(nudSure2); p.Controls.Add(lblSure);
+            var btnLogo = new Button { Location = new Point(x2, 40 + 5 * 28), Size = new Size(110, 27), Text = Dil.T("Logo seç…", "Choose logo…", "Logo wählen…"), FlatStyle = FlatStyle.System, Visible = false };
+            var btnLogoSil = new Button { Location = new Point(x2 + 116, 40 + 5 * 28), Size = new Size(80, 27), Text = Dil.T("Kaldır", "Remove", "Entfernen"), FlatStyle = FlatStyle.System, Visible = false };
+            p.Controls.Add(btnLogo); p.Controls.Add(btnLogoSil);
             etiket(6, Dil.T("Küçük görüntü", "Thumbnail", "Vorschaubild")); var cmbResim = kutu(6);
             int[] sureler = { 0, 1, 2, 5 };
             cmbResim.Items.AddRange(new object[] { Dil.T("Kapalı", "Off", "Aus"), Dil.T("1 saniyede bir", "Every second", "Jede Sekunde"), Dil.T("2 saniyede bir", "Every 2 seconds", "Alle 2 Sekunden"), Dil.T("5 saniyede bir", "Every 5 seconds", "Alle 5 Sekunden") });
@@ -7339,7 +7374,7 @@ namespace Technoscope
                 cmbNo.SelectedIndex = stream ? VmixMotor.StreamNo(t) : Math.Min(cmbNo.Items.Count, t.No) - 1;
                 cmbGecis.SelectedIndex = t.Tur == "key" ? 0 : t.Tur == "islev" ? Array.FindIndex(VmixMotor.Gecisler, g => g[0] == t.Gecis) + 1
                     : t.Tur == "komut" || t.Tur == "video" || t.Tur == "ptz" ? 1 + VmixMotor.Gecisler.Length + Array.FindIndex(VmixMotor.Ekler, g => g[1] == t.Gecis) : -1;
-                if (txtYazi.Text != t.Yazi) txtYazi.Text = t.Yazi; txtYazi.Enabled = t.Tur == "key";
+                if (txtYazi.Text != t.Yazi) txtYazi.Text = t.Yazi; txtYazi.Enabled = t.Tur == "key" || t.Tur == "komut";
                 nudSure2.Value = t.Sure;
                 int r = Array.IndexOf(sureler, t.Resim); cmbResim.SelectedIndex = r < 0 ? 2 : r;
                 cmbGiris.Enabled = t.GirisIster; cmbNo.Enabled = t.Tur == "key" || stinger || stream; cmbGecis.Enabled = fonk(t.Tur);
@@ -7348,6 +7383,10 @@ namespace Technoscope
                 else if (t.Tur != "ptz") girisYaz(cmbGiris, t.Giris, t.Ad, false);
                 ptzYaz(t);
                 if (t.Tur != "ptz") etiketler[3].Text = stream ? "Stream" : adlar[0][1];
+                bool komut = t.Tur == "komut";   // bu tuşlarda süre satırı logo satırıdır
+                btnLogo.Visible = btnLogoSil.Visible = komut; btnLogoSil.Enabled = komut && t.Ad != "";
+                if (komut) nudSure2.Visible = lblSure.Visible = false;
+                if (t.Tur != "ptz") etiketler[5].Text = komut ? "Logo" : adlar[0][2];
                 yaziyor = false;
             };
             Action<Action<VmixTus>> degistir = f =>
@@ -7385,6 +7424,16 @@ namespace Technoscope
             });
             nudSure2.ValueChanged += (o, e) => degistir(t => t.Sure = (int)nudSure2.Value);
             cmbResim.SelectedIndexChanged += (o, e) => degistir(t => t.Resim = sureler[cmbResim.SelectedIndex]);
+            btnLogo.Click += (o, e) =>
+            {
+                using (var d = new OpenFileDialog { Title = btnLogo.Text, Filter = Dil.T("Resim", "Image", "Bild") + "|*.png;*.jpg;*.jpeg;*.gif;*.bmp" })
+                {
+                    if (d.ShowDialog(this) != DialogResult.OK) return;
+                    try { string yol = TusLogo.Kopyala(d.FileName); degistir(t => t.Ad = yol); }
+                    catch (Exception ex) { MessageBox.Show(this, ex.Message, "Logo", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+                }
+            };
+            btnLogoSil.Click += (o, e) => degistir(t => t.Ad = "");
             // PTZ alanları yazarken yeniden doldurulmaz (imleç kaymasın)
             Action ptzKaydet = () =>
             {
