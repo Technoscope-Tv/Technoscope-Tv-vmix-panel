@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("6.29.0.0")]
-[assembly: AssemblyFileVersion("6.29.0.0")]
+[assembly: AssemblyVersion("6.30.0.0")]
+[assembly: AssemblyFileVersion("6.30.0.0")]
 
 namespace Technoscope
 {
@@ -721,10 +721,10 @@ namespace Technoscope
             else if (Regex.IsMatch(ad, @"^k\d+,\d+$"))
             {
                 var p = deger.Split(new[] { '|' }, 7); int no, sure, resim;
-                if (p.Length != 7 || !new[] { "onizle", "yayin", "key", "islev", "komut", "video", "ptz", "keyon", "panel", "efekt" }.Contains(p[0]) || !int.TryParse(p[1], out no) || !int.TryParse(p[3], out sure) || !int.TryParse(p[4], out resim)) return;
+                if (p.Length != 7 || !new[] { "onizle", "yayin", "key", "islev", "komut", "video", "ptz", "keyon", "panel", "efekt", "vm" }.Contains(p[0]) || !int.TryParse(p[1], out no) || !int.TryParse(p[3], out sure) || !int.TryParse(p[4], out resim)) return;
                 T[ad.Substring(1)] = new VmixTus
                 {
-                    Tur = p[0], No = p[0] == "ptz" ? Math.Max(0, Math.Min(Ptz.EnCok, no)) : Math.Max(1, Math.Min(8, no)), Gecis = VmixMotor.Gecisler.Any(g => g[0] == p[2]) || VmixMotor.Ekler.Any(g => g[0] == p[0] && g[1] == p[2]) ? p[2] : "cut",
+                    Tur = p[0], No = p[0] == "ptz" ? Math.Max(0, Math.Min(Ptz.EnCok, no)) : Math.Max(1, Math.Min(p[0] == "vm" ? Voicemeeter.EnCok : 8, no)), Gecis = VmixMotor.Gecisler.Any(g => g[0] == p[2]) || VmixMotor.Ekler.Any(g => g[0] == p[0] && g[1] == p[2]) ? p[2] : "cut",
                     Sure = Math.Max(0, Math.Min(60000, sure)), Resim = Math.Max(0, Math.Min(60, resim)), Giris = p[5], Ad = p[6]
                 };
             }
@@ -766,12 +766,14 @@ namespace Technoscope
             new[] { "keyon", "goster", "PreviewOverlayInput" },
             // panelin kendi düğmeleri (vMix gerekmez)
             new[] { "efekt", "cal", "" },
+            new[] { "vm", "dugme", "" },
             new[] { "panel", "kart", "" }, new[] { "panel", "kayan", "" }, new[] { "panel", "canli", "" }, new[] { "panel", "ust", "" }, new[] { "panel", "yer", "" }, new[] { "panel", "saat", "" }
         };
         public static string EkAdi(string id)
         {
             if (PanelTus.Ad(id) != null) return "Panel: " + PanelTus.UzunAd(id);
-            return id == "cal" ? Dil.T("Ses efekti çal", "Play sound effect", "Soundeffekt abspielen")
+            return id == "dugme" ? Dil.T("Voicemeeter düğmesi", "Voicemeeter button", "Voicemeeter-Taste")
+                : id == "cal" ? Dil.T("Ses efekti çal", "Play sound effect", "Soundeffekt abspielen")
                 : id == "goster" ? Dil.T("Key ön izleme (Preview'de göster)", "Key preview (show in Preview)", "Key-Vorschau (in Preview zeigen)")
                 : id == "git" ? Dil.T("PTZ kamera: pozisyona git", "PTZ camera: go to preset", "PTZ-Kamera: Position anfahren")
                 : id == "kayit" ? Dil.T("Kayıt başlat / durdur", "Start / stop recording", "Aufnahme starten / stoppen")
@@ -1010,6 +1012,14 @@ namespace Technoscope
         public static void Bas(string yer, VmixTus t)
         {
             if (t.Tur == "panel") { if (!PanelTus.Bas(t.Gecis)) HataVer(yer); Surum++; return; }
+            if (t.Tur == "vm")
+            {
+                // Seçim: aynı tuş penceresindeki diğer seçim düğmeleri söner. Aç-kapat: her basışta durum değişir.
+                var tuslar = AnaForm.Etkin == null ? new List<VmixTus>() : AnaForm.Etkin.Ayarlar.Tus.T.Values.Where(x => x.Tur == "vm" && x.Sure == 0 && x.No != t.No).ToList();
+                bool tamam = t.Sure == 1 ? Voicemeeter.Degistir(t.No) : Voicemeeter.Sec(t.No, tuslar.Select(x => x.No));
+                if (!tamam) HataVer(yer);
+                Surum++; return;
+            }
             if (t.Tur == "efekt")
             {
                 var a = AnaForm.Etkin == null ? new TusAyar() : AnaForm.Etkin.Ayarlar.Tus;
@@ -1408,6 +1418,103 @@ namespace Technoscope
         }
     }
 
+    // Voicemeeter Macro Buttons: Voicemeeter Remote API (aynı bilgisayarda). Düğme sırası 1'den başlar.
+    static class Voicemeeter
+    {
+        public const int EnCok = 80;
+        const int Bas = 0, YalnizDurum = 2;   // MacroButton bitmode
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)] delegate int Bos();
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)] delegate int Oku(int dugme, ref float deger, int kip);
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)] delegate int Yaz(int dugme, float deger, int kip);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern IntPtr LoadLibrary(string yol);
+        [DllImport("kernel32.dll", CharSet = CharSet.Ansi)] static extern IntPtr GetProcAddress(IntPtr h, string ad);
+
+        static Bos degisti; static Oku oku; static Yaz yaz; static bool bagli;
+        static readonly Dictionary<int, bool> durum = new Dictionary<int, bool>();
+        static System.Windows.Forms.Timer izle;
+
+        static T Al<T>(IntPtr h, string ad) where T : class { return (T)(object)Marshal.GetDelegateForFunctionPointer(GetProcAddress(h, ad), typeof(T)); }
+
+        static bool Baglan()
+        {
+            if (bagli) return true;
+            try
+            {
+                if (Path.DirectorySeparatorChar != '\\') return false;
+                var kok = Environment.GetEnvironmentVariable("ProgramFiles(x86)") ?? Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+                var h = LoadLibrary(Path.Combine(kok, "VB", "Voicemeeter", IntPtr.Size == 8 ? "VoicemeeterRemote64.dll" : "VoicemeeterRemote.dll"));
+                if (h == IntPtr.Zero) return false;
+                var giris = Al<Bos>(h, "VBVMR_Login"); var cikis = Al<Bos>(h, "VBVMR_Logout");
+                degisti = Al<Bos>(h, "VBVMR_MacroButton_IsDirty"); oku = Al<Oku>(h, "VBVMR_MacroButton_GetStatus"); yaz = Al<Yaz>(h, "VBVMR_MacroButton_SetStatus");
+                if (giris() < 0) return false;
+                bagli = true; Application.ApplicationExit += (o, e) => { try { cikis(); } catch { } };
+                return true;
+            }
+            catch { return false; }
+        }
+
+        static bool Sor(int no, out bool acik)
+        {
+            float v = 0; acik = false;
+            if (oku(no - 1, ref v, YalnizDurum) != 0) return false;
+            acik = v > 0.5f; return true;
+        }
+
+        // Tuşun rengi için: 1 açık, 0 kapalı, -1 Voicemeeter'a ulaşılamıyor
+        public static int Durum(int no)
+        {
+            if (!Baglan()) return -1;
+            if (izle == null)
+            {
+                izle = new System.Windows.Forms.Timer { Interval = 300 };
+                izle.Tick += (o, e) =>
+                {
+                    if (degisti() == 0) return;
+                    bool yeni = false;
+                    foreach (var n in durum.Keys.ToList()) { bool a; if (Sor(n, out a) && a != durum[n]) { durum[n] = a; yeni = true; } }
+                    if (yeni) VmixMotor.Surum++;
+                };
+                izle.Start();
+            }
+            bool acik;
+            if (!durum.TryGetValue(no, out acik)) { degisti(); if (!Sor(no, out acik)) return -1; durum[no] = acik; }
+            return acik ? 1 : 0;
+        }
+
+        static bool Uygula(int no, float deger, int kip)
+        {
+            if (yaz(no - 1, deger, kip) != 0) return false;
+            durum[no] = deger > 0.5f; return true;
+        }
+
+        public static bool Sec(int no, IEnumerable<int> digerleri)
+        {
+            if (!Baglan()) return false;
+            degisti(); bool acik; if (!Sor(no, out acik)) return false;
+            if (acik) yaz(no - 1, 0, YalnizDurum);   // zaten yanıyorsa komutu yeniden çalışsın
+            if (!Uygula(no, 1, Bas)) return false;
+            foreach (var n in digerleri) Uygula(n, 0, YalnizDurum);
+            return true;
+        }
+
+        public static bool Degistir(int no)
+        {
+            if (!Baglan()) return false;
+            degisti(); bool acik; return Sor(no, out acik) && Uygula(no, acik ? 0 : 1, Bas);
+        }
+
+        public static void Ikon(Graphics g, RectangleF r, float k)
+        {
+            float x = r.X + r.Width / 2, y = r.Y + 62 * k;
+            using (var p = new Pen(Color.White, Math.Max(1f, 6 * k))) using (var f = new SolidBrush(Color.White))
+            {
+                g.DrawArc(p, x - 25 * k, y - 27 * k, 50 * k, 54 * k, 180, 180);
+                g.FillRectangle(f, x - 29 * k, y - 2 * k, 13 * k, 27 * k);
+                g.FillRectangle(f, x + 16 * k, y - 2 * k, 13 * k, 27 * k);
+            }
+        }
+    }
+
     // Ses efekti: DirectShow ile seçilen ses cihazından çalar (mp3, wav…). Çalarken tekrar basınca durur.
     static class Efekt
     {
@@ -1710,6 +1817,13 @@ namespace Technoscope
                 if (Efekt.Caliyor(t.Giris)) zemin = Color.FromArgb(200, 36, 30);
                 if (t.Giris == "") isimRenk = Color.FromArgb(255, 170, 70);
             }
+            else if (!bos && t.Tur == "vm")
+            {
+                isim = t.Yazi.Trim() != "" ? t.Yazi.Trim() : Dil.T("DÜĞME ", "BUTTON ", "TASTE ") + t.No;
+                int d = Voicemeeter.Durum(t.No);
+                if (d >= 0) zemin = d == 1 ? Color.FromArgb(200, 36, 30) : Color.FromArgb(27, 128, 56);
+                else { ust = "Voicemeeter?"; isimRenk = Color.FromArgb(255, 170, 70); }
+            }
             else if (!bos && t.Tur == "panel")
             {
                 isim = t.Yazi.Trim() != "" ? t.Yazi.Trim() : PanelTus.Ad(t.Gecis) ?? "";
@@ -1748,7 +1862,7 @@ namespace Technoscope
                     if (t.Tur == "ptz")
                         using (var f = new Font("Arial", 56 * k, FontStyle.Bold, GraphicsUnit.Pixel)) using (var of2 = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
                             g.DrawString(t.No.ToString(), f, Brushes.White, new RectangleF(r.X, r.Y + 28 * k, r.Width, 82 * k), of2);
-                    else if ((t.Tur == "komut" || t.Tur == "panel" || t.Tur == "efekt") && TusLogo.Al(t.Ad) != null)
+                    else if ((t.Tur == "komut" || t.Tur == "panel" || t.Tur == "efekt" || t.Tur == "vm") && TusLogo.Al(t.Ad) != null)
                     {
                         var logo = TusLogo.Al(t.Ad); var alan = new RectangleF(r.X + 14 * k, r.Y + 34 * k, r.Width - 28 * k, 74 * k);
                         float o2 = Math.Min(alan.Width / logo.Width, alan.Height / logo.Height);
@@ -1758,6 +1872,7 @@ namespace Technoscope
                     }
                     else if (t.Tur == "panel") PanelTus.Ikon(g, t.Gecis, r, k);
                     else if (t.Tur == "efekt") Efekt.Ikon(g, r, k);
+                    else if (t.Tur == "vm") Voicemeeter.Ikon(g, r, k);
                     else if (t.Tur == "komut") KomutIkonu(g, t.Gecis, t.Gecis == "kayit" ? s.Kayit : t.Gecis == "stream" ? VmixMotor.StreamAcik(t, s) : s.TamEkran, zemin == Color.Black ? Color.Empty : Color.White, r, k);
                     else if (ikon) IkonCiz(g, t, r);
                     else if (logoResim)
@@ -1784,7 +1899,7 @@ namespace Technoscope
                         if (isim != "") using (var f = new Font("Arial", 22 * k, FontStyle.Bold, GraphicsUnit.Pixel)) using (var z = new SolidBrush(isimRenk))
                             AralikliYaz(g, isim, f, z, new RectangleF(r.X + 4 * k, r.Y + 112 * k, r.Width - 8 * k, 35 * k), 1.6f * k, of);
                     }
-                    if (s.D == null && t.Tur != "ptz" && t.Tur != "panel" && t.Tur != "efekt") using (var f = new SolidBrush(Color.FromArgb(130, 0, 0, 0))) g.FillRectangle(f, r);
+                    if (s.D == null && t.Tur != "ptz" && t.Tur != "panel" && t.Tur != "efekt" && t.Tur != "vm") using (var f = new SolidBrush(Color.FromArgb(130, 0, 0, 0))) g.FillRectangle(f, r);
                     // basılı tutarken alttan dolan şerit; erken bırakınca uyarı
                     if (!Ayar && (tutYer == yer || kisaYer == yer && DateTime.UtcNow < kisaBitis))
                     {
@@ -5287,6 +5402,9 @@ namespace Technoscope
                 var efk = new Ayar(); efk.Tus.EfektCikis = "Hoparlör (X)"; efk.Tus.EfektSes = 60; efk.Tus.T["0,0"] = new VmixTus { Tur = "efekt", Gecis = "cal", Giris = @"D:\a b\Gulme.mp3" };
                 var ef2 = Depo.Coz(Depo.Satirlar(efk)).Tus;
                 kontrol(ef2.EfektCikis == "Hoparlör (X)" && ef2.EfektSes == 60 && ef2.Al("0,0").Giris == @"D:\a b\Gulme.mp3" && ef2.Al("0,0").Tur == "efekt", "Ses efekti tuşu kaydedilir");
+                var vmA = new Ayar(); vmA.Tus.T["0,0"] = new VmixTus { Tur = "vm", Gecis = "dugme", No = 12, Sure = 1, Yazi = "AirPods" };
+                var vmB = Depo.Coz(Depo.Satirlar(vmA)).Tus.Al("0,0");
+                kontrol(vmB != null && vmB.Tur == "vm" && vmB.No == 12 && vmB.Sure == 1 && vmB.Yazi == "AirPods", "Voicemeeter tuşu kaydedilir");
                 var tw = new Ayar(); tw.Tus.T["0,0"] = new VmixTus { Tur = "komut", Gecis = "stream" }; tw.Tus.T["0,1"] = new VmixTus { Tur = "video", Gecis = "dongu", Giris = "v-1" };
                 var tx = Depo.Coz(Depo.Satirlar(tw)).Tus;
                 kontrol(tx.Al("0,0").Gecis == "stream" && tx.Al("0,1").Tur == "video" && tx.Al("0,1").Gecis == "dongu", "Yeni tuş türleri kaydedilip okunur");
@@ -7646,7 +7764,7 @@ namespace Technoscope
             cmbGecis.Items.Add("Key"); foreach (var g in VmixMotor.Gecisler) cmbGecis.Items.Add(VmixMotor.GecisAdi(g[0]));
             foreach (var g in VmixMotor.Ekler) cmbGecis.Items.Add(VmixMotor.EkAdi(g[1]));
             cmbGecis.DropDownWidth = 260; cmbGecis.MaxDropDownItems = 16;
-            Func<string, bool> fonk = tur => tur == "key" || tur == "islev" || tur == "komut" || tur == "video" || tur == "ptz" || tur == "keyon" || tur == "panel" || tur == "efekt";   // "Fonksiyon" altında toplananlar
+            Func<string, bool> fonk = tur => tur == "key" || tur == "islev" || tur == "komut" || tur == "video" || tur == "ptz" || tur == "keyon" || tur == "panel" || tur == "efekt" || tur == "vm";   // "Fonksiyon" altında toplananlar
             etiket(2, Dil.T("Giriş", "Input", "Eingang")); var cmbGiris = kutu(2);
             etiket(3, Dil.T("Key / Stinger no", "Key / Stinger no.", "Key-/Stinger-Nr.")); var cmbNo = kutu(3);
             string adIsim = Dil.T("Tuşta yazan isim", "Name on button", "Name auf der Taste"); etiket(4, adIsim);
@@ -7667,6 +7785,10 @@ namespace Technoscope
             var lblEfektSes = Gri(Dil.T("çıkış ve ses: tüm efektler", "output and volume: all effects", "Ausgang und Lautstärke: alle"), x2 + 90, 45 + 6 * 28);
             lblEfektSes.Visible = false;
             p.Controls.AddRange(new Control[] { btnEfekt, cmbCikis, nudEfektSes, lblEfektSes });
+            var nudDugme = new NumericUpDown { Location = new Point(x2, 41 + 2 * 28), Size = new Size(80, 26), Minimum = 1, Maximum = Voicemeeter.EnCok, Value = 1, Visible = false };
+            var cmbDavranis = new ComboBox { Location = new Point(x2, 41 + 3 * 28), Size = new Size(w2, 26), DropDownStyle = ComboBoxStyle.DropDownList, Visible = false, DropDownWidth = 260 };
+            cmbDavranis.Items.AddRange(new object[] { Dil.T("Seçim (biri seçili)", "Select (one at a time)", "Auswahl (nur eine)"), Dil.T("Aç / kapat", "On / off", "Ein / aus") });
+            p.Controls.AddRange(new Control[] { nudDugme, cmbDavranis });
             etiket(6, Dil.T("Küçük görüntü", "Thumbnail", "Vorschaubild")); var cmbResim = kutu(6);
             int[] sureler = { 0, 1, 2, 5 };
             cmbResim.Items.AddRange(new object[] { Dil.T("Kapalı", "Off", "Aus"), Dil.T("1 saniyede bir", "Every second", "Jede Sekunde"), Dil.T("2 saniyede bir", "Every 2 seconds", "Alle 2 Sekunden"), Dil.T("5 saniyede bir", "Every 5 seconds", "Alle 5 Sekunden") });
@@ -7749,8 +7871,8 @@ namespace Technoscope
                 for (int i = 1; i <= (stream ? VmixMotor.EnCokStream : stinger ? 4 : 8); i++) cmbNo.Items.Add(stream ? "Stream " + i : i.ToString());
                 cmbNo.SelectedIndex = stream ? VmixMotor.StreamNo(t) : Math.Min(cmbNo.Items.Count, t.No) - 1;
                 cmbGecis.SelectedIndex = t.Tur == "key" ? 0 : t.Tur == "islev" ? Array.FindIndex(VmixMotor.Gecisler, g => g[0] == t.Gecis) + 1
-                    : t.Tur == "komut" || t.Tur == "video" || t.Tur == "ptz" || t.Tur == "keyon" || t.Tur == "panel" || t.Tur == "efekt" ? 1 + VmixMotor.Gecisler.Length + Array.FindIndex(VmixMotor.Ekler, g => g[1] == t.Gecis) : -1;
-                if (txtYazi.Text != t.Yazi) txtYazi.Text = t.Yazi; txtYazi.Enabled = t.Tur == "key" || t.Tur == "keyon" || t.Tur == "komut" || t.Tur == "panel" || t.Tur == "efekt";
+                    : t.Tur == "komut" || t.Tur == "video" || t.Tur == "ptz" || t.Tur == "keyon" || t.Tur == "panel" || t.Tur == "efekt" || t.Tur == "vm" ? 1 + VmixMotor.Gecisler.Length + Array.FindIndex(VmixMotor.Ekler, g => g[1] == t.Gecis) : -1;
+                if (txtYazi.Text != t.Yazi) txtYazi.Text = t.Yazi; txtYazi.Enabled = t.Tur == "key" || t.Tur == "keyon" || t.Tur == "komut" || t.Tur == "panel" || t.Tur == "efekt" || t.Tur == "vm";
                 nudSure2.Value = t.Sure;
                 int r = Array.IndexOf(sureler, t.Resim); cmbResim.SelectedIndex = r < 0 ? 2 : r;
                 cmbGiris.Enabled = t.GirisIster; cmbNo.Enabled = t.Tur == "key" || t.Tur == "keyon" || stinger || stream; cmbGecis.Enabled = fonk(t.Tur);
@@ -7759,7 +7881,7 @@ namespace Technoscope
                 else if (t.Tur != "ptz") girisYaz(cmbGiris, t.Giris, t.Ad, false);
                 ptzYaz(t);
                 if (t.Tur != "ptz") etiketler[3].Text = stream ? "Stream" : adlar[0][1];
-                bool efekt = t.Tur == "efekt", komut = t.Tur == "komut" || t.Tur == "panel" || efekt, gecis = t.Tur == "islev";   // komut tuşunda logo süre satırında, geçiş tuşunda ad satırında durur
+                bool efekt = t.Tur == "efekt", komut = t.Tur == "komut" || t.Tur == "panel" || efekt || t.Tur == "vm", gecis = t.Tur == "islev";   // komut tuşunda logo süre satırında, geçiş tuşunda ad satırında durur
                 cmbLogo.Top = 41 + (gecis ? 4 : 5) * 28; txtYazi.Visible = !gecis;
                 etiketler[4].Text = gecis ? "Logo" : adIsim;
                 cmbLogo.Visible = komut || gecis;
@@ -7780,6 +7902,15 @@ namespace Technoscope
                     cmbCikis.SelectedIndex = Math.Max(0, cmbCikis.Items.IndexOf(A.Tus.EfektCikis));
                     nudEfektSes.Value = A.Tus.EfektSes;
                 }
+                // Voicemeeter düğmesinde: kaçıncı düğme ve davranışı
+                bool vm = t.Tur == "vm";
+                nudDugme.Visible = cmbDavranis.Visible = vm;
+                if (vm)
+                {
+                    cmbGiris.Visible = cmbNo.Visible = cmbResim.Visible = nudSure2.Visible = lblSure.Visible = false;
+                    etiketler[2].Text = Dil.T("Düğme sırası", "Button number", "Tastennummer"); etiketler[3].Text = Dil.T("Davranış", "Behavior", "Verhalten"); etiketler[6].Text = "";
+                    nudDugme.Value = Math.Max(1, Math.Min(Voicemeeter.EnCok, t.No)); cmbDavranis.SelectedIndex = t.Sure == 1 ? 1 : 0;
+                }
                 yaziyor = false;
             };
             Action<Action<VmixTus>> degistir = f =>
@@ -7793,10 +7924,12 @@ namespace Technoscope
             Action<VmixTus, string> turYaz = (t, yeni) =>
             {
                 if (t.Tur == "efekt") t.Giris = "";
+                if (t.Tur == "vm" || yeni == "vm") { t.No = 1; t.Sure = 0; }
+                if (yeni == "vm") { t.Giris = ""; t.Resim = 0; }
                 if (yeni == "islev" || yeni == "komut" || yeni == "ptz" || yeni == "panel" || yeni == "efekt") t.Resim = 0; else if (t.Tur == "islev" || t.Tur == "komut" || t.Tur == "ptz" || t.Tur == "") t.Resim = 2;
                 if (yeni == "ptz") { t.No = 1; string son = A.Tus.T.Values.Where(x => x.Tur == "ptz").Select(x => x.Giris).LastOrDefault() ?? ""; t.Giris = son; t.Ad = ""; }   // son kullanılan kamera hazır gelsin
                 else if (t.Tur == "ptz") { t.No = 1; t.Giris = ""; }   // geçiş tuşunda görüntü isteğe bağlı
-                if (yeni != "komut" && yeni != "islev" && yeni != "panel" && yeni != "efekt" && TusLogo.Al(t.Ad) != null) t.Ad = "";
+                if (yeni != "komut" && yeni != "islev" && yeni != "panel" && yeni != "efekt" && yeni != "vm" && TusLogo.Al(t.Ad) != null) t.Ad = "";
                 t.Tur = yeni;
             };
             cmbTur.SelectedIndexChanged += (o, e) => degistir(t =>
@@ -7816,7 +7949,7 @@ namespace Technoscope
                 int i = cmbGecis.SelectedIndex, n = VmixMotor.Gecisler.Length;
                 string yeni = i == 0 ? "key" : i <= n ? "islev" : VmixMotor.Ekler[i - 1 - n][0];
                 if (t.Tur != yeni) turYaz(t, yeni);
-                if (i > n) { t.Gecis = VmixMotor.Ekler[i - 1 - n][1]; if (t.Tur == "komut" || t.Tur == "panel" || t.Tur == "efekt" && t.Giris != "" && !File.Exists(t.Giris)) { t.Giris = ""; t.Ad = ""; } } else if (i > 0) t.Gecis = VmixMotor.Gecisler[i - 1][0];
+                if (i > n) { t.Gecis = VmixMotor.Ekler[i - 1 - n][1]; if (t.Tur == "komut" || t.Tur == "panel" || t.Tur == "vm" || t.Tur == "efekt" && t.Giris != "" && !File.Exists(t.Giris)) { t.Giris = ""; t.Ad = ""; } } else if (i > 0) t.Gecis = VmixMotor.Gecisler[i - 1][0];
             });
             nudSure2.ValueChanged += (o, e) => degistir(t => t.Sure = (int)nudSure2.Value);
             cmbResim.SelectedIndexChanged += (o, e) => degistir(t => t.Resim = sureler[cmbResim.SelectedIndex]);
@@ -7827,6 +7960,8 @@ namespace Technoscope
             };
             cmbCikis.SelectionChangeCommitted += (o, e) => { A.Tus.EfektCikis = cmbCikis.SelectedIndex > 0 ? (string)cmbCikis.SelectedItem : ""; TusDegisti(); };
             nudEfektSes.ValueChanged += (o, e) => { if (!yaziyor) { A.Tus.EfektSes = (int)nudEfektSes.Value; TusDegisti(); } };
+            nudDugme.ValueChanged += (o, e) => degistir(t => t.No = (int)nudDugme.Value);
+            cmbDavranis.SelectedIndexChanged += (o, e) => degistir(t => t.Sure = cmbDavranis.SelectedIndex);
             cmbLogo.SelectionChangeCommitted += (o, e) =>
             {
                 int i = cmbLogo.SelectedIndex;
