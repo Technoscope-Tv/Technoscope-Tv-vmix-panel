@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("6.34.0.0")]
-[assembly: AssemblyFileVersion("6.34.0.0")]
+[assembly: AssemblyVersion("6.35.0.0")]
+[assembly: AssemblyFileVersion("6.35.0.0")]
 
 namespace Technoscope
 {
@@ -587,6 +587,7 @@ namespace Technoscope
         const string OnEk = "com.kamil.vmixpanel.vmix.", PanelOnEk = "com.kamil.vmixpanel.", KulaklikOnEk = "com.kamil.kulaklik.", Efektler = "com.elgato.streamdeck.soundboard.playaudio";
         const string Zipte = "zip:";   // tuş resmi henüz yedeğin içinde
         static readonly string[] Kulakliklar = { "tascam", "airpods", "castor", "realtek", "px8" };   // Voicemeeter'daki düğme sırası
+        public static bool VarsayilanAd(string ad) { return KulaklikAdlari.Contains(ad) || ad == "Castor" || ad == "Tascam"; }
         static readonly string[] KulaklikAdlari = { "Castor Pro", "AirPods", "AKG", "Realtek", "PX8" };
         public class Sayfa
         {
@@ -733,6 +734,7 @@ namespace Technoscope
         public const int EnCokSutun = 50, EnCokSatir = 50;
         public static readonly string[] Kanallar = { "master", "a", "b", "c", "d", "e", "f", "g" };
         public int Sutun = 8, Satir = 6, SesAdim = 5, GainAdim = 1, EfektSes = 100;
+        public string VmDosya = "";      // Voicemeeter Macro Buttons dosyası; boş: kendisi bulur
         public string EfektCikis = "";   // ses efektlerinin çalacağı cihaz; boş: Windows varsayılanı
         public bool Ustte = true;
         public class GirisSesi { public string Key = "", Ad = ""; }
@@ -761,7 +763,7 @@ namespace Technoscope
             {
                 "T|sutun|" + Sutun, "T|satir|" + Satir, "T|ustte|" + (Ustte ? 1 : 0), "T|konum|" + Konum,
                 "T|tusBoy|" + TusBoy, "T|cerceve|" + (Cerceve ? 1 : 0), "T|cerceveRenk|" + CerceveRenk, "T|kenarRenk|" + KenarRenk, "T|kenarKalin|" + KenarKalin, "T|opaklik|" + Opaklik, "T|kisayol|" + Kisayol,
-                "T|imlecte|" + (Imlecte ? 1 : 0), "T|bosGizle|" + (BosGizle ? 1 : 0), "T|ayrilincaGizle|" + (AyrilincaGizle ? 1 : 0), "T|kullanincaGizle|" + (KullanincaGizle ? 1 : 0), "T|sesAdim|" + SesAdim, "T|gainAdim|" + GainAdim, "T|efektSes|" + EfektSes, "T|efektCikis|" + EfektCikis,
+                "T|imlecte|" + (Imlecte ? 1 : 0), "T|bosGizle|" + (BosGizle ? 1 : 0), "T|ayrilincaGizle|" + (AyrilincaGizle ? 1 : 0), "T|kullanincaGizle|" + (KullanincaGizle ? 1 : 0), "T|sesAdim|" + SesAdim, "T|gainAdim|" + GainAdim, "T|efektSes|" + EfektSes, "T|efektCikis|" + EfektCikis, "T|vmDosya|" + VmDosya,
                 "T|ses|" + string.Join(",", Kanallar.Where(k => Ses.Contains(k)))
             };
             for (int i = 0; i < Girisler.Count; i++) l.Add("T|giris" + i + "|" + tek(Girisler[i].Key) + "|" + tek(Girisler[i].Ad));
@@ -824,6 +826,7 @@ namespace Technoscope
             else if (ad == "gainAdim" && sayi) GainAdim = Math.Max(1, Math.Min(12, n));
             else if (ad == "efektSes" && sayi) EfektSes = Math.Max(0, Math.Min(100, n));
             else if (ad == "efektCikis") EfektCikis = deger;
+            else if (ad == "vmDosya") VmDosya = deger;
             else if (ad == "ses") Ses = new HashSet<string>(deger.Split(',').Where(k => Kanallar.Contains(k)));
             else if (ad == "girisSes") { var p = deger.Split(new[] { '|' }, 3); if (p.Length == 3 && p[0] == "1") Girisler.Add(new GirisSesi { Key = p[1], Ad = p[2] }); }   // v6.5 ve öncesi: tek giriş
             else if (Regex.IsMatch(ad, @"^giris\d+$")) { var p = deger.Split(new[] { '|' }, 2); if (p.Length == 2) Girisler.Add(new GirisSesi { Key = p[0], Ad = p[1] }); }
@@ -1684,6 +1687,60 @@ namespace Technoscope
             degisti(); bool acik; return Sor(no, out acik) && Uygula(no, acik ? 0 : 1, Bas);
         }
 
+        // ---- Macro Buttons dosyası: düğmelerin adı ve resimleri (API bunları vermiyor) ----
+        public class Dugme { public int No; public string Ad = "", Resim = "", ResimAcik = ""; }
+        static List<Dugme> dugmeler = new List<Dugme>();
+        static string okunan = ""; static DateTime bakildi;
+
+        // Dosyayı ayrıştırır. Voicemeeter "&" gibi karakterleri kaçışsız yazdığı için XML okuyucu kullanılmaz.
+        public static List<Dugme> Coz(string metin)
+        {
+            var l = new List<Dugme>();
+            foreach (Match m in Regex.Matches(metin, @"<MacroButton\s+index='(\d+)'.*?</MacroButton>", RegexOptions.Singleline))
+            {
+                Func<string, string> al = ad => System.Net.WebUtility.HtmlDecode(Regex.Match(m.Value, "<" + ad + ">(.*?)</" + ad + ">", RegexOptions.Singleline).Groups[1].Value.Trim());
+                var d = new Dugme { No = int.Parse(m.Groups[1].Value), Ad = (al("MB_Name") + " " + al("MB_Subname")).Trim(), Resim = al("MB_Bmpfilename"), ResimAcik = al("MB_Bmpfilename_on") };
+                if (d.Ad == "" && d.Resim != "")   // adsız düğme: resim dosyasının adından
+                    d.Ad = Regex.Replace(d.Resim.Substring(d.Resim.LastIndexOfAny(new[] { '\\', '/' }) + 1), @"(?i)([-_ ](yesil|yeşil|kirmizi|kırmızı|green|red|on|off))?\.[a-z]+$", "").Replace('-', ' ').Replace('_', ' ');
+                if (d.Ad != "" || d.Resim != "" || al("MB_OnRequest") != "") l.Add(d);
+            }
+            return l;
+        }
+
+        static string Bul()
+        {
+            var adaylar = new List<FileInfo>();
+            foreach (var k in new[] { Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Voicemeeter"), Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData) })
+                try
+                {
+                    foreach (var f in new DirectoryInfo(k).GetFiles("*.xml"))
+                        using (var o = new StreamReader(f.FullName))
+                        {
+                            var bas = new char[300]; int n = o.ReadBlock(bas, 0, bas.Length);
+                            if (new string(bas, 0, n).Contains("VBAudioVoicemeeterMacroButtonMap")) adaylar.Add(f);
+                        }
+                }
+                catch { }
+            var sec = adaylar.OrderByDescending(f => f.Name.IndexOf("MacroButton", StringComparison.OrdinalIgnoreCase) >= 0).ThenByDescending(f => f.LastWriteTimeUtc).FirstOrDefault();
+            return sec == null ? "" : sec.FullName;
+        }
+
+        // Birkaç saniyede bir bakar; dosya değiştiyse yeniden okur
+        public static List<Dugme> Dugmeler(string secilen)
+        {
+            var simdi = DateTime.UtcNow;
+            if ((simdi - bakildi).TotalSeconds < 3 && (string.IsNullOrEmpty(secilen) || okunan.StartsWith(secilen + "|"))) return dugmeler;
+            bakildi = simdi;
+            try
+            {
+                var yol = !string.IsNullOrEmpty(secilen) && File.Exists(secilen) ? secilen : Bul();
+                var imza = yol == "" ? "" : yol + "|" + File.GetLastWriteTimeUtc(yol).Ticks;
+                if (imza != okunan) { dugmeler = yol == "" ? new List<Dugme>() : Coz(File.ReadAllText(yol)); okunan = imza; }
+            }
+            catch { }
+            return dugmeler;
+        }
+
         public static void Ikon(Graphics g, RectangleF r, float k)
         {
             float x = r.X + r.Width / 2, y = r.Y + 62 * k;
@@ -2002,8 +2059,15 @@ namespace Technoscope
             }
             else if (!bos && t.Tur == "vm")
             {
-                isim = t.Yazi.Trim() != "" ? t.Yazi.Trim() : Dil.T("DÜĞME ", "BUTTON ", "TASTE ") + t.No;
+                var vd = Voicemeeter.Dugmeler(Al().VmDosya).FirstOrDefault(x => x.No == t.No);
+                isim = t.Yazi.Trim() != "" ? t.Yazi.Trim() : vd != null && vd.Ad != "" ? vd.Ad : Dil.T("DÜĞME ", "BUTTON ", "TASTE ") + t.No;
                 int d = Voicemeeter.Durum(t.No);
+                // Voicemeeter'daki resim aynen (seçiliyken "açık" resmi); kendi logo ya da ad verildiyse o kalır
+                if (vd != null && t.Ad == "" && (t.Yazi.Trim() == "" || StreamDeckYedek.VarsayilanAd(t.Yazi.Trim())))
+                {
+                    kapak = TusLogo.Al(d == 1 && vd.ResimAcik != "" ? vd.ResimAcik : vd.Resim);
+                    if (kapak != null) isim = "";
+                }
                 if (d >= 0) zemin = d == 1 ? Color.FromArgb(200, 36, 30) : Color.FromArgb(27, 128, 56);
                 else { ust = "Voicemeeter?"; isimRenk = Color.FromArgb(255, 170, 70); }
             }
@@ -5614,6 +5678,8 @@ namespace Technoscope
                 var vmA = new Ayar(); vmA.Tus.T["0,0"] = new VmixTus { Tur = "vm", Gecis = "dugme", No = 12, Sure = 1, Yazi = "AirPods" };
                 var vmB = Depo.Coz(Depo.Satirlar(vmA)).Tus.Al("0,0");
                 kontrol(vmB != null && vmB.Tur == "vm" && vmB.No == 12 && vmB.Sure == 1 && vmB.Yazi == "AirPods", "Voicemeeter tuşu kaydedilir");
+                var mb = Voicemeeter.Coz("<VBAudioVoicemeeterMacroButtonMap><MacroButton index='2' type='1' ><MB_Name></MB_Name><MB_Bmpfilename>D:\\i\\airpods-yesil.png</MB_Bmpfilename><MB_Bmpfilename_on>D:\\i\\airpods-kirmizi.png</MB_Bmpfilename_on><MB_OnRequest>x = \"A & B\";</MB_OnRequest></MacroButton><MacroButton index='9' type='1' ><MB_Name></MB_Name><MB_OnRequest></MB_OnRequest></MacroButton>");
+                kontrol(mb.Count == 1 && mb[0].No == 2 && mb[0].Ad == "airpods" && mb[0].ResimAcik.EndsWith("airpods-kirmizi.png"), "Voicemeeter düğme dosyası okunur (ad, resimler)");
                 var pnA = new Ayar(); pnA.Tus.T["0,0"] = new VmixTus { Tur = "panel", Gecis = "hazir", Giris = "Pazar akşamı" }; pnA.Tus.T["0,1"] = new VmixTus { Tur = "panel", Gecis = "aboneoynat" };
                 var pnB = Depo.Coz(Depo.Satirlar(pnA)).Tus;
                 kontrol(pnB.Al("0,0").Giris == "Pazar akşamı" && pnB.Al("0,1").Gecis == "aboneoynat" && VmixMotor.BasiliIster(pnB.Al("0,0")) && !VmixMotor.BasiliIster(pnB.Al("0,1"))
@@ -8039,10 +8105,12 @@ namespace Technoscope
             var lblEfektSes = Gri(Dil.T("çıkış ve ses: tüm efektler", "output and volume: all effects", "Ausgang und Lautstärke: alle"), x2 + 90, 45 + 6 * 28);
             lblEfektSes.Visible = false;
             p.Controls.AddRange(new Control[] { btnEfekt, cmbCikis, nudEfektSes, lblEfektSes });
-            var nudDugme = new NumericUpDown { Location = new Point(x2, 41 + 2 * 28), Size = new Size(80, 26), Minimum = 1, Maximum = Voicemeeter.EnCok, Value = 1, Visible = false };
+            var cmbDugme = new ComboBox { Location = new Point(x2, 41 + 2 * 28), Size = new Size(w2, 26), DropDownStyle = ComboBoxStyle.DropDownList, Visible = false, DropDownWidth = 280 };
+            var btnVmDosya = new Button { Location = new Point(x2, 40 + 6 * 28), Size = new Size(w2, 27), FlatStyle = FlatStyle.System, Visible = false, Text = Dil.T("Voicemeeter düğme dosyası…", "Voicemeeter button file…", "Voicemeeter-Tastendatei…") };
+            var dugmeNolari = new List<int>();
             var cmbDavranis = new ComboBox { Location = new Point(x2, 41 + 3 * 28), Size = new Size(w2, 26), DropDownStyle = ComboBoxStyle.DropDownList, Visible = false, DropDownWidth = 260 };
             cmbDavranis.Items.AddRange(new object[] { Dil.T("Seçim (biri seçili)", "Select (one at a time)", "Auswahl (nur eine)"), Dil.T("Aç / kapat", "On / off", "Ein / aus") });
-            p.Controls.AddRange(new Control[] { nudDugme, cmbDavranis });
+            p.Controls.AddRange(new Control[] { cmbDugme, btnVmDosya, cmbDavranis });
             etiket(6, Dil.T("Küçük görüntü", "Thumbnail", "Vorschaubild")); var cmbResim = kutu(6);
             int[] sureler = { 0, 1, 2, 5 };
             cmbResim.Items.AddRange(new object[] { Dil.T("Kapalı", "Off", "Aus"), Dil.T("1 saniyede bir", "Every second", "Jede Sekunde"), Dil.T("2 saniyede bir", "Every 2 seconds", "Alle 2 Sekunden"), Dil.T("5 saniyede bir", "Every 5 seconds", "Alle 5 Sekunden") });
@@ -8168,12 +8236,19 @@ namespace Technoscope
                 }
                 // Voicemeeter düğmesinde: kaçıncı düğme ve davranışı
                 bool vm = t.Tur == "vm";
-                nudDugme.Visible = cmbDavranis.Visible = vm;
+                cmbDugme.Visible = btnVmDosya.Visible = cmbDavranis.Visible = vm;
                 if (vm)
                 {
                     cmbGiris.Visible = cmbNo.Visible = cmbResim.Visible = nudSure2.Visible = lblSure.Visible = false;
-                    etiketler[2].Text = Dil.T("Düğme sırası", "Button number", "Tastennummer"); etiketler[3].Text = Dil.T("Davranış", "Behavior", "Verhalten"); etiketler[6].Text = "";
-                    nudDugme.Value = Math.Max(1, Math.Min(Voicemeeter.EnCok, t.No)); cmbDavranis.SelectedIndex = t.Sure == 1 ? 1 : 0;
+                    etiketler[2].Text = Dil.T("Düğme", "Button", "Taste"); etiketler[3].Text = Dil.T("Davranış", "Behavior", "Verhalten"); etiketler[6].Text = "";
+                    var liste = Voicemeeter.Dugmeler(A.Tus.VmDosya);
+                    dugmeNolari.Clear(); cmbDugme.Items.Clear();
+                    foreach (var n in (liste.Count > 0 ? liste.Select(x => x.No) : Enumerable.Range(1, Voicemeeter.EnCok)).Concat(new[] { t.No }).Distinct().OrderBy(x => x))
+                    {
+                        var vd = liste.FirstOrDefault(x => x.No == n);
+                        dugmeNolari.Add(n); cmbDugme.Items.Add(n + (vd != null && vd.Ad != "" ? " · " + vd.Ad : ""));
+                    }
+                    cmbDugme.SelectedIndex = dugmeNolari.IndexOf(t.No); cmbDavranis.SelectedIndex = t.Sure == 1 ? 1 : 0;
                 }
                 yaziyor = false;
             };
@@ -8232,7 +8307,12 @@ namespace Technoscope
             };
             cmbCikis.SelectionChangeCommitted += (o, e) => { A.Tus.EfektCikis = cmbCikis.SelectedIndex > 0 ? (string)cmbCikis.SelectedItem : ""; TusDegisti(); };
             nudEfektSes.ValueChanged += (o, e) => { if (!yaziyor) { A.Tus.EfektSes = (int)nudEfektSes.Value; TusDegisti(); } };
-            nudDugme.ValueChanged += (o, e) => degistir(t => t.No = (int)nudDugme.Value);
+            cmbDugme.SelectedIndexChanged += (o, e) => degistir(t => { if (cmbDugme.SelectedIndex >= 0) { t.No = dugmeNolari[cmbDugme.SelectedIndex]; t.Yazi = ""; } });
+            btnVmDosya.Click += (o, e) =>
+            {
+                using (var d = new OpenFileDialog { Filter = "Macro Buttons (*.xml)|*.xml" })
+                    if (d.ShowDialog(this) == DialogResult.OK) { A.Tus.VmDosya = d.FileName; TusDegisti(); secimYaz(); }
+            };
             cmbDavranis.SelectedIndexChanged += (o, e) => degistir(t => t.Sure = cmbDavranis.SelectedIndex);
             cmbLogo.SelectionChangeCommitted += (o, e) =>
             {
