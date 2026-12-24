@@ -142,9 +142,9 @@ A second graphic output for guests talking in small windows while a video plays 
 - **Settings per output:** **Name size** and **Title size** (%, e.g. 100 for 3 guests, 85 for 4), **Title position** (below the name or to its right on the same line) and, in outputs without video, **Name strap** (below the window or inside the frame; inside, the frame wraps camera and strap together). Changing the strap position changes the camera windows; the program updates the camera layers of the vMix input with the same name itself. In video outputs the strap is below the window (selectable for 1 guest + video). With the title below the name, **Name ↕** moves only the name and **Title ↕** only the title (pixels; plus up, minus down), **Gap** widens or narrows the space between them and **Left** moves both away from the left edge.
 - Names, topic, ticker, clock, LIVE and logo are shared by both outputs.
 
-## vMix buttons {#tuslar}
+## Control panel {#tuslar}
 
-Use vMix with on-screen buttons, no Stream Deck needed. Set the buttons up on the **vMix buttons** tab; they work in a separate window opened with **Open button window**.
+Use vMix with on-screen buttons, no Stream Deck needed. Set the buttons up on the **Control panel** tab; they work in a separate window opened with **Open button window**.
 
 - **Window:** looks like Elgato's Virtual Stream Deck. Drag it by the gaps between the buttons to any monitor; its place is remembered. The buttons at the top right minimise it (restore it from the taskbar) make it full screen or close it with **×**. Right-click a gap for the menu. It closes together with the panel.
 - **Window settings…:** number of columns and rows (up to 50), key size, frame colour, border colour (you can copy and paste the colour code) and thickness, opacity, always on top, show / hide hotkey, hide unused keys, hide on leave or on use. If another program already uses the hotkey, choose a different one.
@@ -159,19 +159,19 @@ Use vMix with on-screen buttons, no Stream Deck needed. Set the buttons up on th
 
 ## Remote control: phone, tablet, Stream Deck {#companion}
 
-The **Control panel** tab has the **Open control panel** button at the top, with the port, command addresses and Companion settings below. Changes are saved automatically. Access from other devices on the network is always on.
+The **Remote control** tab has the **Open remote control** button at the top, with the port, command addresses and Companion settings below. Changes are saved automatically. Access from other devices on the network is always on.
 
-**Control panel** (no extra device needed): open `http://localhost:8090/` in a browser (**Control panel** tab → **Open control panel**). On the buttons **red = on air**, **green = off**; tap to toggle. There are buttons for the LIVE badge, top label, location, clock, ticker, question card and presets (name straps are managed in the program). The status refreshes every second; changes made in the program show up too.
+**Remote control** (no extra device needed): open `http://localhost:8090/` in a browser (**Remote control** tab → **Open remote control**). On the buttons **red = on air**, **green = off**; tap to toggle. There are buttons for the LIVE badge, top label, location, clock, ticker, question card and presets (name straps are managed in the program). The status refreshes every second; changes made in the program show up too.
 
 The **Show** section has on / off buttons for the LIVE badge, top label, location, clock and date, ticker and question card. The **Texts** section changes the topic label and topic, ticker and its duration, location, top label and LIVE text. A changed field gets a yellow border; **Send texts to air** sends only the changed fields. The **Question card** section sets the question, the asker, the YouTube icon and how long it stays on air; **Show card on air** / **Remove card**. Guest names, colours, fonts, logo and number of guests stay in the program.
 
-The **YouTube comments** section lists incoming comments (newest first): **Show on card** or **Hide**. At the top of the section you can paste the stream link and start or stop fetching with **▶ Get comments** / **■ Stop**. At the bottom of the panel vMix's own web controller appears (address from **vMix address** on the program's **Control panel** tab); use its **Shortcuts** button for vMix shortcuts. The API key is not in the panel; enter it once in the program. On a phone or tablet open the **Control panel** address from the **Network address…** window (same network, program running). Give it only to the person running the show.
+The **YouTube comments** section lists incoming comments (newest first): **Show on card** or **Hide**. At the top of the section you can paste the stream link and start or stop fetching with **▶ Get comments** / **■ Stop**. At the bottom of the panel vMix's own web controller appears (address from **vMix address** on the program's **Remote control** tab); use its **Shortcuts** button for vMix shortcuts. The API key is not in the panel; enter it once in the program. On a phone or tablet open the **Remote control** address from the **Network address…** window (same network, program running). Give it only to the person running the show.
 
 **Ready-made file for Stream Deck+:** the program zip contains `Technoscope_vMix_Panel.companionconfig` (in the repository under `companion/`). Made for Bitfocus Companion 4.x / 5.x.
 
 1. Install and start Bitfocus Companion (free). Close the Stream Deck app: only one program can use the Stream Deck at a time.
 2. In Companion choose **Import / Export → Import**, pick the file and choose **Full import**. This replaces the buttons, connections and variables in Companion, which is fine on a fresh install. If the Generic HTTP module is missing, install it under **Modules**.
-3. In the program, tick **Report status to Companion** on the **Control panel** tab.
+3. In the program, tick **Report status to Companion** on the **Remote control** tab.
 
 Buttons: top row **CANLI** (LIVE), **ÜST YAZI** (top label), **YER** (location), **SAAT** (clock); bottom row **KAYAN YAZI** (ticker), **SORU KARTI** (question card). A button is red while on and green while off; pressing it toggles. If the program is closed or Companion has had no status for 20 seconds, the buttons turn grey.
 
@@ -229,11 +229,11 @@ With Elgato's own Stream Deck app (no Companion): add the **System → Website**
 1. In Companion create these variables once under **Variables → Custom Variables** (start value 0).
 2. Set the button background to the "off" colour (e.g. green).
 3. Add the Internal feedback that checks a variable's value (**Variable: Check value**): if `$(custom:isimlik1)` = `1`, background red.
-4. On the program's **Control panel** tab keep **Report status to Companion** ticked (off by default). The default Companion address is `http://127.0.0.1:8000`; enter its address if Companion runs on another computer.
+4. On the program's **Remote control** tab keep **Report status to Companion** ticked (off by default). The default Companion address is `http://127.0.0.1:8000`; enter its address if Companion runs on another computer.
 
 The window shows the connection status and lists variables missing in Companion. If Companion is closed, the program carries on silently.
 
-**Opening the graphic on another computer** (e.g. vMix runs on a different PC, or to watch on a tablet): the easiest way is the **Network address…** button on the Logo and vMix tab. The program turns on network access if needed (it asks first) and shows two addresses, **For vMix** and **For viewing in a browser**, each with a **Copy** button, ready to paste into an e-mail or message. Manually: the address `http://<this computer's IP>:8090/grafik/?vmix` is at the top of the list on the **Control panel** tab and under the Logo and vMix tab. Paste it as the URL of a **Web Browser** input in vMix on the other computer (Width / Height as the resolution). The graphic updates from this program without any file sharing. To just look at it in a browser, remove `?vmix` at the end. Windows Firewall may ask once; allow it for **Private networks**. The address only works while the program is running.
+**Opening the graphic on another computer** (e.g. vMix runs on a different PC, or to watch on a tablet): the easiest way is the **Network address…** button on the Logo and vMix tab. The program turns on network access if needed (it asks first) and shows two addresses, **For vMix** and **For viewing in a browser**, each with a **Copy** button, ready to paste into an e-mail or message. Manually: the address `http://<this computer's IP>:8090/grafik/?vmix` is at the top of the list on the **Remote control** tab and under the Logo and vMix tab. Paste it as the URL of a **Web Browser** input in vMix on the other computer (Width / Height as the resolution). The graphic updates from this program without any file sharing. To just look at it in a browser, remove `?vmix` at the end. Windows Firewall may ask once; allow it for **Private networks**. The address only works while the program is running.
 
 ## Presets {#hazir}
 

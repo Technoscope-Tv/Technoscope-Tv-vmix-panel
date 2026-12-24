@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("6.10.0.0")]
-[assembly: AssemblyFileVersion("6.10.0.0")]
+[assembly: AssemblyVersion("6.11.0.0")]
+[assembly: AssemblyFileVersion("6.11.0.0")]
 
 namespace Technoscope
 {
@@ -1421,7 +1421,7 @@ namespace Technoscope
         public TusPencere(Func<TusAyar> al, Action kaydet, Action ayarlar, Action tuslar)
         {
             this.al = al; this.kaydet = kaydet;
-            Text = Dil.T("vMix tuşları", "vMix buttons", "vMix-Tasten"); Font = new Font("Segoe UI", 9.5f); AutoScaleMode = AutoScaleMode.None;
+            Text = Dil.T("Kontrol paneli", "Control panel", "Steuerpanel"); Font = new Font("Segoe UI", 9.5f); AutoScaleMode = AutoScaleMode.None;
             FormBorderStyle = FormBorderStyle.None; StartPosition = FormStartPosition.Manual;   // görev çubuğunda durur: küçültülünce oradan geri açılır
             using (var g = Graphics.FromHwnd(IntPtr.Zero)) olcek = g.DpiX / 96f;
             izgara = new TusIzgara { Al = al, Yansit = Yansit }; ses = new SesCubuklari { Al = al, Font = Font };
@@ -4875,7 +4875,7 @@ namespace Technoscope
             Guncelleme.Bagla(this, lblBy, null, Baslik, "");
 
             // ---- Sekmeler ----
-            string[] adlar = { Dil.T("Konuklar", "Guests", "Gäste"), Dil.T("Çıkışlar", "Outputs", "Ausgänge"), Dil.T("Yayın bilgileri", "Broadcast details", "Sendungsangaben"), Dil.T("Görünüm", "Appearance", "Aussehen"), "vMix", Dil.T("YouTube yorumları", "YouTube comments", "YouTube-Kommentare"), Dil.T("Soru kartı", "Question card", "Fragekarte"), Dil.T("Kontrol paneli", "Control panel", "Steuerpanel"), Dil.T("vMix tuşları", "vMix buttons", "vMix-Tasten") };
+            string[] adlar = { Dil.T("Konuklar", "Guests", "Gäste"), Dil.T("Çıkışlar", "Outputs", "Ausgänge"), Dil.T("Yayın bilgileri", "Broadcast details", "Sendungsangaben"), Dil.T("Görünüm", "Appearance", "Aussehen"), "vMix", Dil.T("YouTube yorumları", "YouTube comments", "YouTube-Kommentare"), Dil.T("Soru kartı", "Question card", "Fragekarte"), Dil.T("Uzaktan kontrol", "Remote control", "Fernsteuerung"), Dil.T("Kontrol paneli", "Control panel", "Steuerpanel") };
             for (int i = 0; i < adlar.Length; i++)
             {
                 int k = i;
@@ -6369,7 +6369,7 @@ namespace Technoscope
         // ---- Sayfa 7: Kontrol paneli (uzaktan kontrol, Stream Deck / Companion); değişiklikler kendiliğinden kaydedilir ----
         void KontrolSayfasi(Panel p)
         {
-            var btnAc = new Button { Text = Dil.T("Kontrol panelini aç", "Open control panel", "Steuerpanel öffnen"), Location = new Point(12, 10), Size = new Size(220, 34), FlatStyle = FlatStyle.Flat, BackColor = Mavi, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 10f), Tag = "sabit", Cursor = Cursors.Hand };
+            var btnAc = new Button { Text = Dil.T("Uzaktan kontrolü aç", "Open remote control", "Fernsteuerung öffnen"), Location = new Point(12, 10), Size = new Size(220, 34), FlatStyle = FlatStyle.Flat, BackColor = Mavi, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 10f), Tag = "sabit", Cursor = Cursors.Hand };
             btnAc.FlatAppearance.BorderSize = 0;
             btnAc.Click += (o, e) => { try { Process.Start(KontrolAdresi()); } catch { } };
             lblKontrol = new Label { Location = new Point(244, 18), Size = new Size(700, 20), Tag = "sabit", ForeColor = Tema.Ikincil, AutoEllipsis = true };
@@ -7800,7 +7800,7 @@ namespace Technoscope
                       "Width / Height: " + CozYazi());
                 satir(Dil.T("Tarayıcıda bakmak için (Chrome, tablet, telefon)", "For viewing in a browser (Chrome, tablet, phone)", "Zum Ansehen im Browser (Chrome, Tablet, Handy)"), temel,
                       Dil.T("Paylaşacağınız kişiye bunu gönderin.", "Send this one to the person you share with.", "Diese Adresse weitergeben."));
-                satir(Dil.T("Kontrol paneli (telefon / tablet: isimlikleri aç / kapat)", "Control panel (phone / tablet: straps on / off)", "Steuerpanel (Handy / Tablet: Bauchbinden an / aus)"), "http://" + ip + ":" + A.KontrolPort + "/",
+                satir(Dil.T("Uzaktan kontrol (telefon / tablet: isimlikleri aç / kapat)", "Remote control (phone / tablet: straps on / off)", "Fernsteuerung (Handy / Tablet: Bauchbinden an / aus)"), "http://" + ip + ":" + A.KontrolPort + "/",
                       Dil.T("Bunu sadece yayını yöneten kişiye verin.", "Give this only to the person running the show.", "Nur an die Person geben, die die Sendung steuert."));
                 f.Controls.Add(new Label { Text = Dil.T("Yalnızca aynı ağdaki (aynı modem / Wi-Fi) cihazlarda ve bu programı açıkken çalışır.", "Works only on the same network (same router / Wi-Fi) while this program is running.", "Funktioniert nur im selben Netzwerk (gleicher Router / WLAN), solange dieses Programm läuft."), Location = new Point(16, y + 2), AutoSize = true });
                 var kapat = new Button { Text = Dil.T("Kapat", "Close", "Schließen"), Location = new Point(524, y - 4), Size = new Size(100, 30), FlatStyle = FlatStyle.System, DialogResult = DialogResult.Cancel };

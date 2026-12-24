@@ -35,7 +35,7 @@ Die Grafik wird in vMix als **Web Browser**-Eingang hinzugefügt. Alle Texte wer
 - **Anordnung, Bauchbinden-Position, Namens- / Funktionsgröße und Funktionsposition** stellen Sie je Ausgang in dessen Reiter ein: [Ausgänge](#video). Der Reiter Gäste enthält nur Gästezahl, Vorlagen und Namen.
 - Die Zeilen entsprechen den Fenstern von links nach rechts, oben nach unten.
 - **Name** und **Funktion** erscheinen genau wie eingegeben (Groß- oder Kleinschreibung). **Funktion** ist optional.
-- Ohne Name und Funktion blendet sich die Bauchbinde des Gastes selbst aus. Zum einzelnen Ein- und Ausblenden das [Steuerpanel](#companion) verwenden.
+- Ohne Name und Funktion blendet sich die Bauchbinde des Gastes selbst aus. Zum einzelnen Ein- und Ausblenden die [Fernsteuerung](#companion) verwenden.
 - **Gästeliste:** regelmäßige Gäste speichern.
   - **+** speichert Name und Funktion der Zeile (bei gleichem Namen wird die Funktion aktualisiert).
   - Eine Person aus der Liste wählen schreibt Name und Funktion in die Zeile.
@@ -107,7 +107,7 @@ Die YouTube-Kommentare des Livestreams im Programm sehen, und den gewählten auf
 - Die Laufschrift kann auch **RSS**-Schlagzeilen und **Wechselkurse** (TCMB: USD, EUR, GBP / TRY und EUR/USD) zeigen: Sendungsangaben → **Zur Laufschrift**. Tempoänderung startet die Laufschrift nicht mehr neu. **Position im Bild** (gleicher Reiter) setzt oberes Label, LIVE-Badge und Ort in die Ecke oben links oder oben rechts; Uhr und Datum stehen immer rechts in der unteren Leiste. **Zusatzlogo…** (Aussehen → Logo und Hintergrund) platziert ein eigenes Logo frei; das Leistenlogo bleibt.
 - **Aus Liste entfernen** (oder Entf) blendet einen unerwünschten Kommentar in der Eingangsliste aus.
 - Emojis erscheinen in der Liste und in der Vorschau farbig, im Textfeld schwarz-weiß. Die farbigen YouTube-Gesichter erscheinen als eigene Zeichnungen des Programms in derselben Farbe; im Textfeld steht ihr Code (`:face-blue-smiling:`), bitte nicht ändern. Andere YouTube-Emojis werden durch ein ähnliches Emoji ersetzt; solche ohne Entsprechung werden entfernt.
-- Beim Senden vom Steuerpanel steht der Originalkommentar bereit; **Korrektur übernehmen** verwendet den Rechtschreibvorschlag.
+- Beim Senden von der Fernsteuerung steht der Originalkommentar bereit; **Korrektur übernehmen** verwendet den Rechtschreibvorschlag.
 - Je länger die Laufschrift, desto länger ein Durchlauf; das Tempo bleibt gleich.
 - Endet der Stream, meldet das Programm es und stoppt. Sprach- oder Themenwechsel unterbricht nichts.
 
@@ -142,9 +142,9 @@ Ein zweiter Grafikausgang, damit Gäste in kleinen Fenstern sprechen, während e
 - **Einstellungen je Ausgang:** **Namensgröße** und **Funktionsgröße** (%, z. B. 100 bei 3 Gästen, 85 bei 4), **Funktion** (unter dem Namen oder rechts daneben in einer Zeile) und bei Ausgängen ohne Video **Bauchbinde** (unter dem Fenster oder im Rahmen; im Rahmen umschließt der Rahmen Kamera und Bauchbinde). Ändert sich die Bauchbinden-Position, ändern sich die Kamerafenster; das Programm aktualisiert die Kameraebenen des gleichnamigen vMix-Eingangs selbst. Bei Video-Ausgängen ist die Bauchbinde unter dem Fenster (bei 1 Gast + Video wählbar). Steht die Funktion unter dem Namen, verschiebt **Name ↕** nur den Namen und **Funktion ↕** nur die Funktion (Pixel; plus nach oben, minus nach unten), **Abstand** ändert den Abstand dazwischen und **Links** rückt beide vom linken Rand weg.
 - Namen, Thema, Laufschrift, Uhr, LIVE und Logo sind in beiden Ausgängen gleich.
 
-## vMix-Tasten {#tuslar}
+## Steuerpanel {#tuslar}
 
-vMix mit Tasten auf dem Bildschirm bedienen, ohne Stream Deck. Die Tasten werden im Reiter **vMix-Tasten** eingerichtet und arbeiten in einem eigenen Fenster (**Tastenfenster öffnen**).
+vMix mit Tasten auf dem Bildschirm bedienen, ohne Stream Deck. Die Tasten werden im Reiter **Steuerpanel** eingerichtet und arbeiten in einem eigenen Fenster (**Tastenfenster öffnen**).
 
 - **Fenster:** sieht aus wie das Virtual Stream Deck von Elgato. An den Zwischenräumen der Tasten auf jeden Monitor ziehen; die Position wird gemerkt. Mit den Knöpfen oben rechts minimieren (Wiederherstellen über die Taskleiste) auf Vollbild schalten oder mit **×** schließen. Rechtsklick auf einen Zwischenraum öffnet das Menü. Es schließt zusammen mit dem Panel.
 - **Fenstereinstellungen…:** Anzahl der Spalten und Zeilen (bis 50), Tastengröße, Rahmenfarbe, Randfarbe (Farbcode zum Kopieren und Einfügen) und -stärke, Deckkraft, immer oben, Tastenkürzel zum Ein- / Ausblenden, leere Tasten ausblenden, beim Verlassen oder nach Tastendruck ausblenden. Nutzt ein anderes Programm das Kürzel schon, ein anderes wählen.
@@ -159,19 +159,19 @@ vMix mit Tasten auf dem Bildschirm bedienen, ohne Stream Deck. Die Tasten werden
 
 ## Fernsteuerung: Handy, Tablet, Stream Deck {#companion}
 
-Im Reiter **Steuerpanel** steht oben **Steuerpanel öffnen**, darunter Port, Befehlsadressen und Companion. Änderungen werden automatisch gespeichert. Der Zugriff von anderen Geräten im Netzwerk ist immer an.
+Im Reiter **Fernsteuerung** steht oben **Fernsteuerung öffnen**, darunter Port, Befehlsadressen und Companion. Änderungen werden automatisch gespeichert. Der Zugriff von anderen Geräten im Netzwerk ist immer an.
 
-**Steuerpanel** (kein Zusatzgerät nötig): `http://localhost:8090/` im Browser öffnen (Reiter **Steuerpanel** → **Steuerpanel öffnen**). Bei den Tasten **rot = auf Sendung**, **grün = aus**; Antippen schaltet um. Es gibt Tasten für LIVE-Badge, oberes Label, Ort, Uhr, Laufschrift, Fragekarte und Vorlagen (Bauchbinden werden im Programm gesteuert). Der Status wird jede Sekunde aktualisiert, auch bei Änderungen im Programm.
+**Fernsteuerung** (kein Zusatzgerät nötig): `http://localhost:8090/` im Browser öffnen (Reiter **Fernsteuerung** → **Fernsteuerung öffnen**). Bei den Tasten **rot = auf Sendung**, **grün = aus**; Antippen schaltet um. Es gibt Tasten für LIVE-Badge, oberes Label, Ort, Uhr, Laufschrift, Fragekarte und Vorlagen (Bauchbinden werden im Programm gesteuert). Der Status wird jede Sekunde aktualisiert, auch bei Änderungen im Programm.
 
 Der Bereich **Sendung** hat An / Aus-Tasten für LIVE-Badge, oberes Label, Ort, Uhr und Datum, Laufschrift und Fragekarte. Im Bereich **Texte** lassen sich Themen-Label und Thema, Laufschrift und Dauer, Ort, oberes Label und LIVE-Text ändern. Geänderte Felder bekommen einen gelben Rand; **Texte auf Sendung** sendet nur die geänderten Felder. Im Bereich **Fragekarte** werden Frage, Fragesteller, YouTube-Symbol und Anzeigedauer gewählt; **Karte zeigen** / **Karte entfernen**. Gästenamen, Farben, Schriften, Logo und Gästezahl bleiben im Programm.
 
-Der Bereich **YouTube-Kommentare** zeigt eingehende Kommentare (neueste oben): **Auf Karte** oder **Ausblenden**. Oben im Bereich den Stream-Link einfügen und den Abruf mit **▶ Kommentare holen** / **■ Stoppen** starten oder beenden. Unten im Panel erscheint der Web-Controller von vMix (Adresse aus **vMix-Adresse** im Reiter **Steuerpanel** des Programms); mit **Shortcuts** lassen sich vMix-Shortcuts auslösen. Der API-Schlüssel ist nicht im Panel; er wird einmal im Programm eingegeben. Auf Handy oder Tablet die Adresse **Steuerpanel** aus dem Fenster **Netzwerkadresse…** öffnen (gleiches Netz, Programm läuft). Nur an die Person geben, die die Sendung steuert.
+Der Bereich **YouTube-Kommentare** zeigt eingehende Kommentare (neueste oben): **Auf Karte** oder **Ausblenden**. Oben im Bereich den Stream-Link einfügen und den Abruf mit **▶ Kommentare holen** / **■ Stoppen** starten oder beenden. Unten im Panel erscheint der Web-Controller von vMix (Adresse aus **vMix-Adresse** im Reiter **Fernsteuerung** des Programms); mit **Shortcuts** lassen sich vMix-Shortcuts auslösen. Der API-Schlüssel ist nicht im Panel; er wird einmal im Programm eingegeben. Auf Handy oder Tablet die Adresse **Fernsteuerung** aus dem Fenster **Netzwerkadresse…** öffnen (gleiches Netz, Programm läuft). Nur an die Person geben, die die Sendung steuert.
 
 **Fertige Datei für Stream Deck+:** im Programm-Zip liegt `Technoscope_vMix_Panel.companionconfig` (im Repository unter `companion/`). Für Bitfocus Companion 4.x / 5.x.
 
 1. Bitfocus Companion installieren und starten (kostenlos). Die Stream-Deck-App schließen: das Stream Deck kann nur ein Programm gleichzeitig nutzen.
 2. In Companion **Import / Export → Import** wählen, die Datei auswählen und **Full import** wählen. Das ersetzt Tasten, Verbindungen und Variablen in Companion, bei einer neuen Installation kein Problem. Fehlt das Modul Generic HTTP, unter **Modules** installieren.
-3. Im Programm auf dem Reiter **Steuerpanel** **Status an Companion melden** anhaken.
+3. Im Programm auf dem Reiter **Fernsteuerung** **Status an Companion melden** anhaken.
 
 Tasten: obere Reihe **CANLI** (LIVE), **ÜST YAZI** (obere Zeile), **YER** (Ort), **SAAT** (Uhr); untere Reihe **KAYAN YAZI** (Laufschrift), **SORU KARTI** (Fragekarte). Eingeschaltet leuchtet die Taste rot, ausgeschaltet grün; Drücken schaltet um. Ist das Programm geschlossen oder hat Companion seit 20 Sekunden keinen Status bekommen, werden die Tasten grau.
 
@@ -229,11 +229,11 @@ Mit Elgatos eigener Stream-Deck-App (ohne Companion): Aktion **System → Websit
 1. In Companion diese Variablen einmal unter **Variables → Custom Variables** anlegen (Startwert 0).
 2. Tastenhintergrund auf die "Aus"-Farbe setzen (z. B. grün).
 3. Das interne Feedback hinzufügen, das einen Variablenwert prüft (**Variable: Check value**): wenn `$(custom:isimlik1)` = `1`, Hintergrund rot.
-4. Im Reiter **Steuerpanel** **Status an Companion melden** ankreuzen (standardmäßig aus). Standardadresse ist `http://127.0.0.1:8000`; läuft Companion auf einem anderen Rechner, dessen Adresse eintragen.
+4. Im Reiter **Fernsteuerung** **Status an Companion melden** ankreuzen (standardmäßig aus). Standardadresse ist `http://127.0.0.1:8000`; läuft Companion auf einem anderen Rechner, dessen Adresse eintragen.
 
 Unten im Fenster stehen der Verbindungsstatus und in Companion fehlende Variablen. Ist Companion geschlossen, läuft das Programm still weiter.
 
-**Grafik auf einem anderen Rechner öffnen** (z. B. vMix läuft auf einem anderen PC, oder zum Anschauen auf dem Tablet): am einfachsten im Reiter Logo und vMix die Schaltfläche **Netzwerkadresse…**. Das Programm schaltet bei Bedarf den Netzwerkzugriff ein (fragt vorher) und zeigt zwei Adressen, **Für vMix** und **Zum Ansehen im Browser**, jeweils mit **Kopieren**, bereit zum Einfügen in E-Mail oder Nachricht. Von Hand: ganz oben in der Liste im Reiter **Steuerpanel** steht `http://<IP dieses Rechners>:8090/grafik/?vmix`, ebenso unten im Reiter Logo und vMix. Diese Adresse in vMix auf dem anderen Rechner als URL eines **Web Browser**-Eingangs einfügen (Width / Height wie die Auflösung). Die Grafik wird ohne Dateifreigabe von diesem Programm aktualisiert. Zum bloßen Ansehen im Browser `?vmix` am Ende entfernen. Die Windows-Firewall fragt eventuell einmal; für **Private Netzwerke** zulassen. Die Adresse funktioniert nur, solange das Programm läuft.
+**Grafik auf einem anderen Rechner öffnen** (z. B. vMix läuft auf einem anderen PC, oder zum Anschauen auf dem Tablet): am einfachsten im Reiter Logo und vMix die Schaltfläche **Netzwerkadresse…**. Das Programm schaltet bei Bedarf den Netzwerkzugriff ein (fragt vorher) und zeigt zwei Adressen, **Für vMix** und **Zum Ansehen im Browser**, jeweils mit **Kopieren**, bereit zum Einfügen in E-Mail oder Nachricht. Von Hand: ganz oben in der Liste im Reiter **Fernsteuerung** steht `http://<IP dieses Rechners>:8090/grafik/?vmix`, ebenso unten im Reiter Logo und vMix. Diese Adresse in vMix auf dem anderen Rechner als URL eines **Web Browser**-Eingangs einfügen (Width / Height wie die Auflösung). Die Grafik wird ohne Dateifreigabe von diesem Programm aktualisiert. Zum bloßen Ansehen im Browser `?vmix` am Ende entfernen. Die Windows-Firewall fragt eventuell einmal; für **Private Netzwerke** zulassen. Die Adresse funktioniert nur, solange das Programm läuft.
 
 ## Vorlagen {#hazir}
 

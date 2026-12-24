@@ -110,7 +110,7 @@ Canlı yayındaki YouTube yorumlarını programda görür, beğendiğinizi aynı
 - **Boş kart** kutuları boşaltır; kendi sorunuzu yazıp **Ver**'e basın.
 - **Listeden çıkar** (ya da Delete) istemediğiniz yorumu gelen listesinden gizler.
 - Emojiler listede ve ön izlemede renkli görünür; düzeltme kutusunda siyah beyazdır. YouTube'un renkli yüzleri programın kendi çizimleriyle aynı renkte görünür; düzeltme kutusunda kodu (`:face-blue-smiling:`) durur, koda dokunmayın. Diğer YouTube emojileri benzer emojiye çevrilir, karşılığı olmayanlar çıkarılır.
-- Kontrol panelinden gönderirken yorumun aslı hazır gelir; yazım önerisini kullanmak için **Düzeltmeyi uygula**'ya basın.
+- Uzaktan kontrolden gönderirken yorumun aslı hazır gelir; yazım önerisini kullanmak için **Düzeltmeyi uygula**'ya basın.
 - Kayan yazı uzadıkça hızı aynı kalsın diye tur süresi kendiliğinden uzar.
 - Yayın bitince program bunu yazar ve durur. Dil ya da tema değişince yorum alma devam eder.
 
@@ -146,9 +146,9 @@ Video oynarken konukların küçük pencerelerde konuşması için ikinci bir gr
 - **Her çıkışın kendi ayarları:** **İsim boyutu** ve **Unvan boyutu** (%, örneğin 3 konukta 100, 4 konukta 85), **Unvan yeri** (ismin altında ya da sağında, aynı satırda) ve videosuz çıkışlarda **İsimlik yeri** (pencerenin altında ya da çerçevenin içinde; içeride çerçeve kamerayı ve isimliği birlikte sarar). İsimlik yeri değişince kamera pencerelerinin boyutu değişir; program vMix'te aynı adlı girişin kamera katmanlarını kendisi günceller. Videolu çıkışlarda isimlik hep pencerenin altındadır. Unvan ismin altındayken **İsim ↕** sadece ismi, **Unvan ↕** sadece unvanı taşır (piksel; artı yukarı, eksi aşağı), **Aralık** ikisinin arasını açar ya da daraltır, **Soldan** ikisini sol kenardan uzaklaştırır. Büyük harf noktaları (İ, Ö) üst kenara değiyorsa İsim ↕ kutusuna birkaç piksel eksi verin.
 - İsimler, gündem, kayan yazı, saat, CANLI ve logo iki çıkışta ortaktır.
 
-## vMix tuşları {#tuslar}
+## Kontrol paneli {#tuslar}
 
-vMix'i Stream Deck olmadan ekrandaki tuşlarla kullanın. Tuşlar **vMix tuşları** sekmesinde ayarlanır, **Tuş penceresini aç** ile açılan ayrı pencerede çalışır.
+vMix'i Stream Deck olmadan ekrandaki tuşlarla kullanın. Tuşlar **Kontrol paneli** sekmesinde ayarlanır, **Tuş penceresini aç** ile açılan ayrı pencerede çalışır.
 
 - **Pencere:** Elgato'nun Virtual Stream Deck'i gibi görünür. Tuşların arasındaki boşluktan tutup istediğiniz monitöre taşıyın; yeri hatırlanır. Sağ üstteki düğmelerle simge durumuna küçültün (görev çubuğundan geri açılır) tam ekran yapın ya da **×** ile kapatın. Boşluğa sağ tıklayınca menü açılır. Panel kapanınca bu pencere de kapanır.
 - **Pencere ayarları…:** sütun ve satır sayısı (50'ye kadar), tuş boyutu, çerçeve rengi, kenar rengi (renk kodunu kopyalayıp yapıştırabilirsiniz) ve kalınlığı, opaklık, hep üstte, aç / gizle kısayolu, boş tuşları gizleme, fare çıkınca ya da tuşa basınca gizleme. Kısayolu başka bir program kullanıyorsa farklı bir tuş seçin.
@@ -163,19 +163,19 @@ vMix'i Stream Deck olmadan ekrandaki tuşlarla kullanın. Tuşlar **vMix tuşlar
 
 ## Uzaktan kontrol: telefon, tablet, Stream Deck {#companion}
 
-**Kontrol paneli** sekmesinde en üstte **Kontrol panelini aç** düğmesi, altında port, komut adresleri ve Companion ayarları vardır. Değişiklikler kendiliğinden kaydedilir. Ağdaki diğer cihazlardan erişim her zaman açıktır.
+**Uzaktan kontrol** sekmesinde en üstte **Uzaktan kontrolü aç** düğmesi, altında port, komut adresleri ve Companion ayarları vardır. Değişiklikler kendiliğinden kaydedilir. Ağdaki diğer cihazlardan erişim her zaman açıktır.
 
-**Kontrol paneli** (ek cihaz gerekmez): tarayıcıda `http://localhost:8090/` adresini açın (**Kontrol paneli** sekmesi → **Kontrol panelini aç**). Tuşlarda **kırmızı = ekranda**, **yeşil = kapalı**; dokununca değişir. CANLI rozeti, üst etiket, yer bilgisi, saat, kayan yazı, soru kartı ve hazır ayarlar için tuşlar vardır (isimlikler programdan yönetilir). Durum her saniye güncellenir; programdan yapılan değişiklikler de panelde görünür.
+**Uzaktan kontrol** (ek cihaz gerekmez): tarayıcıda `http://localhost:8090/` adresini açın (**Uzaktan kontrol** sekmesi → **Uzaktan kontrolü aç**). Tuşlarda **kırmızı = ekranda**, **yeşil = kapalı**; dokununca değişir. CANLI rozeti, üst etiket, yer bilgisi, saat, kayan yazı, soru kartı ve hazır ayarlar için tuşlar vardır (isimlikler programdan yönetilir). Durum her saniye güncellenir; programdan yapılan değişiklikler de panelde görünür.
 
 **Yayın** bölümünde CANLI rozeti, üst etiket, yer bilgisi, saat ve tarih, kayan yazı ve soru kartı için aç / kapat tuşları vardır. **Yazılar** bölümünde gündem etiketi ve başlığı, kayan yazı ve süresi, yer bilgisi, üst etiket ve CANLI yazısı değiştirilir. Değiştirdiğiniz alanın kenarı sarı olur; **Yazıları yayına gönder** yalnızca değişen alanları gönderir. **Soru kartı** bölümünde soru, soran, YouTube simgesi ve ekranda kalma süresi seçilir; **Kartı ekranda göster** / **Kartı kaldır**. Konuk isimleri, renk, yazı tipi, logo, konuk sayısı gibi kurulum ayarları sadece programdadır.
 
-**YouTube yorumları** bölümü gelen yorumları gösterir (en yenisi üstte): **Kartta göster** ya da **Gizle**. Bölümün üstünde yayın bağlantısını yapıştırıp **▶ Yorumları al** / **■ Durdur** ile yorum almayı panelden de başlatıp durdurabilirsiniz. Panelin en altında vMix'in kendi web kontrolü görünür (adres programda **Kontrol paneli** sekmesindeki **vMix adresi** kutusundan); **Shortcuts** düğmesiyle vMix'teki kısayollara basabilirsiniz. API anahtarı panelde yoktur, bir kez programda girilir. Telefonda ya da tablette kullanmak için **Ağ adresi…** penceresindeki **Kontrol paneli** adresini açın (aynı ağda, program açıkken). Bu adresi sadece yayını yöneten kişiye verin.
+**YouTube yorumları** bölümü gelen yorumları gösterir (en yenisi üstte): **Kartta göster** ya da **Gizle**. Bölümün üstünde yayın bağlantısını yapıştırıp **▶ Yorumları al** / **■ Durdur** ile yorum almayı panelden de başlatıp durdurabilirsiniz. Panelin en altında vMix'in kendi web kontrolü görünür (adres programda **Uzaktan kontrol** sekmesindeki **vMix adresi** kutusundan); **Shortcuts** düğmesiyle vMix'teki kısayollara basabilirsiniz. API anahtarı panelde yoktur, bir kez programda girilir. Telefonda ya da tablette kullanmak için **Ağ adresi…** penceresindeki **Uzaktan kontrol** adresini açın (aynı ağda, program açıkken). Bu adresi sadece yayını yöneten kişiye verin.
 
 **Stream Deck+ için hazır ayar dosyası:** program zip'inde `Technoscope_vMix_Panel.companionconfig` dosyası gelir (depoda `companion/` klasöründe). Bitfocus Companion 4.x / 5.x için hazırlandı.
 
 1. Bitfocus Companion'ı kurun ve açın (ücretsiz). Stream Deck uygulaması kapalı olmalı, Stream Deck'i aynı anda tek program kullanabilir.
 2. Companion'da **Import / Export → Import** ile dosyayı seçin ve **Full import** deyin. Bu, Companion'daki tuşların, bağlantıların ve değişkenlerin yerine geçer; Companion'ı yeni kurduysanız sorun yok. Generic HTTP modülü Companion'da yoksa **Modules** bölümünden yükleyin.
-3. Programda **Kontrol paneli** sekmesinde **Durumu Companion'a bildir** kutusunu işaretleyin.
+3. Programda **Uzaktan kontrol** sekmesinde **Durumu Companion'a bildir** kutusunu işaretleyin.
 
 Tuşlar: üst sıra **CANLI**, **ÜST YAZI**, **YER**, **SAAT**; alt sıra **KAYAN YAZI**, **SORU KARTI**. Açık olan tuş kırmızı, kapalı olan yeşil yanar; basınca açılır / kapanır. Program kapalıysa ya da Companion'a 20 saniyedir durum gelmiyorsa tuşlar gri olur.
 
@@ -233,11 +233,11 @@ Elgato'nun kendi Stream Deck programıyla (Companion olmadan): tuşa **System �
 1. Companion'da **Variables → Custom Variables** bölümünde bu adlarla değişkenleri bir kez oluşturun (başlangıç değeri 0).
 2. Tuşun arka planını kapalı rengine (örn. yeşil) ayarlayın.
 3. Tuşa **Feedbacks** altından Internal'daki değişken değerini kontrol eden geri bildirimi ekleyin (**Variable: Check value**): `$(custom:isimlik1)` = `1` ise arka plan kırmızı.
-4. Programda **Kontrol paneli** sekmesinde **Durumu Companion'a bildir** işaretleyin (varsayılan kapalı). Companion adresi varsayılan `http://127.0.0.1:8000`; Companion başka bilgisayardaysa onun adresini yazın.
+4. Programda **Uzaktan kontrol** sekmesinde **Durumu Companion'a bildir** işaretleyin (varsayılan kapalı). Companion adresi varsayılan `http://127.0.0.1:8000`; Companion başka bilgisayardaysa onun adresini yazın.
 
 Pencerenin altında bağlantı durumu yazar; Companion'da olmayan değişkenler de orada listelenir. Companion kapalıysa program sessizce devam eder.
 
-**Grafiği ağdaki başka bilgisayarda açmak** (örn. vMix başka bilgisayardaysa ya da tablette izlemek için): en kolayı vMix sekmesinde **Ağ adresi…** düğmesi. Program gerekirse ağdan erişimi açar (önce sorar) ve iki adresi gösterir: **vMix için** ve **Tarayıcıda bakmak için**, her birinin yanında **Kopyala** düğmesiyle; e-postaya ya da mesaja yapıştırıp paylaşabilirsiniz. Elle: **Kontrol paneli** sekmesinde listenin en üstünde `http://<bu bilgisayarın IP'si>:8090/grafik/?vmix` adresi durur; aynı adres Logo ve vMix sekmesinin altında da yazar. Bu adresi diğer bilgisayardaki vMix'te **Web Browser** girişinin URL'sine yapıştırın (Width / Height çözünürlükle aynı). Grafik dosya paylaşımı gerekmeden, bu programdan güncellenir. Tarayıcıda sadece bakmak için adresin sonundaki `?vmix`'i silin. Windows güvenlik duvarı ilk seferde izin isteyebilir; **Özel ağ** için izin verin. Program kapalıyken bu adres çalışmaz.
+**Grafiği ağdaki başka bilgisayarda açmak** (örn. vMix başka bilgisayardaysa ya da tablette izlemek için): en kolayı vMix sekmesinde **Ağ adresi…** düğmesi. Program gerekirse ağdan erişimi açar (önce sorar) ve iki adresi gösterir: **vMix için** ve **Tarayıcıda bakmak için**, her birinin yanında **Kopyala** düğmesiyle; e-postaya ya da mesaja yapıştırıp paylaşabilirsiniz. Elle: **Uzaktan kontrol** sekmesinde listenin en üstünde `http://<bu bilgisayarın IP'si>:8090/grafik/?vmix` adresi durur; aynı adres Logo ve vMix sekmesinin altında da yazar. Bu adresi diğer bilgisayardaki vMix'te **Web Browser** girişinin URL'sine yapıştırın (Width / Height çözünürlükle aynı). Grafik dosya paylaşımı gerekmeden, bu programdan güncellenir. Tarayıcıda sadece bakmak için adresin sonundaki `?vmix`'i silin. Windows güvenlik duvarı ilk seferde izin isteyebilir; **Özel ağ** için izin verin. Program kapalıyken bu adres çalışmaz.
 
 ## Hazır yayın ayarları {#hazir}
 

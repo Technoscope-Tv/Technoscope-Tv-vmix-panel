@@ -88,7 +88,7 @@ Eine fertige vMix-Grafik für Live-Sendungen mit 1 bis 9 Gästen und ein kleines
 - **Vorlagen:** Sendungen unter einem Namen speichern und mit einem Klick laden (Stream Deck: `hazir/1`); **Export / Import** von Einstellungen und Logo in einer Datei
 - **Bauchbinde:** unter dem Fenster oder im Rahmen (automatisch: ab 5 Gästen im Rahmen)
 - **Grafik im Netzwerk:** mit **Netzwerkadresse…** die Grafik auf einem anderen Rechner, Tablet oder in vMix öffnen (`http://192.168…:8090/grafik/`), ohne Dateifreigabe; **Im Browser öffnen** zum Ansehen in Chrome
-- **Steuerpanel:** große Tasten auf Handy, Tablet oder im Browser; rot = Bauchbinde auf Sendung, grün = aus, Antippen schaltet um; Thema, Laufschrift, oberes Label, LIVE, Ort, Uhr, Fragekarte und YouTube-Kommentare ebenfalls dort. Stream Deck / Companion ebenfalls
+- **Fernsteuerung:** große Tasten auf Handy, Tablet oder im Browser; rot = Bauchbinde auf Sendung, grün = aus, Antippen schaltet um; Thema, Laufschrift, oberes Label, LIVE, Ort, Uhr, Fragekarte und YouTube-Kommentare ebenfalls dort. Stream Deck / Companion ebenfalls
 - **Untere Leiste:** Logo, Themen-Label und Thema, Laufschrift (Tempo einstellbar), Uhr, Datum und **Ort**
 - **Oben:** LIVE-Badge und Label, Texte änderbar, beide ausblendbar
 - **Logo:** technoscope rund, breites Banner oder **eigenes Logo** (PNG, JPG, WEBP, SVG)
