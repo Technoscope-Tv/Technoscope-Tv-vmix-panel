@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("6.41.0.0")]
-[assembly: AssemblyFileVersion("6.41.0.0")]
+[assembly: AssemblyVersion("6.42.0.0")]
+[assembly: AssemblyFileVersion("6.42.0.0")]
 
 namespace Technoscope
 {
@@ -9237,8 +9237,8 @@ namespace Technoscope
             Func<int, string, Label> etiket = (i, t) => { var l = new Label { Text = t, Location = new Point(x1, 45 + i * 28), AutoSize = true }; p.Controls.Add(l); etiketler[i] = l; return l; };
             Func<int, ComboBox> kutu = i => { var c = new ComboBox { Location = new Point(x2, 41 + i * 28), Size = new Size(w2, 26), DropDownStyle = ComboBoxStyle.DropDownList }; p.Controls.Add(c); return c; };
             etiket(0, Dil.T("Tuş türü", "Button type", "Tastentyp")); var cmbTur = kutu(0);
-            string[] turler = { "", "onizle", "yayin", "islev", "panel", "vm", "altyazi", "cihaz", "sayfa", "sistem" };   // Key de Fonksiyon'un içinden seçilir
-            cmbTur.Items.AddRange(new object[] { Dil.T("Boş", "Empty", "Leer"), "Preview", "Program", Dil.T("Fonksiyon", "Function", "Funktion"), "Panel", "Voicemeeter", Dil.T("Canlı Altyazı", "Live Subtitles", "Live-Untertitel"), Dil.T("Ses cihazı", "Audio device", "Audiogerät"), Dil.T("Sayfa", "Page", "Seite"), Dil.T("Sistem", "System", "System") });
+            string[] turler = { "", "onizle", "yayin", "islev", "panel", "vm", "altyazi", "cihaz", "sayfa", "sistem", "pencere" };   // Key de Fonksiyon'un içinden seçilir; "pencere" kayıtta "sistem" türüdür
+            cmbTur.Items.AddRange(new object[] { Dil.T("Boş", "Empty", "Leer"), "Preview", "Program", Dil.T("Fonksiyon", "Function", "Funktion"), "Panel", "Voicemeeter", Dil.T("Canlı Altyazı", "Live Subtitles", "Live-Untertitel"), Dil.T("Ses cihazı", "Audio device", "Audiogerät"), Dil.T("Sayfa", "Page", "Seite"), Dil.T("Sistem", "System", "System"), Dil.T("Pencere yerleşimi", "Window placement", "Fensterplatz") });
             etiket(1, Dil.T("Fonksiyon", "Function", "Funktion")); var cmbGecis = kutu(1);
             // "Fonksiyon" listesi türe göre dolar: Panel'in tuşları ayrı, vMix işlevleri ayrı. secenekler: (tür, işlev)
             var secenekler = new List<string[]>(); string secenekTuru = null;
@@ -9248,7 +9248,8 @@ namespace Technoscope
                 secenekTuru = kategori; secenekler.Clear(); cmbGecis.Items.Clear();
                 Action<string, string, string> ekle = (tur, id, ad) => { secenekler.Add(new[] { tur, id }); cmbGecis.Items.Add(ad); };
                 if (kategori == "panel") foreach (var g in VmixMotor.Ekler.Where(x => x[0] == "panel")) ekle(g[0], g[1], PanelTus.UzunAd(g[1]));
-                else if (kategori == "altyazi" || kategori == "cihaz" || kategori == "sayfa" || kategori == "sistem") foreach (var g in VmixMotor.Ekler.Where(x => x[0] == kategori)) ekle(g[0], g[1], VmixMotor.EkAdi(g[1]));
+                else if (kategori == "altyazi" || kategori == "cihaz" || kategori == "sayfa") foreach (var g in VmixMotor.Ekler.Where(x => x[0] == kategori)) ekle(g[0], g[1], VmixMotor.EkAdi(g[1]));
+                else if (kategori == "sistem" || kategori == "pencere") foreach (var g in VmixMotor.Ekler.Where(x => x[0] == "sistem" && Sistem.PencereMi(x[1]) == (kategori == "pencere"))) ekle(g[0], g[1], VmixMotor.EkAdi(g[1]).Replace(Dil.T("Pencere: ", "Window: ", "Fenster: "), ""));
                 else
                 {
                     ekle("key", "", "Key");
@@ -9379,12 +9380,13 @@ namespace Technoscope
                 var t = secili() ?? new VmixTus(); var yer = izgara.Secili.Split(',');
                 lblSecili.Text = Dil.T("Seçili tuş: ", "Selected button: ", "Gewählte Taste: ") + (int.Parse(yer[0]) + 1) + Dil.T(". satır, ", ". row, ", ". Zeile, ") + (int.Parse(yer[1]) + 1) + Dil.T(". sütun", ". column", ". Spalte");
                 bool stinger = t.Tur == "islev" && t.Gecis == "stinger";
-                cmbTur.SelectedIndex = Math.Max(0, Array.IndexOf(turler, fonk(t.Tur) ? "islev" : t.Tur));
+                string tur_ = fonk(t.Tur) ? "islev" : t.Tur == "sistem" && Sistem.PencereMi(t.Gecis) ? "pencere" : t.Tur;
+                cmbTur.SelectedIndex = Math.Max(0, Array.IndexOf(turler, tur_));
                 bool stream = t.Tur == "komut" && t.Gecis == "stream";
                 cmbNo.Items.Clear(); if (stream) cmbNo.Items.Add(Dil.T("Hepsi", "All", "Alle"));
                 for (int i = 1; i <= (stream ? VmixMotor.EnCokStream : stinger ? 4 : 8); i++) cmbNo.Items.Add(stream ? "Stream " + i : i.ToString());
                 cmbNo.SelectedIndex = stream ? VmixMotor.StreamNo(t) : Math.Min(cmbNo.Items.Count, t.No) - 1;
-                gecisDoldur(t.Tur == "panel" || t.Tur == "altyazi" || t.Tur == "cihaz" || t.Tur == "sayfa" || t.Tur == "sistem" ? t.Tur : "islev");
+                gecisDoldur(t.Tur == "panel" || t.Tur == "altyazi" || t.Tur == "cihaz" || t.Tur == "sayfa" || t.Tur == "sistem" ? tur_ : "islev");
                 cmbGecis.SelectedIndex = !islevli(t.Tur) ? -1 : secenekler.FindIndex(x => x[0] == t.Tur && (t.Tur == "key" || x[1] == t.Gecis));
                 if (txtYazi.Text != t.Yazi) txtYazi.Text = t.Yazi; txtYazi.Enabled = t.Tur == "key" || t.Tur == "keyon" || t.Tur == "komut" || t.Tur == "panel" || t.Tur == "efekt" || t.Tur == "vm" || t.Tur == "ses" || t.Tur == "altyazi" || t.Tur == "cihaz" || t.Tur == "sayfa" || t.Tur == "sistem";
                 nudSure2.Value = t.Tur == "cihaz" ? 0 : t.Sure;
@@ -9549,7 +9551,11 @@ namespace Technoscope
             };
             cmbTur.SelectedIndexChanged += (o, e) => degistir(t =>
             {
-                string yeni = turler[cmbTur.SelectedIndex]; if (yeni == t.Tur || yeni == "islev" && fonk(t.Tur)) return;
+                string yeni = turler[cmbTur.SelectedIndex]; if (yeni == "islev" && fonk(t.Tur)) return;
+                bool pencereydi = t.Tur == "sistem" && Sistem.PencereMi(t.Gecis);
+                if (yeni == "pencere") { if (!pencereydi) { turYaz(t, "sistem"); t.Gecis = "wsol"; t.Giris = ""; t.Ad = ""; } return; }
+                if (yeni == "sistem" && pencereydi) { t.Gecis = "sprogram"; t.Giris = ""; t.Ad = ""; return; }
+                if (yeni == t.Tur) return;
                 turYaz(t, yeni);
                 if (yeni == "islev" && !VmixMotor.Gecisler.Any(g => g[0] == t.Gecis)) t.Gecis = "cut";
                 if (yeni == "panel") { t.Gecis = "kart"; t.Giris = ""; t.Ad = ""; }
