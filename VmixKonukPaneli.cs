@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("6.14.0.0")]
-[assembly: AssemblyFileVersion("6.14.0.0")]
+[assembly: AssemblyVersion("6.15.0.0")]
+[assembly: AssemblyFileVersion("6.15.0.0")]
 
 namespace Technoscope
 {
@@ -747,6 +747,7 @@ namespace Technoscope
             public Dictionary<string, Seviye> D;     // "master", "a"…"g", "giris:<key>"; null = vMix'e ulaşılamıyor
             public List<string[]> Gecis = new List<string[]>();   // vMix'teki geçiş düğmeleri: numara, efekt
             public string Uyari = "bekle";           // "" iyi; bekle, web, kapali, yanit, ag
+            public bool[] Kanallar = new bool[5];   // stream 1…5 açık mı
             public bool Kayit, Stream, TamEkran;
         }
 
@@ -846,7 +847,12 @@ namespace Technoscope
             Func<string, string> metin = yol => { var n = x.SelectSingleNode(yol); return n == null ? "" : n.InnerText.Trim(); };
             string oniz = metin("/vmix/preview"), yayin = metin("/vmix/active");
             Func<string, bool> acik = yol => string.Equals(metin(yol), "True", StringComparison.OrdinalIgnoreCase);
-            s.Kayit = acik("/vmix/recording"); s.Stream = acik("/vmix/streaming"); s.TamEkran = acik("/vmix/fullscreen");
+            s.Kayit = acik("/vmix/recording"); s.Stream = acik("/vmix/streaming");
+            // Birden çok yayın hedefi varken vMix açık olanları channel1="True" … diye ayrıca yazar; yoksa tek hedef 1. stream'dir
+            var yn = x.SelectSingleNode("/vmix/streaming") as System.Xml.XmlElement;
+            bool kanalli = yn != null && yn.Attributes.OfType<System.Xml.XmlAttribute>().Any(a => a.Name.StartsWith("channel"));
+            for (int i = 0; i < s.Kanallar.Length; i++)
+                s.Kanallar[i] = kanalli ? string.Equals(yn.GetAttribute("channel" + (i + 1)), "True", StringComparison.OrdinalIgnoreCase) : i == 0 && s.Stream; s.TamEkran = acik("/vmix/fullscreen");
             var katmanlar = x.SelectNodes("/vmix/overlays/overlay").OfType<System.Xml.XmlElement>().ToList();
             foreach (System.Xml.XmlNode n in x.SelectNodes("/vmix/inputs/input"))
             {
@@ -964,7 +970,7 @@ namespace Technoscope
                 if (k == null && (s.D != null || t.Giris == "")) return null;
                 return "?Function=" + (t.Tur == "video" ? Ekler.First(x => x[0] == "video" && x[1] == t.Gecis)[2] : t.Tur == "key" ? "OverlayInput" + t.No : t.Tur == "yayin" ? "CutDirect" : "PreviewInput") + "&Input=" + Uri.EscapeDataString(k == null ? t.Giris : k.Substring(6));
             }
-            if (t.Tur == "komut") return "?Function=" + Ekler.First(x => x[0] == "komut" && x[1] == t.Gecis)[2];
+            if (t.Tur == "komut") return "?Function=" + Ekler.First(x => x[0] == "komut" && x[1] == t.Gecis)[2] + StreamEki(t);
             if (t.Tur != "islev") return null;
             if (t.Gecis == "cut") return "?Function=Cut";
             if (t.Gecis == "stinger") return "?Function=Stinger" + Math.Min(4, t.No);
@@ -991,8 +997,13 @@ namespace Technoscope
         }
 
         // Kayıt / stream durdurma yalnız basılı tutunca: tek tık her zaman "başlat" yollar, yanlışlıkla durduramaz
-        public static bool Durdurulur(VmixTus t, Durum s) { return t.Tur == "komut" && (t.Gecis == "kayit" && s.Kayit || t.Gecis == "stream" && s.Stream); }
-        public static string DurdurSorgusu(VmixTus t) { return t.Gecis == "kayit" ? "?Function=StopRecording" : "?Function=StopStreaming"; }
+        public static bool Durdurulur(VmixTus t, Durum s) { return t.Tur == "komut" && (t.Gecis == "kayit" && s.Kayit || t.Gecis == "stream" && StreamAcik(t, s)); }
+        public static string DurdurSorgusu(VmixTus t) { return t.Gecis == "kayit" ? "?Function=StopRecording" : "?Function=StopStreaming" + StreamEki(t); }
+        // Stream tuşu: Giris "1"…"5" ise yalnız o stream, boşsa hepsi (API'de numara 0'dan başlar)
+        public const int EnCokStream = 5;
+        public static int StreamNo(VmixTus t) { int n; return t.Tur == "komut" && t.Gecis == "stream" && int.TryParse(t.Giris, out n) && n >= 1 && n <= EnCokStream ? n : 0; }
+        static string StreamEki(VmixTus t) { int n = StreamNo(t); return n == 0 ? "" : "&Value=" + (n - 1); }
+        public static bool StreamAcik(VmixTus t, Durum s) { int n = StreamNo(t); return n == 0 ? s.Stream : s.Kanallar[n - 1]; }
         public static void Durdur(string yer, VmixTus t) { Gonder(yer, DurdurSorgusu(t)); }
 
         public static void Sustur(string kanal)
@@ -1407,8 +1418,8 @@ namespace Technoscope
             }
             else if (!bos && t.Tur == "komut")
             {
-                bool on = t.Gecis == "kayit" ? s.Kayit : t.Gecis == "stream" ? s.Stream : s.TamEkran;
-                ust = t.Gecis == "kayit" ? Dil.T("KAYIT", "RECORD", "AUFNAHME") : t.Gecis == "stream" ? "STREAM" : Dil.T("TAM EKRAN", "FULLSCREEN", "VOLLBILD");
+                bool on = t.Gecis == "kayit" ? s.Kayit : t.Gecis == "stream" ? VmixMotor.StreamAcik(t, s) : s.TamEkran;
+                ust = t.Gecis == "kayit" ? Dil.T("KAYIT", "RECORD", "AUFNAHME") : t.Gecis == "stream" ? "STREAM" + (VmixMotor.StreamNo(t) > 0 ? " " + VmixMotor.StreamNo(t) : "") : Dil.T("TAM EKRAN", "FULLSCREEN", "VOLLBILD");
                 isim = s.D == null ? "" : on ? Dil.T("AÇIK", "ON", "AN") : Dil.T("KAPALI", "OFF", "AUS");
                 serit = on ? kirmizi : serit;
                 // Yayın gidiyor ama kayıt kapalı: kayıt tuşu yanıp sönerek uyarır
@@ -1431,7 +1442,7 @@ namespace Technoscope
                     if (t.Tur == "ptz")
                         using (var f = new Font("Arial", 56 * k, FontStyle.Bold, GraphicsUnit.Pixel)) using (var of2 = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
                             g.DrawString(t.No.ToString(), f, Brushes.White, new RectangleF(r.X, r.Y + 28 * k, r.Width, 82 * k), of2);
-                    else if (t.Tur == "komut") KomutIkonu(g, t.Gecis, t.Gecis == "kayit" ? s.Kayit : t.Gecis == "stream" ? s.Stream : s.TamEkran, r, k);
+                    else if (t.Tur == "komut") KomutIkonu(g, t.Gecis, t.Gecis == "kayit" ? s.Kayit : t.Gecis == "stream" ? VmixMotor.StreamAcik(t, s) : s.TamEkran, r, k);
                     else if (ikon) IkonCiz(g, t, r);
                     else if (resim != null)
                     {
@@ -4861,6 +4872,10 @@ namespace Technoscope
                 kontrol(!tn.Kayit && tn.Stream && tn.TamEkran && tn.D["giris:v-1"].Oynuyor && tn.D["giris:v-1"].Dongu && tn.D["giris:v-1"].Sure == 65000 && tn.D["giris:v-1"].Konum == 5000
                     && VmixMotor.TusSorgusu(new VmixTus { Tur = "komut", Gecis = "kayit" }, tn) == "?Function=StartRecording" && VmixMotor.TusSorgusu(new VmixTus { Tur = "komut", Gecis = "tamekran" }, tn) == "?Function=Fullscreen"
                     && VmixMotor.TusSorgusu(new VmixTus { Tur = "video", Gecis = "oynat", Giris = "v-1" }, tn) == "?Function=PlayPause&Input=v-1", "Kayıt, stream, tam ekran ve video tuşları");
+                var t2s = VmixMotor.Coz("<vmix><streaming channel2=\"True\">True</streaming></vmix>");
+                var st2 = new VmixTus { Tur = "komut", Gecis = "stream", Giris = "2" }; var st1 = new VmixTus { Tur = "komut", Gecis = "stream", Giris = "1" };
+                kontrol(VmixMotor.TusSorgusu(st2, t2s) == "?Function=StartStreaming&Value=1" && VmixMotor.DurdurSorgusu(st2) == "?Function=StopStreaming&Value=1"
+                    && VmixMotor.Durdurulur(st2, t2s) && !VmixMotor.Durdurulur(st1, t2s) && VmixMotor.Durdurulur(st1, tn), "Stream seçimi ve stream başına durum");
                 using (var kam = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0)))
                 {
                     int port = ((IPEndPoint)kam.Client.LocalEndPoint).Port; var gelen = new List<byte[]>();
@@ -7318,18 +7333,21 @@ namespace Technoscope
                 lblSecili.Text = Dil.T("Seçili tuş: ", "Selected button: ", "Gewählte Taste: ") + (int.Parse(yer[0]) + 1) + Dil.T(". satır, ", ". row, ", ". Zeile, ") + (int.Parse(yer[1]) + 1) + Dil.T(". sütun", ". column", ". Spalte");
                 bool stinger = t.Tur == "islev" && t.Gecis == "stinger";
                 cmbTur.SelectedIndex = Math.Max(0, Array.IndexOf(turler, fonk(t.Tur) ? "islev" : t.Tur));
-                cmbNo.Items.Clear(); for (int i = 1; i <= (stinger ? 4 : 8); i++) cmbNo.Items.Add(i.ToString());
-                cmbNo.SelectedIndex = Math.Min(cmbNo.Items.Count, t.No) - 1;
+                bool stream = t.Tur == "komut" && t.Gecis == "stream";
+                cmbNo.Items.Clear(); if (stream) cmbNo.Items.Add(Dil.T("Hepsi", "All", "Alle"));
+                for (int i = 1; i <= (stream ? VmixMotor.EnCokStream : stinger ? 4 : 8); i++) cmbNo.Items.Add(stream ? "Stream " + i : i.ToString());
+                cmbNo.SelectedIndex = stream ? VmixMotor.StreamNo(t) : Math.Min(cmbNo.Items.Count, t.No) - 1;
                 cmbGecis.SelectedIndex = t.Tur == "key" ? 0 : t.Tur == "islev" ? Array.FindIndex(VmixMotor.Gecisler, g => g[0] == t.Gecis) + 1
                     : t.Tur == "komut" || t.Tur == "video" || t.Tur == "ptz" ? 1 + VmixMotor.Gecisler.Length + Array.FindIndex(VmixMotor.Ekler, g => g[1] == t.Gecis) : -1;
                 if (txtYazi.Text != t.Yazi) txtYazi.Text = t.Yazi; txtYazi.Enabled = t.Tur == "key";
                 nudSure2.Value = t.Sure;
                 int r = Array.IndexOf(sureler, t.Resim); cmbResim.SelectedIndex = r < 0 ? 2 : r;
-                cmbGiris.Enabled = t.GirisIster; cmbNo.Enabled = t.Tur == "key" || stinger; cmbGecis.Enabled = fonk(t.Tur);
+                cmbGiris.Enabled = t.GirisIster; cmbNo.Enabled = t.Tur == "key" || stinger || stream; cmbGecis.Enabled = fonk(t.Tur);
                 nudSure2.Enabled = t.Tur == "islev" && !stinger && t.Gecis != "cut"; cmbResim.Enabled = t.Tur != "";
                 if (t.Tur == "islev") { cmbGiris.Items.Clear(); cmbGiris.Items.Add("Preview"); cmbGiris.SelectedIndex = 0; }   // geçişler her zaman Preview'deki girişi yayına alır
                 else if (t.Tur != "ptz") girisYaz(cmbGiris, t.Giris, t.Ad, false);
                 ptzYaz(t);
+                if (t.Tur != "ptz") etiketler[3].Text = stream ? "Stream" : adlar[0][1];
                 yaziyor = false;
             };
             Action<Action<VmixTus>> degistir = f =>
@@ -7353,13 +7371,17 @@ namespace Technoscope
             txtYazi.TextChanged += (o, e) => degistir(t => t.Yazi = txtYazi.Text);
             cmbGiris.DropDown += (o, e) => { var t = secili(); if (t != null && t.GirisIster) girisYaz(cmbGiris, t.Giris, t.Ad, false); };
             cmbGiris.SelectedIndexChanged += (o, e) => { var s = cmbGiris.SelectedItem as TusSecim; if (s != null) degistir(t => { t.Giris = s.Key; t.Ad = s.Ad; }); };
-            cmbNo.SelectedIndexChanged += (o, e) => degistir(t => t.No = cmbNo.SelectedIndex + 1);
+            cmbNo.SelectedIndexChanged += (o, e) => degistir(t =>
+            {
+                if (t.Tur == "komut" && t.Gecis == "stream") t.Giris = cmbNo.SelectedIndex > 0 ? cmbNo.SelectedIndex.ToString() : "";
+                else t.No = cmbNo.SelectedIndex + 1;
+            });
             cmbGecis.SelectedIndexChanged += (o, e) => degistir(t =>
             {
                 int i = cmbGecis.SelectedIndex, n = VmixMotor.Gecisler.Length;
                 string yeni = i == 0 ? "key" : i <= n ? "islev" : VmixMotor.Ekler[i - 1 - n][0];
                 if (t.Tur != yeni) turYaz(t, yeni);
-                if (i > n) t.Gecis = VmixMotor.Ekler[i - 1 - n][1]; else if (i > 0) t.Gecis = VmixMotor.Gecisler[i - 1][0];
+                if (i > n) { t.Gecis = VmixMotor.Ekler[i - 1 - n][1]; if (t.Tur == "komut") { t.Giris = ""; t.Ad = ""; } } else if (i > 0) t.Gecis = VmixMotor.Gecisler[i - 1][0];
             });
             nudSure2.ValueChanged += (o, e) => degistir(t => t.Sure = (int)nudSure2.Value);
             cmbResim.SelectedIndexChanged += (o, e) => degistir(t => t.Resim = sureler[cmbResim.SelectedIndex]);
