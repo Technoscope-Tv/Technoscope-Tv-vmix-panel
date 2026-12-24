@@ -146,7 +146,7 @@ A second graphic output for guests talking in small windows while a video plays 
 
 Use vMix with on-screen buttons, no Stream Deck needed. Set the buttons up on the **vMix buttons** tab; they work in a separate window opened with **Open button window**.
 
-- **Window:** looks like Elgato's Virtual Stream Deck. Drag it by the gaps between the buttons to any monitor; its place is remembered. Right-click a gap for the menu. It closes together with the panel.
+- **Window:** looks like Elgato's Virtual Stream Deck. Drag it by the gaps between the buttons to any monitor; its place is remembered. The buttons at the top right minimise it (restore it from the taskbar) or make it full screen. Right-click a gap for the menu. It closes together with the panel.
 - **Window settings…:** number of columns and rows (up to 50), key size, frame colour, border colour (you can copy and paste the colour code) and thickness, opacity, always on top, show / hide hotkey, hide unused keys, hide on leave or on use. If another program already uses the hotkey, choose a different one.
 - **Setting up a button:** click it on the tab and choose its type on the right. **Preview** puts the input in Preview, **Program** cuts the input straight to air, **Function** is either **Key** (turns the input on / off in overlay 1–8) or a transition that takes Preview to air (Cut, Fade, Stinger 1–4, Merge, Wipe…). On a Key button, the text in **Name on button** (Logo, Ad, Live…) replaces KEY 1. Duration is in milliseconds; 0 uses the duration of the same transition button in vMix.
 - **Colours:** the strip on a Key button is red while the input is on air, grey when it is not.
