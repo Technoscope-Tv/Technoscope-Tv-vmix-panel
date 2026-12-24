@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("6.33.0.0")]
-[assembly: AssemblyFileVersion("6.33.0.0")]
+[assembly: AssemblyVersion("6.34.0.0")]
+[assembly: AssemblyFileVersion("6.34.0.0")]
 
 namespace Technoscope
 {
@@ -7999,13 +7999,26 @@ namespace Technoscope
             Func<int, string, Label> etiket = (i, t) => { var l = new Label { Text = t, Location = new Point(x1, 45 + i * 28), AutoSize = true }; p.Controls.Add(l); etiketler[i] = l; return l; };
             Func<int, ComboBox> kutu = i => { var c = new ComboBox { Location = new Point(x2, 41 + i * 28), Size = new Size(w2, 26), DropDownStyle = ComboBoxStyle.DropDownList }; p.Controls.Add(c); return c; };
             etiket(0, Dil.T("Tuş türü", "Button type", "Tastentyp")); var cmbTur = kutu(0);
-            string[] turler = { "", "onizle", "yayin", "islev" };   // Key de Fonksiyon'un içinden seçilir
-            cmbTur.Items.AddRange(new object[] { Dil.T("Boş", "Empty", "Leer"), "Preview", "Program", Dil.T("Fonksiyon", "Function", "Funktion") });
+            string[] turler = { "", "onizle", "yayin", "islev", "panel", "vm" };   // Key de Fonksiyon'un içinden seçilir
+            cmbTur.Items.AddRange(new object[] { Dil.T("Boş", "Empty", "Leer"), "Preview", "Program", Dil.T("Fonksiyon", "Function", "Funktion"), "Panel", "Voicemeeter" });
             etiket(1, Dil.T("Fonksiyon", "Function", "Funktion")); var cmbGecis = kutu(1);
-            cmbGecis.Items.Add("Key"); foreach (var g in VmixMotor.Gecisler) cmbGecis.Items.Add(VmixMotor.GecisAdi(g[0]));
-            foreach (var g in VmixMotor.Ekler) cmbGecis.Items.Add(VmixMotor.EkAdi(g[1]));
+            // "Fonksiyon" listesi türe göre dolar: Panel'in tuşları ayrı, vMix işlevleri ayrı. secenekler: (tür, işlev)
+            var secenekler = new List<string[]>(); string secenekTuru = null;
+            Action<string> gecisDoldur = kategori =>
+            {
+                if (secenekTuru == kategori) return;
+                secenekTuru = kategori; secenekler.Clear(); cmbGecis.Items.Clear();
+                Action<string, string, string> ekle = (tur, id, ad) => { secenekler.Add(new[] { tur, id }); cmbGecis.Items.Add(ad); };
+                if (kategori == "panel") foreach (var g in VmixMotor.Ekler.Where(x => x[0] == "panel")) ekle(g[0], g[1], PanelTus.UzunAd(g[1]));
+                else
+                {
+                    ekle("key", "", "Key");
+                    foreach (var g in VmixMotor.Gecisler) ekle("islev", g[0], VmixMotor.GecisAdi(g[0]));
+                    foreach (var g in VmixMotor.Ekler.Where(x => x[0] != "panel" && x[0] != "vm")) ekle(g[0], g[1], VmixMotor.EkAdi(g[1]));
+                }
+            };
             cmbGecis.DropDownWidth = 260; cmbGecis.MaxDropDownItems = 16;
-            Func<string, bool> fonk = tur => tur == "key" || tur == "islev" || tur == "komut" || tur == "video" || tur == "ptz" || tur == "keyon" || tur == "panel" || tur == "efekt" || tur == "vm";   // "Fonksiyon" altında toplananlar
+            Func<string, bool> fonk = tur => tur == "key" || tur == "islev" || tur == "komut" || tur == "video" || tur == "ptz" || tur == "keyon" || tur == "efekt";   // "Fonksiyon" altında toplananlar
             etiket(2, Dil.T("Giriş", "Input", "Eingang")); var cmbGiris = kutu(2);
             etiket(3, Dil.T("Key / Stinger no", "Key / Stinger no.", "Key-/Stinger-Nr.")); var cmbNo = kutu(3);
             string adIsim = Dil.T("Tuşta yazan isim", "Name on button", "Name auf der Taste"); etiket(4, adIsim);
@@ -8111,12 +8124,13 @@ namespace Technoscope
                 cmbNo.Items.Clear(); if (stream) cmbNo.Items.Add(Dil.T("Hepsi", "All", "Alle"));
                 for (int i = 1; i <= (stream ? VmixMotor.EnCokStream : stinger ? 4 : 8); i++) cmbNo.Items.Add(stream ? "Stream " + i : i.ToString());
                 cmbNo.SelectedIndex = stream ? VmixMotor.StreamNo(t) : Math.Min(cmbNo.Items.Count, t.No) - 1;
-                cmbGecis.SelectedIndex = t.Tur == "key" ? 0 : t.Tur == "islev" ? Array.FindIndex(VmixMotor.Gecisler, g => g[0] == t.Gecis) + 1
-                    : t.Tur == "komut" || t.Tur == "video" || t.Tur == "ptz" || t.Tur == "keyon" || t.Tur == "panel" || t.Tur == "efekt" || t.Tur == "vm" ? 1 + VmixMotor.Gecisler.Length + Array.FindIndex(VmixMotor.Ekler, g => g[1] == t.Gecis) : -1;
+                gecisDoldur(t.Tur == "panel" ? "panel" : "islev");
+                cmbGecis.SelectedIndex = !(fonk(t.Tur) || t.Tur == "panel") ? -1 : secenekler.FindIndex(x => x[0] == t.Tur && (t.Tur == "key" || x[1] == t.Gecis));
                 if (txtYazi.Text != t.Yazi) txtYazi.Text = t.Yazi; txtYazi.Enabled = t.Tur == "key" || t.Tur == "keyon" || t.Tur == "komut" || t.Tur == "panel" || t.Tur == "efekt" || t.Tur == "vm";
                 nudSure2.Value = t.Sure;
                 int r = Array.IndexOf(sureler, t.Resim); cmbResim.SelectedIndex = r < 0 ? 2 : r;
-                cmbGiris.Enabled = t.GirisIster; cmbNo.Enabled = t.Tur == "key" || t.Tur == "keyon" || stinger || stream; cmbGecis.Enabled = fonk(t.Tur);
+                cmbGiris.Enabled = t.GirisIster; cmbNo.Enabled = t.Tur == "key" || t.Tur == "keyon" || stinger || stream; cmbGecis.Enabled = fonk(t.Tur) || t.Tur == "panel";
+                cmbGecis.Visible = etiketler[1].Visible = t.Tur != "vm";
                 nudSure2.Enabled = t.Tur == "islev" && !stinger && t.Gecis != "cut"; cmbResim.Enabled = t.Tur != "";
                 if (t.Tur == "islev") { cmbGiris.Items.Clear(); cmbGiris.Items.Add("Preview"); cmbGiris.SelectedIndex = 0; }   // geçişler her zaman Preview'deki girişi yayına alır
                 else if (t.Tur != "ptz") girisYaz(cmbGiris, t.Giris, t.Ad, false);
@@ -8184,7 +8198,11 @@ namespace Technoscope
             };
             cmbTur.SelectedIndexChanged += (o, e) => degistir(t =>
             {
-                string yeni = turler[cmbTur.SelectedIndex]; if (yeni != t.Tur && !(yeni == "islev" && fonk(t.Tur))) { turYaz(t, yeni); if (yeni == "islev" && !VmixMotor.Gecisler.Any(g => g[0] == t.Gecis)) t.Gecis = "cut"; }
+                string yeni = turler[cmbTur.SelectedIndex]; if (yeni == t.Tur || yeni == "islev" && fonk(t.Tur)) return;
+                turYaz(t, yeni);
+                if (yeni == "islev" && !VmixMotor.Gecisler.Any(g => g[0] == t.Gecis)) t.Gecis = "cut";
+                if (yeni == "panel") { t.Gecis = "kart"; t.Giris = ""; t.Ad = ""; }
+                if (yeni == "vm") { t.Gecis = "dugme"; t.Giris = ""; t.Ad = ""; }
             });
             txtYazi.TextChanged += (o, e) => degistir(t => t.Yazi = txtYazi.Text);
             cmbGiris.DropDown += (o, e) => { var t = secili(); if (t != null && t.GirisIster) girisYaz(cmbGiris, t.Giris, t.Ad, false); };
@@ -8198,10 +8216,12 @@ namespace Technoscope
             });
             cmbGecis.SelectedIndexChanged += (o, e) => degistir(t =>
             {
-                int i = cmbGecis.SelectedIndex, n = VmixMotor.Gecisler.Length;
-                string yeni = i == 0 ? "key" : i <= n ? "islev" : VmixMotor.Ekler[i - 1 - n][0];
+                int i = cmbGecis.SelectedIndex; if (i < 0 || i >= secenekler.Count) return;
+                string yeni = secenekler[i][0], islev = secenekler[i][1];
                 if (t.Tur != yeni) turYaz(t, yeni);
-                if (i > n) { t.Gecis = VmixMotor.Ekler[i - 1 - n][1]; if (t.Tur == "komut" || t.Tur == "panel" || t.Tur == "vm" || t.Tur == "efekt" && t.Giris != "" && !File.Exists(t.Giris)) { t.Giris = ""; t.Ad = ""; } } else if (i > 0) t.Gecis = VmixMotor.Gecisler[i - 1][0];
+                if (yeni == "key") return;
+                t.Gecis = islev;
+                if (yeni == "komut" || yeni == "panel" || yeni == "efekt" && t.Giris != "" && !File.Exists(t.Giris)) { t.Giris = ""; t.Ad = ""; }
             });
             nudSure2.ValueChanged += (o, e) => degistir(t => t.Sure = (int)nudSure2.Value);
             cmbResim.SelectedIndexChanged += (o, e) => degistir(t => t.Resim = sureler[cmbResim.SelectedIndex]);
