@@ -2818,7 +2818,7 @@ namespace Technoscope
             var a = al(); int n = ses.Satirlar().Count;
             float en = a.Sutun + (a.Sutun - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar, boyK = a.Satir + (a.Satir - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar + (n == 0 ? 0 : TusIzgara.Kenar * 2 / 3);
             float yatay = (ilk.Width + ((kenar & 1) != 0 ? -dx : (kenar & 2) != 0 ? dx : 0)) / en / olcek;
-            float dikey = (ilk.Height + ((kenar & 4) != 0 ? -dy : (kenar & 8) != 0 ? dy : 0) - n * ses.SatirBoyu) / boyK / olcek;
+            float dikey = (ilk.Height + ((kenar & 4) != 0 ? -dy : (kenar & 8) != 0 ? dy : 0) - n * ses.SatirBoyu - izgara.Top) / boyK / olcek;
             float boy = (kenar & 3) == 0 ? dikey : (kenar & 12) == 0 ? yatay : Math.Abs(yatay - ilkBoy) > Math.Abs(dikey - ilkBoy) ? yatay : dikey;
             a.TusBoy = Math.Max(40, Math.Min(200, (int)Math.Round(boy)));
             Yenile();
@@ -2924,6 +2924,15 @@ namespace Technoscope
 
         protected override void OnResize(EventArgs e) { base.OnResize(e); if (izgara != null && WindowState == FormWindowState.Normal) Yansit(); }
 
+        // Üstteki sayfa numaraları ve pencere düğmeleri için yer: büyüklükleri (ib), üstten uzaklıkları (ust) ve ızgaranın aşağı kayması
+        int UstBant(float boy, int en, out int ust, out int ib)
+        {
+            ib = (int)Math.Round(Math.Max(20 * olcek, Math.Min(boy * 0.3f, 34 * olcek)));
+            ib = Math.Max(12, Math.Min(ib, (en - (int)(44 * olcek)) / 3));
+            ust = (int)Math.Round(7 * olcek);
+            return Math.Max(0, ust + ib + (int)Math.Round(11 * olcek) - (int)(boy * TusIzgara.Kenar));
+        }
+
         public void Yenile()
         {
             if (WindowState == FormWindowState.Minimized) return;
@@ -2931,25 +2940,32 @@ namespace Technoscope
             uyari = VmixMotor.UyariMetni(VmixMotor.Son.Uyari); opak = (byte)(a.Opaklik * 255 / 100); if (!Katmanli) Opacity = a.Opaklik / 100.0;
             float boy = a.TusBoy * olcek; int n = ses.Satirlar().Count, kn = (int)Math.Round(boy * TusIzgara.Kenar), sh = n * ses.SatirBoyu;
             int w = (int)Math.Round(boy * (a.Sutun + (a.Sutun - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar)), h = (int)Math.Round(boy * (a.Satir + (a.Satir - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar));
-            izgara.Bounds = new Rectangle(0, 0, w, h); ses.Bounds = new Rectangle(kn, h - kn / 3, w - 2 * kn, sh);
-            var boyut = new Size(w, n == 0 ? h : h + sh + kn * 2 / 3);
+            int ust, ib, ek = UstBant(boy, w, out ust, out ib);
+            izgara.Bounds = new Rectangle(0, ek, w, h); ses.Bounds = new Rectangle(kn, ek + h - kn / 3, w - 2 * kn, sh);
+            var boyut = new Size(w, ek + (n == 0 ? h : h + sh + kn * 2 / 3));
             if (buyuk)
             {
                 // Tam ekran: ızgara bulunduğu ekranı doldurur (ses çubukları altta)
                 var ekran = Screen.FromControl(this).Bounds;
                 int alt = n == 0 ? 0 : sh + kn * 2 / 3;
                 boy = Math.Min(ekran.Width / (a.Sutun + (a.Sutun - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar), (ekran.Height - alt) / (a.Satir + (a.Satir - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar));
-                izgara.Bounds = new Rectangle(0, 0, ekran.Width, ekran.Height - alt); ses.Bounds = new Rectangle(kn, ekran.Height - alt - kn / 3, ekran.Width - 2 * kn, sh);
+                ek = UstBant(boy, ekran.Width, out ust, out ib);
+                boy = Math.Min(boy, (ekran.Height - alt - ek) / (a.Satir + (a.Satir - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar));
+                izgara.Bounds = new Rectangle(0, ek, ekran.Width, ekran.Height - alt - ek); ses.Bounds = new Rectangle(kn, ekran.Height - alt - kn / 3, ekran.Width - 2 * kn, sh);
                 boyut = ekran.Size; if (Location != ekran.Location) Location = ekran.Location;
             }
             if (Size != boyut) Size = boyut;
-            int ib = (int)Math.Round(Math.Max(12 * olcek, Math.Min(boy * TusIzgara.Kenar * 0.75f, 22 * olcek)));
-            int ust = Math.Max(2, ((int)(boy * TusIzgara.Kenar) - ib) / 2), sag = Width - (int)(16 * olcek) - ib;
-            int ara = ib + (int)(8 * olcek);
+            int sag = Width - (int)(14 * olcek) - ib, ara = ib + (int)(8 * olcek);
             sayfaAlanlari.Clear();
             // Sayfada başka sayfaya götüren bir Sayfa tuşu varsa küçük numaralar gösterilmez
             bool sayfaTusu = a.T.Any(x => { if (x.Value.Tur != "sayfa" || x.Value.Gecis == "sayfano" || x.Value.Gecis == "sayfagit" && (x.Value.No == a.Sayfa + 1 || x.Value.No > a.Sayfalar.Count)) return false; var y = x.Key.Split(','); int satir, sutun; return y.Length == 2 && int.TryParse(y[0], out satir) && int.TryParse(y[1], out sutun) && satir < a.Satir && sutun < a.Sutun; });
-            if (a.Sayfalar.Count > 1 && !sayfaTusu) for (int i = 0; i < a.Sayfalar.Count; i++) sayfaAlanlari.Add(new Rectangle((int)(16 * olcek) + i * (ib + (int)(4 * olcek)), ust, ib, ib));
+            if (a.Sayfalar.Count > 1 && !sayfaTusu)
+            {
+                // Sayfa çoksa numaralar sağdaki düğmelere değmeyecek kadar küçülür
+                int sol = (int)(14 * olcek), bosluk = (int)(6 * olcek), yer = sag - 2 * ara - sol - (int)(10 * olcek);
+                int eni = Math.Max(8, Math.Min(ib, (yer - (a.Sayfalar.Count - 1) * bosluk) / a.Sayfalar.Count));
+                for (int i = 0; i < a.Sayfalar.Count; i++) sayfaAlanlari.Add(new Rectangle(sol + i * (eni + bosluk), ust, eni, ib));
+            }
             kapatAlan = new Rectangle(sag, ust, ib, ib); buyutAlan = new Rectangle(sag - ara, ust, ib, ib); kucultAlan = new Rectangle(sag - 2 * ara, ust, ib, ib);
             Yansit();
         }
@@ -2965,7 +2981,7 @@ namespace Technoscope
                     using (var f = new SolidBrush(zemin)) g.FillPath(f, yol);
                     if (kal > 0) using (var p = new Pen(ColorTranslator.FromHtml(a.KenarRenk), kal)) g.DrawPath(p, yol);
                 }
-            izgara.Ciz(g);
+            var d0 = g.Save(); g.TranslateTransform(izgara.Left, izgara.Top); izgara.Ciz(g); g.Restore(d0);
             DugmeCiz(g, kucultAlan, 1, !a.Cerceve || zemin.GetBrightness() < 0.5f);
             DugmeCiz(g, buyutAlan, 2, !a.Cerceve || zemin.GetBrightness() < 0.5f);
             DugmeCiz(g, kapatAlan, 3, !a.Cerceve || zemin.GetBrightness() < 0.5f);
@@ -2973,7 +2989,7 @@ namespace Technoscope
             {
                 var sr = sayfaAlanlari[i]; bool secik = i == a.Sayfa;
                 using (var yol = TusIzgara.Yuvarlak(sr, 4 * olcek)) using (var f = new SolidBrush(secik ? Color.FromArgb(46, 110, 220) : Color.FromArgb(200, 70, 74, 82))) g.FillPath(f, yol);
-                using (var f = new Font("Arial", sr.Height * 0.55f, FontStyle.Bold, GraphicsUnit.Pixel)) using (var o = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                using (var f = new Font("Arial", Math.Min(sr.Height, sr.Width) * 0.6f, FontStyle.Bold, GraphicsUnit.Pixel)) using (var o = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
                     g.DrawString((i + 1).ToString(), f, Brushes.White, (RectangleF)sr, o);
             }
             if (ses.Height > 0) { var d = g.Save(); g.TranslateTransform(ses.Left, ses.Top); ses.Ciz(g, a.Cerceve ? zemin : Color.Black); g.Restore(d); }
@@ -2983,14 +2999,14 @@ namespace Technoscope
                 using (var f = new Font("Segoe UI Semibold", 18f))
                 {
                     var yazi = al().TusBoy + " px"; var o2 = g.MeasureString(yazi, f);
-                    var k2 = new RectangleF((Width - o2.Width) / 2 - 12 * olcek, (izgara.Height - o2.Height) / 2 - 6 * olcek, o2.Width + 24 * olcek, o2.Height + 12 * olcek);
+                    var k2 = new RectangleF((Width - o2.Width) / 2 - 12 * olcek, izgara.Top + (izgara.Height - o2.Height) / 2 - 6 * olcek, o2.Width + 24 * olcek, o2.Height + 12 * olcek);
                     using (var yol = TusIzgara.Yuvarlak(k2, 8 * olcek)) using (var z = new SolidBrush(Color.FromArgb(225, 20, 24, 32))) g.FillPath(z, yol);
                     using (var o = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(yazi, f, Brushes.White, k2, o);
                 }
                 return;
             }
             if (uyari == "") return;
-            float uh = Font.Height * 2 + 10; var r = new RectangleF(10 * olcek, (izgara.Height - uh) / 2, Width - 20 * olcek, uh);
+            float uh = Font.Height * 2 + 10; var r = new RectangleF(10 * olcek, izgara.Top + (izgara.Height - uh) / 2, Width - 20 * olcek, uh);
             using (var yol = TusIzgara.Yuvarlak(r, 8 * olcek)) using (var f = new SolidBrush(Color.FromArgb(150, 60, 10))) g.FillPath(f, yol);
             using (var o = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(uyari, Font, Brushes.White, r, o);
         }
