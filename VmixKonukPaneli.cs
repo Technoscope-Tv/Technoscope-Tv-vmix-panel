@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("6.37.0.0")]
-[assembly: AssemblyFileVersion("6.37.0.0")]
+[assembly: AssemblyVersion("6.38.0.0")]
+[assembly: AssemblyFileVersion("6.38.0.0")]
 
 namespace Technoscope
 {
@@ -3309,9 +3309,7 @@ namespace Technoscope
             if (Size != boyut) Size = boyut;
             int sag = Width - (int)(14 * olcek) - ib, ara = ib + (int)(8 * olcek);
             sayfaAlanlari.Clear();
-            // Sayfada başka sayfaya götüren bir Sayfa tuşu varsa küçük numaralar gösterilmez
-            bool sayfaTusu = a.T.Any(x => { if (x.Value.Tur != "sayfa" || x.Value.Gecis == "sayfano" || x.Value.Gecis == "sayfagit" && (x.Value.No == a.Sayfa + 1 || x.Value.No > a.Sayfalar.Count)) return false; var y = x.Key.Split(','); int satir, sutun; return y.Length == 2 && int.TryParse(y[0], out satir) && int.TryParse(y[1], out sutun) && satir < a.Satir && sutun < a.Sutun; });
-            if (a.Sayfalar.Count > 1 && !sayfaTusu)
+            if (a.Sayfalar.Count > 1)
             {
                 // Sayfa çoksa numaralar sağdaki düğmelere değmeyecek kadar küçülür
                 int sol = (int)(14 * olcek), bosluk = (int)(6 * olcek), yer = sag - 2 * ara - sol - (int)(10 * olcek);
