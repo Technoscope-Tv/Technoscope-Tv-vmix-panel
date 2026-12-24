@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("6.9.0.0")]
-[assembly: AssemblyFileVersion("6.9.0.0")]
+[assembly: AssemblyVersion("6.10.0.0")]
+[assembly: AssemblyFileVersion("6.10.0.0")]
 
 namespace Technoscope
 {
@@ -7310,12 +7310,33 @@ namespace Technoscope
         TusPencereAyar tusAyarPencere;
         void TusAyarAc()
         {
-            if (tusAyarPencere != null) { tusAyarPencere.Activate(); return; }
+            if (tusAyarPencere != null) { TusAyarYerlestir(); tusAyarPencere.Activate(); return; }
             string kis = A.Tus.Kisayol;
             tusAyarPencere = new TusPencereAyar(A.Tus, () => { if (A.Tus.Kisayol != kis) { kis = A.Tus.Kisayol; KisayolKur(); } TusDegisti(); if (tusPencere != null) tusPencere.Yenile(); }, () => kisayolHata);
             tusAyarPencere.FormClosed += (o, e) => tusAyarPencere = null;
             tusAyarPencere.TopMost = true;   // hep üstteki tuş penceresinin altında kalmasın
+            tusAyarPencere.StartPosition = FormStartPosition.Manual;
+            TusAyarYerlestir();
             tusAyarPencere.Show(this);
+            TusAyarYerlestir();   // ekran ölçeğine göre boyu gösterilince değişebilir
+        }
+
+        // v6.10: ayar penceresi tuş penceresinin hemen yanında açılır (sağda yer yoksa solda); pencere kapalıysa panelin ortasında
+        void TusAyarYerlestir()
+        {
+            var f = tusAyarPencere;
+            bool yaninda = tusPencere != null && tusPencere.Visible && tusPencere.WindowState == FormWindowState.Normal;
+            var capa = yaninda ? tusPencere.Bounds : Bounds;
+            var ekran = Screen.FromRectangle(capa).WorkingArea;
+            int x, y;
+            if (!yaninda) { x = capa.X + (capa.Width - f.Width) / 2; y = capa.Y + (capa.Height - f.Height) / 2; }
+            else
+            {
+                x = capa.Right + 8; y = capa.Y;
+                if (x + f.Width > ekran.Right) x = capa.Left - 8 - f.Width;
+                if (x < ekran.Left) x = capa.Right - f.Width - 24;   // iki yanda da yer yok (büyük ya da tam ekran): içinde, sağda
+            }
+            f.Location = new Point(Math.Max(ekran.Left, Math.Min(ekran.Right - f.Width, x)), Math.Max(ekran.Top, Math.Min(ekran.Bottom - f.Height, y)));
         }
 
         // ---- Kısayol: her programdayken tuş penceresini açar / gizler ----
