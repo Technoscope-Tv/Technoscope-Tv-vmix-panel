@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("12.0.0.0")]
-[assembly: AssemblyFileVersion("12.0.0.0")]
+[assembly: AssemblyVersion("13.0.0.0")]
+[assembly: AssemblyFileVersion("13.0.0.0")]
 
 namespace Technoscope
 {
@@ -7365,19 +7365,26 @@ namespace Technoscope
         }
 
         // ---- v5.1: orantılı pencere boyutu ----
-        float olcek = 1f;
+        float olcek = 1f, yatay = 1f;   // yatay: tam ekranda içerik enine yayılır (v13.0), pencerede olcek ile aynı
         bool olcekleniyor, surukleniyor, olcekBekliyor;
         Size bazIstemci;
         Font bazFont;
         readonly Dictionary<Control, Rectangle> bazYer = new Dictionary<Control, Rectangle>();
         readonly Dictionary<Control, Font> bazYazi = new Dictionary<Control, Font>();
+        readonly Dictionary<ListView, int> bazSutun = new Dictionary<ListView, int>();   // son sütunun ilk eni
+
+        // Enine yayılınca biçimi bozulacaklar: resimler, 16:9 ön izlemeler, kareye yakın düğmeler
+        static bool OranSabit(Control c, Rectangle b)
+        {
+            return c is PictureBox || c is Button && b.Width < b.Height * 1.5f || c is Panel && b.Height > 0 && Math.Abs(b.Width / (float)b.Height - 16f / 9) < 0.01f;
+        }
 
         void OlcekBaslat()
         {
             if (bazIstemci.Width > 0) return;
             bazIstemci = ClientSize; bazFont = Font;   // Windows ekran ölçeği uygulandıktan sonraki hali
             Action<Control> gez = null;
-            gez = c => { foreach (Control x in c.Controls) { bazYer[x] = x.Bounds; if (!ReferenceEquals(x.Font, c.Font)) bazYazi[x] = x.Font; gez(x); } };
+            gez = c => { foreach (Control x in c.Controls) { bazYer[x] = x.Bounds; var lv = x as ListView; if (lv != null && lv.Columns.Count > 0) bazSutun[lv] = lv.Columns[lv.Columns.Count - 1].Width; if (!ReferenceEquals(x.Font, c.Font)) bazYazi[x] = x.Font; gez(x); } };
             gez(this);
             MinimumSize = SizeFromClientSize(new Size((int)(bazIstemci.Width * 0.7f), (int)(bazIstemci.Height * 0.7f)));
             if (Tema.Olcek != 100) OlcekAyarla(Tema.Olcek / 100f, true);
@@ -7394,10 +7401,11 @@ namespace Technoscope
         {
             if (bazIstemci.Width == 0) OlcekBaslat();
             hedef = Math.Max(0.7f, Math.Min(3f, hedef));
+            float en = WindowState == FormWindowState.Maximized ? Math.Max(hedef, ClientSize.Width / (float)bazIstemci.Width) : hedef;
             olcekleniyor = true;
             try
             {
-                if (Math.Abs(hedef - olcek) > 0.005f)
+                if (Math.Abs(hedef - olcek) > 0.005f || Math.Abs(en - yatay) > 0.0005f)
                 {
                     SuspendLayout();
                     Font = new Font(bazFont.FontFamily, bazFont.Size * hedef, bazFont.Style);
@@ -7405,11 +7413,16 @@ namespace Technoscope
                     foreach (var kv in bazYer)
                     {
                         var b = kv.Value; var c = kv.Key;
-                        var yer = new Point((int)Math.Round(b.X * hedef), (int)Math.Round(b.Y * hedef));
+                        var yer = new Point((int)Math.Round(b.X * en), (int)Math.Round(b.Y * hedef));
                         if (c.AutoSize && !(c is TextBoxBase)) c.Location = yer;   // yazı kutusunda AutoSize yalnız yüksekliktir
-                        else c.Bounds = new Rectangle(yer, new Size((int)Math.Round(b.Width * hedef), (int)Math.Round(b.Height * hedef)));
+                        else c.Bounds = new Rectangle(yer, new Size((int)Math.Round(b.Width * (OranSabit(c, b) ? hedef : en)), (int)Math.Round(b.Height * hedef)));
                     }
-                    olcek = hedef;
+                    foreach (var kv in bazSutun)
+                    {
+                        int diger = 0; for (int i = 0; i < kv.Key.Columns.Count - 1; i++) diger += kv.Key.Columns[i].Width;
+                        kv.Key.Columns[kv.Key.Columns.Count - 1].Width = en > hedef + 0.01f ? Math.Max(kv.Value, kv.Key.ClientSize.Width - diger - SystemInformation.VerticalScrollBarWidth) : kv.Value;
+                    }
+                    olcek = hedef; yatay = en;
                     ResumeLayout(true);
                     Invalidate(true);
                 }
