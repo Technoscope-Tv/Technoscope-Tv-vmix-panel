@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("6.45.0.0")]
-[assembly: AssemblyFileVersion("6.45.0.0")]
+[assembly: AssemblyVersion("7.0.0.0")]
+[assembly: AssemblyFileVersion("7.0.0.0")]
 
 namespace Technoscope
 {
@@ -5912,6 +5912,7 @@ namespace Technoscope
             new Thread(() =>
             {
                 KisayollariDuzelt(eski, Application.ExecutablePath);
+                try { KisayoluAdlandir(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)); } catch { }
                 for (int k = 0; k < 60; k++)
                 {
                     try { if (!File.Exists(eski)) return; File.Delete(eski); return; }
@@ -5974,13 +5975,22 @@ namespace Technoscope
             catch { }
         }
 
-        // v3.16: masaüstünde "Technoscope vMix Panel" adlı kısayol; varsa yeni exe'ye çevrilir (ikincisi açılmaz)
+        // v7.0: kısayolun adı yalnız "vMix Panel"; eski adlı kısayol yeni ada çevrilir, ikisi de varsa eskisi silinir
+        internal static void KisayoluAdlandir(string klasor)
+        {
+            string eski = Path.Combine(klasor, "Technoscope vMix Panel.lnk"), yeni = Path.Combine(klasor, AnaForm.KisaAd + ".lnk");
+            if (!File.Exists(eski)) return;
+            if (File.Exists(yeni)) File.Delete(eski); else File.Move(eski, yeni);
+        }
+
+        // v3.16: masaüstünde "vMix Panel" adlı kısayol; varsa yeni exe'ye çevrilir (ikincisi açılmaz)
         public static string MasaustuKisayolu()
         {
             var t = Type.GetTypeFromProgID("WScript.Shell");
             if (t == null) throw new Exception("WScript.Shell");
             string exe = Path.GetFullPath(Application.ExecutablePath);
-            string yol = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Technoscope vMix Panel.lnk");
+            string masaustu = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), yol = Path.Combine(masaustu, AnaForm.KisaAd + ".lnk");
+            KisayoluAdlandir(masaustu);
             object kabuk = Activator.CreateInstance(t), k = null;
             try
             {
@@ -5989,7 +5999,7 @@ namespace Technoscope
                 kt.InvokeMember("TargetPath", BindingFlags.SetProperty, null, k, new object[] { exe });
                 kt.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, k, new object[] { Path.GetDirectoryName(exe) });
                 kt.InvokeMember("IconLocation", BindingFlags.SetProperty, null, k, new object[] { exe + ",0" });
-                kt.InvokeMember("Description", BindingFlags.SetProperty, null, k, new object[] { "Technoscope vMix Panel" });
+                kt.InvokeMember("Description", BindingFlags.SetProperty, null, k, new object[] { AnaForm.KisaAd });
                 kt.InvokeMember("Save", BindingFlags.InvokeMethod, null, k, null);
             }
             finally
@@ -6923,6 +6933,7 @@ namespace Technoscope
         internal static readonly string AyarDosyasi = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Technoscope", "VmixKonukPaneli.txt");
         public static string Baslik { get { return "Technoscope vMix Panel"; } }
+        public const string KisaAd = "vMix Panel";   // v7.0: ana pencerenin ve masaüstü kısayolunun adı
 
         const string YouTubeAdres = "https://www.youtube.com/@Technoscope_Tv";
         const string InstagramAdres = "https://www.instagram.com/technoscope_tv/";
@@ -6996,7 +7007,7 @@ namespace Technoscope
 
         public AnaForm()
         {
-            Text = Baslik + " v" + Assembly.GetExecutingAssembly().GetName().Version.ToString(2);
+            Text = KisaAd;
             // v5.1: pencere kenardan çekilerek büyütülüp küçültülür; içerik orantılı ölçeklenir
             FormBorderStyle = FormBorderStyle.Sizable;
             MaximizeBox = true;
@@ -10369,12 +10380,12 @@ namespace Technoscope
             var btnSifirla = new Button { Text = Dil.T("Ayarları sıfırla…", "Reset settings…", "Einstellungen zurücksetzen…"), Location = new Point(442, 360), Size = new Size(200, 32), FlatStyle = FlatStyle.System };
             btnSifirla.Click += (o, e) => AyarlariSifirla();
             var btnKisayol = new Button { Text = Dil.T("Masaüstüne kısayol oluştur", "Create desktop shortcut", "Desktop-Verknüpfung"), Location = new Point(648, 360), Size = new Size(200, 32), FlatStyle = FlatStyle.System };
-            ipucu.SetToolTip(btnKisayol, Dil.T("Masaüstüne \"Technoscope vMix Panel\" adlı kısayol koy. Güncellemeden sonra kısayol kendiliğinden yeni sürümü açar.",
-                                               "Put a \"Technoscope vMix Panel\" shortcut on the desktop. After an update it opens the new version by itself.",
-                                               "Verknüpfung \"Technoscope vMix Panel\" auf den Desktop legen. Nach einem Update öffnet sie von selbst die neue Version."));
+            ipucu.SetToolTip(btnKisayol, Dil.T("Masaüstüne \"vMix Panel\" adlı kısayol koy. Güncellemeden sonra kısayol kendiliğinden yeni sürümü açar.",
+                                               "Put a \"vMix Panel\" shortcut on the desktop. After an update it opens the new version by itself.",
+                                               "Verknüpfung \"vMix Panel\" auf den Desktop legen. Nach einem Update öffnet sie von selbst die neue Version."));
             btnKisayol.Click += (o, e) =>
             {
-                try { Guncelleme.MasaustuKisayolu(); lblAltDurum.Text = Dil.T("Masaüstüne \"Technoscope vMix Panel\" kısayolu kondu.", "\"Technoscope vMix Panel\" shortcut placed on the desktop.", "Verknüpfung \"Technoscope vMix Panel\" auf dem Desktop angelegt."); }
+                try { Guncelleme.MasaustuKisayolu(); lblAltDurum.Text = Dil.T("Masaüstüne \"vMix Panel\" kısayolu kondu.", "\"vMix Panel\" shortcut placed on the desktop.", "Verknüpfung \"vMix Panel\" auf dem Desktop angelegt."); }
                 catch (Exception ex) { lblAltDurum.Text = Dil.T("Kısayol oluşturulamadı: ", "Could not create the shortcut: ", "Verknüpfung konnte nicht angelegt werden: ") + ex.Message; }
             };
             p.Controls.AddRange(new Control[] { btnDisa, btnIce, btnSifirla, btnKisayol });
