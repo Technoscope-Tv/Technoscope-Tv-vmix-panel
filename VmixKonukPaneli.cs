@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("11.0.0.0")]
-[assembly: AssemblyFileVersion("11.0.0.0")]
+[assembly: AssemblyVersion("12.0.0.0")]
+[assembly: AssemblyFileVersion("12.0.0.0")]
 
 namespace Technoscope
 {
@@ -7262,8 +7262,15 @@ namespace Technoscope
             chkOto.CheckedChanged += (o, e) => { A.Otomatik = chkOto.Checked; Kaydet(); if (chkOto.Checked && degisti) Gonder(); };
 
             Shown += (o, e) => OlcekBaslat();
-            ResizeEnd += (o, e) => OlcekGuncelle();
-            SizeChanged += (o, e) => { if (WindowState != sonDurum) { sonDurum = WindowState; OlcekGuncelle(); } };
+            ResizeBegin += (o, e) => surukleniyor = true;
+            ResizeEnd += (o, e) => { surukleniyor = false; OlcekGuncelle(); };
+            // v12.0: fareyle çekme dışındaki boyut değişiklikleri de (tam ekrandan dönüş, başka program); Windows işini bitirince uyar
+            SizeChanged += (o, e) =>
+            {
+                if (surukleniyor || olcekleniyor || olcekBekliyor || bazIstemci.Width == 0 || !IsHandleCreated) return;
+                olcekBekliyor = true;
+                BeginInvoke((Action)(() => { olcekBekliyor = false; OlcekGuncelle(); }));
+            };
             FormClosing += (o, e) =>
             {
                 Tema.TusAcikti = tusPencere != null && tusPencere.Visible;
@@ -7359,9 +7366,8 @@ namespace Technoscope
 
         // ---- v5.1: orantılı pencere boyutu ----
         float olcek = 1f;
-        bool olcekleniyor;
+        bool olcekleniyor, surukleniyor, olcekBekliyor;
         Size bazIstemci;
-        FormWindowState sonDurum = FormWindowState.Normal;
         Font bazFont;
         readonly Dictionary<Control, Rectangle> bazYer = new Dictionary<Control, Rectangle>();
         readonly Dictionary<Control, Font> bazYazi = new Dictionary<Control, Font>();
@@ -7400,7 +7406,7 @@ namespace Technoscope
                     {
                         var b = kv.Value; var c = kv.Key;
                         var yer = new Point((int)Math.Round(b.X * hedef), (int)Math.Round(b.Y * hedef));
-                        if (c.AutoSize) c.Location = yer;
+                        if (c.AutoSize && !(c is TextBoxBase)) c.Location = yer;   // yazı kutusunda AutoSize yalnız yüksekliktir
                         else c.Bounds = new Rectangle(yer, new Size((int)Math.Round(b.Width * hedef), (int)Math.Round(b.Height * hedef)));
                     }
                     olcek = hedef;
@@ -7411,6 +7417,9 @@ namespace Technoscope
                 Tema.Olcek = (int)Math.Round(olcek * 100);
             }
             finally { olcekleniyor = false; }
+            // v12.0: Windows pencereyi ekrana sığdırmak için küçülttüyse içerik de küçülür
+            float sigan = Math.Min(ClientSize.Width / (float)bazIstemci.Width, ClientSize.Height / (float)bazIstemci.Height);
+            if (pencereyiUydur && olcek > 0.7f && sigan < olcek - 0.01f) OlcekAyarla(sigan, true);
         }
 
         void YenidenAc()
