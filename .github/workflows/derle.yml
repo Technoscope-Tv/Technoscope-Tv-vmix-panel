@@ -83,7 +83,6 @@ jobs:
             "$($s[0])-tr.png: $($p.ExitCode)"
           }
       - name: Ekran görüntülerini repoya kaydet
-        if: github.ref == 'refs/heads/main'
         shell: pwsh
         continue-on-error: true
         run: |
