@@ -7418,7 +7418,9 @@ namespace Technoscope
             }
             finally { olcekleniyor = false; }
             // v12.0: Windows pencereyi ekrana sığdırmak için küçülttüyse içerik de küçülür
-            float sigan = Math.Min(ClientSize.Width / (float)bazIstemci.Width, ClientSize.Height / (float)bazIstemci.Height);
+            // (ClientSize atandıktan sonra istenen değeri verir; gerçek boy Size ile bulunur)
+            var kenar = SizeFromClientSize(Size.Empty);
+            float sigan = Math.Min((Width - kenar.Width) / (float)bazIstemci.Width, (Height - kenar.Height) / (float)bazIstemci.Height);
             if (pencereyiUydur && olcek > 0.7f && sigan < olcek - 0.01f) OlcekAyarla(sigan, true);
         }
 
