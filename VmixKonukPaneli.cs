@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("9.0.0.0")]
-[assembly: AssemblyFileVersion("9.0.0.0")]
+[assembly: AssemblyVersion("10.0.0.0")]
+[assembly: AssemblyFileVersion("10.0.0.0")]
 
 namespace Technoscope
 {
@@ -7068,7 +7068,7 @@ namespace Technoscope
             Font = new Font("Segoe UI", 9.5f);
             AutoScaleMode = AutoScaleMode.Dpi;
             AutoScaleDimensions = new SizeF(96f, 96f);
-            ClientSize = new Size(980, 764);
+            ClientSize = new Size(980, 690);
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
             // ---- Başlık ----
@@ -7141,31 +7141,34 @@ namespace Technoscope
             for (int i = 0, g = 0; i < sekmeler.Count; i++) { if (i == 6 || i == 8) continue; /* Visible form açılmadan hep false */ sekmeler[i].Location = new Point(12 + g * 137, 126); sekmeler[i].Size = new Size(134, 34); g++; }
 
             // ---- Gönder ----
-            btnGonder = new Button { Text = Dil.T("▶  Yayına gönder   (F5)", "▶  Send to air   (F5)", "▶  Auf Sendung   (F5)"), Location = new Point(12, 602), Size = new Size(280, 44), FlatStyle = FlatStyle.Flat, BackColor = Mavi, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 11.5f), Tag = "sabit", Cursor = Cursors.Hand };
+            btnGonder = new Button { Text = Dil.T("▶  Yayına gönder   (F5)", "▶  Send to air   (F5)", "▶  Auf Sendung   (F5)"), Location = new Point(12, 594), Size = new Size(280, 44), FlatStyle = FlatStyle.Flat, BackColor = Mavi, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 11.5f), Tag = "sabit", Cursor = Cursors.Hand };
             btnGonder.FlatAppearance.BorderSize = 0;
             btnGonder.Click += (o, e) => Gonder();
             Controls.Add(btnGonder);
-            chkOto = new CheckBox { Text = Dil.T("Her değişiklikte otomatik gönder", "Send automatically on every change", "Bei jeder Änderung automatisch senden"), Location = new Point(306, 614), AutoSize = true };
+            chkOto = new CheckBox { Text = Dil.T("Her değişiklikte otomatik gönder", "Send automatically on every change", "Bei jeder Änderung automatisch senden"), Location = new Point(306, 606), AutoSize = true };
             Controls.Add(chkOto);
-            lblDurum = new Label { Location = new Point(590, 604), Size = new Size(378, 40), TextAlign = ContentAlignment.MiddleRight, Font = new Font("Segoe UI Semibold", 10f), Tag = "sabit", ForeColor = Metin };
+            lblDurum = new Label { Location = new Point(590, 596), Size = new Size(378, 40), TextAlign = ContentAlignment.MiddleRight, Font = new Font("Segoe UI Semibold", 10f), Tag = "sabit", ForeColor = Metin };
             Controls.Add(lblDurum);
             lblAltDurum = new Label
             {
-                Location = new Point(16, 662), Size = new Size(948, 20), ForeColor = Color.FromArgb(60, 70, 85),
+                Location = new Point(16, 642), Size = new Size(948, 20), ForeColor = Color.FromArgb(60, 70, 85),
                 Text = Dil.T("Bilgileri girip \"Yayına gönder\"e basın. vMix'teki grafik yaklaşık 1 saniyede değişir; Reload gerekmez.",
                              "Enter the details and press \"Send to air\". The graphic in vMix changes in about 1 second; no Reload needed.",
                              "Angaben eintragen und \"Auf Sendung\" drücken. Die Grafik in vMix ändert sich nach etwa 1 Sekunde; kein Reload nötig.")
             };
-            var chkTepsi = new CheckBox { Text = Dil.T("Çarpıya basınca kapanmasın, saatin yanında çalışsın", "Close button keeps it running next to the clock", "Schließen: neben der Uhr weiterlaufen"), Location = new Point(14, 688), AutoSize = true, Checked = Tema.Tepsi };
+            var chkTepsi = new CheckBox { Text = Dil.T("Çarpıya basınca kapanmasın, saatin yanında çalışsın", "Close button keeps it running next to the clock", "Schließen: neben der Uhr weiterlaufen"), Location = new Point(14, 665), AutoSize = true, Checked = Tema.Tepsi };
             chkTepsi.CheckedChanged += (o, e) => { Tema.Tepsi = chkTepsi.Checked; Kaydet(); };
-            var chkBaslat = new CheckBox { Text = Dil.T("Windows ile başlat", "Start with Windows", "Mit Windows starten"), Location = new Point(14, 710), AutoSize = true, Checked = WindowsBaslat.Acik };
+            var chkBaslat = new CheckBox { Text = Dil.T("Windows ile başlat", "Start with Windows", "Mit Windows starten"), Location = new Point(14, 665), AutoSize = true, Checked = WindowsBaslat.Acik };
             chkBaslat.CheckedChanged += (o, e) =>
             {
                 try { WindowsBaslat.Ayarla(chkBaslat.Checked); }
                 catch (Exception ex) { lblAltDurum.Text = Dil.T("Ayarlanamadı: ", "Could not set: ", "Konnte nicht eingestellt werden: ") + ex.Message; }
             };
-            var chkSaat = new CheckBox { Text = Dil.T("Windows açılışında saatin yanında başlasın", "At Windows start, stay next to the clock", "Beim Windows-Start neben der Uhr starten"), Location = new Point(14, 732), AutoSize = true, Checked = Tema.AcilisTepsi };
+            var chkSaat = new CheckBox { Text = Dil.T("Windows açılışında saatin yanında başlasın", "At Windows start, stay next to the clock", "Beim Windows-Start neben der Uhr starten"), Location = new Point(14, 665), AutoSize = true, Checked = Tema.AcilisTepsi };
             chkSaat.CheckedChanged += (o, e) => { Tema.AcilisTepsi = chkSaat.Checked; Kaydet(); };
+            // v10.0: üç kutu tek satırda; yazı genişliği dile göre değişir
+            chkBaslat.Left = chkTepsi.Left + chkTepsi.PreferredSize.Width + 24;
+            chkSaat.Left = chkBaslat.Left + chkBaslat.PreferredSize.Width + 24;
             Controls.AddRange(new Control[] { chkTepsi, chkBaslat, chkSaat });
             Controls.Add(lblAltDurum);
             altRenk = lblAltDurum.ForeColor;
