@@ -90,6 +90,8 @@ Logo and background settings are on the **Appearance** tab, in the section opene
 
 **Create desktop shortcut** (vMix tab) puts a "vMix Panel" shortcut on the desktop, or points an existing one at this version. When the program updates itself, desktop shortcuts open the new version automatically.
 
+With **Close button keeps it running next to the clock** ticked, the close button does not quit; click the "vMix Panel" icon next to the clock to open the window, its right-click menu has **Open** and **Exit**. **Start with Windows** starts the program with Windows. If **At Windows start, stay next to the clock** is ticked as well, it starts next to the clock without showing the window.
+
 **Background** (Appearance tab → **Logo and background**): the graphic's background can be **transparent** (default; vMix shows the inputs below), a **solid colour**, a **two-colour gradient** or an **image**. Click the colour box or type a colour code; clicking a swatch below sets colour 1 (**Shift + click**: gradient colour 2). The image is copied to the template folder as `arka_plan` and covers the screen. Cameras sit above the graphic in vMix, so the background doesn't affect them, and no separate background input is needed. The background is part of presets; exports embed the image.
 
 ## YouTube comments {#yorumlar}
