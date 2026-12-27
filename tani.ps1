@@ -12,7 +12,7 @@ public class W { [DllImport("user32.dll")] public static extern bool SetWindowPo
 [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out R r); }
 "@
 [W]::SetProcessDPIAware() | Out-Null
-try { Set-DisplayResolution -Width 2560 -Height 1440 -Force } catch { "cozunurluk: $_" }; Start-Sleep 3
+try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { "cozunurluk: $_" }; Start-Sleep 3
 $scr = [System.Windows.Forms.Screen]::PrimaryScreen; "Ekran: $($scr.Bounds) calisma: $($scr.WorkingArea)"
 $ayar = Join-Path $env:APPDATA "Technoscope\VmixKonukPaneli.txt"
 $yedek = Get-Content $ayar -Encoding UTF8
