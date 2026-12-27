@@ -3,7 +3,7 @@ Ekran: {X=0,Y=0,Width=1024,Height=768} calisma: {X=0,Y=0,Width=1024,Height=720}
 75-2-disaridan pencere 5,5 870x640 istemci 854x601
 75-3-buyut pencere -8,-8 1040x736 istemci 1024x697
 75-4-geri pencere 5,5 870x640 istemci 854x601
-153-1-acilis pencere 14,0 1044x788 istemci 1028x749
+153-1-acilis pencere 14,0 1044x763 istemci 1028x724
 153-2-disaridan pencere 5,5 870x640 istemci 854x601
 153-3-buyut pencere -8,-8 1040x736 istemci 1024x697
 153-4-geri pencere 5,5 870x640 istemci 854x601
