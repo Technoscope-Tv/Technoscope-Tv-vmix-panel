@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("1-6 konuklu vMix yayın grafiği kontrol programı")]
-[assembly: AssemblyVersion("10.0.0.0")]
-[assembly: AssemblyFileVersion("10.0.0.0")]
+[assembly: AssemblyVersion("11.0.0.0")]
+[assembly: AssemblyFileVersion("11.0.0.0")]
 
 namespace Technoscope
 {
@@ -7166,10 +7166,10 @@ namespace Technoscope
             };
             var chkSaat = new CheckBox { Text = Dil.T("Windows açılışında saatin yanında başlasın", "At Windows start, stay next to the clock", "Beim Windows-Start neben der Uhr starten"), Location = new Point(14, 665), AutoSize = true, Checked = Tema.AcilisTepsi };
             chkSaat.CheckedChanged += (o, e) => { Tema.AcilisTepsi = chkSaat.Checked; Kaydet(); };
-            // v10.0: üç kutu tek satırda; yazı genişliği dile göre değişir
+            Controls.AddRange(new Control[] { chkTepsi, chkBaslat, chkSaat });
+            // v10.0: üç kutu tek satırda; yazı genişliği dile göre değişir, formun yazı tipi eklendikten sonra geçerli olur
             chkBaslat.Left = chkTepsi.Left + chkTepsi.PreferredSize.Width + 24;
             chkSaat.Left = chkBaslat.Left + chkBaslat.PreferredSize.Width + 24;
-            Controls.AddRange(new Control[] { chkTepsi, chkBaslat, chkSaat });
             Controls.Add(lblAltDurum);
             altRenk = lblAltDurum.ForeColor;
             // Uyarı varken başka bir bilgi yazılırsa birkaç saniye sonra uyarı geri gelir
